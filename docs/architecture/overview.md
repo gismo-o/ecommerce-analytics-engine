@@ -1,82 +1,50 @@
-# System Architecture Overview
+# Sistem Mimarisi
 
-## 1. Architecture Style
+## Genel Bakış
 
-The E-Commerce Analytics Engine follows a layered architecture with explicit separation of responsibilities and dependency inversion for infrastructure services.
+E-Commerce Analytics Engine, ASP.NET Core ve PostgreSQL kullanılarak geliştirilecek bir analitik backend projesidir.
 
-The architecture consists of four projects:
+Kodun bakımını ve test edilmesini kolaylaştırmak için dört katmanlı mimari kullanılacak.
 
-- ECommerceAnalytics.Api
-- ECommerceAnalytics.Application
-- ECommerceAnalytics.Domain
-- ECommerceAnalytics.Infrastructure
+## Katmanlar
 
-## 2. Layer Responsibilities
+| Katman | Sorumluluk |
+|---|---|
+| API | HTTP istekleri, parametre doğrulama ve yanıtlar |
+| Application | Analitik işlemler ve kullanım senaryoları |
+| Domain | İş modelleri ve temel iş kuralları |
+| Infrastructure | PostgreSQL bağlantıları ve SQL sorguları |
 
-### API Layer
-
-Handles HTTP requests, input validation, routing, error responses, and dependency injection configuration.
-
-### Application Layer
-
-Coordinates analytical use cases, defines data access abstractions, and manages application-level operations.
-
-### Domain Layer
-
-Contains core business models, domain concepts, and business rules independent of frameworks and database implementations.
-
-### Infrastructure Layer
-
-Implements data access abstractions using Dapper and Npgsql, executes parameterized SQL queries, and integrates with PostgreSQL.
-
-## 3. Dependency Rules
-
-The planned project references are:
+## Bağımlılıklar
 
 - API → Application
-- API → Infrastructure (composition root)
+- API → Infrastructure (Dependency Injection yapılandırması)
 - Application → Domain
 - Infrastructure → Application
 - Infrastructure → Domain
 
-The Domain layer must not depend on API, Application, or Infrastructure.
+Domain katmanı diğer katmanlardan bağımsız olacak. Application katmanı doğrudan Infrastructure'a bağımlı olmayacak.
 
-The Application layer must not depend on Infrastructure.
+## İstek Akışı
 
-## 4. Request Flow
+1. API, HTTP isteğini karşılar ve parametreleri doğrular.
+2. Application, ilgili analitik işlemi başlatır.
+3. Infrastructure, Dapper ve Npgsql ile SQL sorgusunu çalıştırır.
+4. Sonuç Application üzerinden API'ye iletilir.
+5. API, sonucu JSON olarak döndürür.
 
-1. An HTTP request reaches an API endpoint.
-2. The API validates request parameters.
-3. The API invokes an Application use case.
-4. The Application use case calls a data access abstraction.
-5. Infrastructure executes SQL against PostgreSQL.
-6. The query result is returned through Application to API.
-7. The API produces a JSON response.
+## Teknoloji Seçimleri
 
-## 5. Technology Stack
+- **ASP.NET Core / .NET 10 LTS:** REST API geliştirme, Dependency Injection ve uzun süreli destek.
+- **PostgreSQL 18:** İlişkisel veri yönetimi ve gelişmiş analitik SQL.
+- **Dapper + Npgsql:** SQL sorgularını doğrudan yönetme ve C# ile PostgreSQL bağlantısı.
+- **DbUp:** SQL migration yönetimi.
+- **Docker Compose:** Yerel veritabanı ortamı.
+- **xUnit:** Otomatik testler.
+- **GitHub Actions:** CI süreçleri.
 
-- .NET 10 / ASP.NET Core Web API
-- PostgreSQL 18
-- Dapper and Npgsql
-- DbUp for versioned SQL migrations
-- Docker Compose for local infrastructure
-- xUnit for automated testing
-- GitHub Actions for CI
+## Performans Yaklaşımı
 
-## 6. Design Principles
+Önce analitik sorguların başlangıç performansı ölçülecek. Ardından indeksleme, partitioning ve materialized view teknikleri uygulanarak sonuçlar karşılaştırılacak.
 
-- Separation of concerns
-- Dependency inversion
-- Parameterized SQL
-- Testability
-- Maintainability
-- Reproducible performance measurements
-- Avoidance of unnecessary abstractions
-
-## 7. Performance Considerations
-
-Analytical queries will initially be implemented and benchmarked without premature optimization.
-
-Indexes, partitioning, and materialized views will be evaluated against measured bottlenecks.
-
-Optimization decisions will be documented using execution plans, query latency, buffer usage, and relevant resource costs.
+Optimizasyon kararları gerçek ölçümlere dayanacak.
