@@ -38,6 +38,7 @@ C# ve ASP.NET Core ile geliştirilen, yüksek hacimli e-ticaret verileri üzerin
 - [Türkçe Mimari Rehberi](docs/tr/architecture-guide.md)
 - [Mimari Kararlar](docs/architecture/adr/)
 - [Veri Modeli ve Analitik Kurallar](docs/database/data-model.md)
+- [Temel Veritabanı Doğrulaması](docs/verification/core-database-tables.md)
 
 ## Mevcut Durum
 
@@ -54,8 +55,8 @@ Tamamlanan çalışmalar:
 - Eksik bağlantı ayarında açıklayıcı başlangıç hatası eklendi.
 - Npgsql bağlantı altyapısı oluşturuldu.
 - API üzerinden PostgreSQL'e bağlanılarak `SELECT 1` sorgusu doğrulandı.
-
-DbUp ile sürümlü SQL migration altyapısı oluşturuldu. Veri modeli, analitik API'ler ve performans optimizasyonları sonraki aşamalarda geliştirilecektir.
+- DbUp ile sürümlü SQL migration altyapısı oluşturuldu.
+- Temel veri modeli ve beş ilişkisel tablo oluşturuldu. Seçili veri bütünlüğü kontrolleri ve yerel ortam smoke testi doğrulandı. Analitik API'ler ve performans optimizasyonları sonraki aşamalarda geliştirilecektir.
 
 ## Ön Gereksinimler
 
