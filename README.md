@@ -45,6 +45,7 @@ C# ve ASP.NET Core ile geliştirilen, yüksek hacimli e-ticaret verileri üzerin
 - [Gelir Analizi API Doğrulaması](docs/verification/revenue-api.md)
 - [Ürün ve Kategori Analizi API Sözleşmeleri](docs/api/product-category-analytics.md)
 - [Ürün ve Kategori Veri Erişimi Doğrulaması](docs/verification/product-category-data-access.md)
+- [Ürün ve Kategori API Doğrulaması](docs/verification/product-category-api.md)
 
 ## Mevcut Durum
 
@@ -65,6 +66,7 @@ Tamamlanan çalışmalar:
 - Temel veri modeli ve beş ilişkisel tablo oluşturuldu. Seçili veri bütünlüğü kontrolleri ve yerel ortam smoke testi doğrulandı. Analitik API'ler ve performans optimizasyonları sonraki aşamalarda geliştirilecektir.
 - Tekrarlanabilir referans veri kümesi oluşturuldu; kayıt sayıları ve aylık gelirler doğrulandı.
 - Günlük ve aylık gelir API'si, parametre doğrulaması ve güvenli hata yanıtlarıyla uygulandı; 21 HTTP test vakasıyla doğrulandı.
+- Ürün sıralaması ve kategori performansı API'leri uygulandı; 54 HTTP test vakasıyla doğrulandı.
 
 ## Ön Gereksinimler
 

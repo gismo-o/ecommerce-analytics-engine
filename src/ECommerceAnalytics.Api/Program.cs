@@ -1,5 +1,11 @@
 using ECommerceAnalytics.Api.Analytics.Revenue;
+using ECommerceAnalytics.Api.Analytics.Sales;
+using ECommerceAnalytics.Application.Analytics.Categories;
+using ECommerceAnalytics.Application.Analytics.Products;
 using ECommerceAnalytics.Application.Analytics.Revenue;
+using ECommerceAnalytics.Application.Analytics.Sales;
+using ECommerceAnalytics.Infrastructure.Analytics.Categories;
+using ECommerceAnalytics.Infrastructure.Analytics.Products;
 using ECommerceAnalytics.Infrastructure.Analytics.Revenue;
 using ECommerceAnalytics.Infrastructure.Persistence;
 
@@ -15,18 +21,30 @@ if (string.IsNullOrWhiteSpace(connectionString))
         "ConnectionStrings__AnalyticsDb environment değişkenini tanımlayın.");
 }
 
+// Uygulama boyunca paylaşılan bağlantı havuzu.
 builder.Services.AddSingleton<DatabaseConnectionFactory>(
     _ => new DatabaseConnectionFactory(connectionString));
 
+// Gelir analizi.
 builder.Services.AddScoped<IRevenueRepository, RevenueRepository>();
 builder.Services.AddScoped<IRevenueService, RevenueService>();
+
+// Ürün ve kategori analizleri.
+builder.Services.AddScoped<
+    IProductAnalyticsRepository,
+    ProductAnalyticsRepository>();
+
+builder.Services.AddScoped<
+    ICategoryAnalyticsRepository,
+    CategoryAnalyticsRepository>();
+
+builder.Services.AddScoped<SalesAnalyticsService>();
 
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
 
 // Beklenmeyen hatalarda istemciye teknik ayrıntı gönderme.
-// Exception middleware hata ayrıntılarını sunucu loglarına kaydeder.
 app.UseExceptionHandler(errorApp =>
 {
     errorApp.Run(async context =>
@@ -64,6 +82,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+// Günlük ve aylık gelir analizi.
 app.MapGet("/api/analytics/revenue", async (
     HttpRequest request,
     IRevenueService revenueService,
@@ -91,6 +110,9 @@ app.MapGet("/api/analytics/revenue", async (
 .Produces<RevenueResponse>(StatusCodes.Status200OK)
 .ProducesValidationProblem(StatusCodes.Status400BadRequest)
 .ProducesProblem(StatusCodes.Status500InternalServerError);
+
+// Ürün sıralaması ve kategori performansı.
+app.MapSalesAnalyticsEndpoints();
 
 var summaries = new[]
 {

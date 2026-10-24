@@ -1,6 +1,8 @@
 # Ürün ve Kategori Analizi API Sözleşmeleri
 
-Durum: Planlanan sözleşme; endpoint'ler henüz uygulanmadı.
+Durum: Endpoint'ler uygulandı. Temel sıralama, filtreleme,
+parametre doğrulaması ve hata yanıtları HTTP testleriyle doğrulandı.
+Kapsam ayrıntıları doğrulama raporunda belirtilmiştir.
 
 ## 1. Ortak Hesaplama Kuralları
 
