@@ -1,10 +1,13 @@
+using ECommerceAnalytics.Api.Analytics.Customers.Rfm;
 using ECommerceAnalytics.Api.Analytics.Revenue;
 using ECommerceAnalytics.Api.Analytics.Sales;
 using ECommerceAnalytics.Application.Analytics.Categories;
+using ECommerceAnalytics.Application.Analytics.Customers.Rfm;
 using ECommerceAnalytics.Application.Analytics.Products;
 using ECommerceAnalytics.Application.Analytics.Revenue;
 using ECommerceAnalytics.Application.Analytics.Sales;
 using ECommerceAnalytics.Infrastructure.Analytics.Categories;
+using ECommerceAnalytics.Infrastructure.Analytics.Customers.Rfm;
 using ECommerceAnalytics.Infrastructure.Analytics.Products;
 using ECommerceAnalytics.Infrastructure.Analytics.Revenue;
 using ECommerceAnalytics.Infrastructure.Persistence;
@@ -39,6 +42,10 @@ builder.Services.AddScoped<
     CategoryAnalyticsRepository>();
 
 builder.Services.AddScoped<SalesAnalyticsService>();
+
+// Müşteri RFM analizi.
+builder.Services.AddScoped<IRfmRepository, RfmRepository>();
+builder.Services.AddScoped<RfmService>();
 
 builder.Services.AddOpenApi();
 
@@ -113,6 +120,9 @@ app.MapGet("/api/analytics/revenue", async (
 
 // Ürün sıralaması ve kategori performansı.
 app.MapSalesAnalyticsEndpoints();
+
+// Müşteri RFM analizi.
+app.MapRfmEndpoints();
 
 var summaries = new[]
 {

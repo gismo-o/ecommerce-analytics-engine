@@ -1,6 +1,8 @@
 # Müşteri RFM Analizi API Sözleşmesi
 
-Durum: Planlanan sözleşme; endpoint henüz uygulanmadı.
+Durum: Endpoint uygulandı. fixed-v1 skor/segment kuralları,
+referans metrikler ve temel HTTP davranışları testlerle doğrulandı.
+Ayrıntılar doğrulama raporunda belirtilmiştir.
 
 ## 1. Amaç
 

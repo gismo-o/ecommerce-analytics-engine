@@ -47,6 +47,8 @@ C# ve ASP.NET Core ile geliştirilen, yüksek hacimli e-ticaret verileri üzerin
 - [Ürün ve Kategori Veri Erişimi Doğrulaması](docs/verification/product-category-data-access.md)
 - [Ürün ve Kategori API Doğrulaması](docs/verification/product-category-api.md)
 - [Müşteri RFM Analizi API Sözleşmesi](docs/api/customer-rfm-analytics.md)
+- [Müşteri RFM Analizi Doğrulaması](docs/verification/customer-rfm-api.md)
+
 ## Mevcut Durum
 
 Proje geliştirme aşamasındadır.
@@ -67,6 +69,7 @@ Tamamlanan çalışmalar:
 - Tekrarlanabilir referans veri kümesi oluşturuldu; kayıt sayıları ve aylık gelirler doğrulandı.
 - Günlük ve aylık gelir API'si, parametre doğrulaması ve güvenli hata yanıtlarıyla uygulandı; 21 HTTP test vakasıyla doğrulandı.
 - Ürün sıralaması ve kategori performansı API'leri uygulandı; 54 HTTP test vakasıyla doğrulandı.
+- Müşteri RFM API'si ve fixed-v1 segmentasyonu uygulandı; 63 unit/integration test vakasıyla doğrulandı.
 
 ## Ön Gereksinimler
 
