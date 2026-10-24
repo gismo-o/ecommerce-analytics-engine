@@ -6,7 +6,7 @@ C# ve ASP.NET Core ile geliştirilen, yüksek hacimli e-ticaret verileri üzerin
 
 - **Backend:** C#, .NET 10, ASP.NET Core Web API
 - **Veritabanı:** PostgreSQL 18
-- **Veri erişimi:** Npgsql; analitik sorgular için planlanan Dapper
+- **Veri erişimi:** Dapper + Npgsql
 - **Migration:** DbUp
 - **Test:** xUnit
 - **Altyapı:** Docker Compose; planlanan GitHub Actions
@@ -41,6 +41,7 @@ C# ve ASP.NET Core ile geliştirilen, yüksek hacimli e-ticaret verileri üzerin
 - [Temel Veritabanı Doğrulaması](docs/verification/core-database-tables.md)
 - [Referans Veri Kümesi](docs/database/reference-dataset.md)
 - [Gelir Analizi API Sözleşmesi](docs/api/revenue-analytics.md)
+- [Gelir Veri Erişimi Doğrulaması](docs/verification/revenue-data-access.md)
 
 ## Mevcut Durum
 
