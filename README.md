@@ -46,7 +46,7 @@ C# ve ASP.NET Core ile geliştirilen, yüksek hacimli e-ticaret verileri üzerin
 - [Ürün ve Kategori Analizi API Sözleşmeleri](docs/api/product-category-analytics.md)
 - [Ürün ve Kategori Veri Erişimi Doğrulaması](docs/verification/product-category-data-access.md)
 - [Ürün ve Kategori API Doğrulaması](docs/verification/product-category-api.md)
-
+- [Müşteri RFM Analizi API Sözleşmesi](docs/api/customer-rfm-analytics.md)
 ## Mevcut Durum
 
 Proje geliştirme aşamasındadır.
