@@ -32,24 +32,20 @@ public sealed class AnalyticsApiClient(HttpClient httpClient)
             ?? throw new InvalidOperationException("API boş yanıt döndürdü.");
     }
 
-    private static string CreateDateQuery(DateOnly start, DateOnly end)
-    {
-        return
-            $"startDate={start.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}" +
-            $"&endDate={end.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}";
-    }
-
-
     public async Task<SalesResponseDto<ProductRankingDto>> GetProductsAsync(
-    DateOnly start,
-    DateOnly end,
-    string metric,
-    int limit,
-    string? categoryCode,
-    CancellationToken cancellationToken)
+        DateOnly start,
+        DateOnly end,
+        string metric,
+        int limit,
+        string? categoryCode,
+        CancellationToken cancellationToken)
     {
         var query = CreateSalesQuery(
-            start, end, metric, limit, categoryCode);
+            start,
+            end,
+            metric,
+            limit,
+            categoryCode);
 
         return await httpClient
             .GetFromJsonAsync<SalesResponseDto<ProductRankingDto>>(
@@ -67,13 +63,86 @@ public sealed class AnalyticsApiClient(HttpClient httpClient)
         CancellationToken cancellationToken)
     {
         var query = CreateSalesQuery(
-            start, end, metric, limit, categoryCode);
+            start,
+            end,
+            metric,
+            limit,
+            categoryCode);
 
         return await httpClient
             .GetFromJsonAsync<SalesResponseDto<CategoryPerformanceDto>>(
                 $"api/analytics/categories/performance?{query}",
                 cancellationToken)
             ?? throw new InvalidOperationException("API boş yanıt döndürdü.");
+    }
+
+    public async Task<RfmResponseDto> GetRfmAsync(
+        DateOnly analysisDate,
+        DateOnly? startDate,
+        int limit,
+        CancellationToken cancellationToken)
+    {
+        var query =
+            "analysisDate=" +
+            analysisDate.ToString(
+                "yyyy-MM-dd",
+                CultureInfo.InvariantCulture) +
+            "&limit=" +
+            limit.ToString(CultureInfo.InvariantCulture);
+
+        if (startDate.HasValue)
+        {
+            query += "&startDate=" +
+                startDate.Value.ToString(
+                    "yyyy-MM-dd",
+                    CultureInfo.InvariantCulture);
+        }
+
+        return await httpClient.GetFromJsonAsync<RfmResponseDto>(
+            $"api/analytics/customers/rfm?{query}",
+            cancellationToken)
+            ?? throw new InvalidOperationException("API boş yanıt döndürdü.");
+    }
+
+    public async Task<CohortResponseDto> GetCohortsAsync(
+        DateOnly cohortStart,
+        DateOnly cohortEnd,
+        DateOnly observationEnd,
+        CancellationToken cancellationToken)
+    {
+        var query =
+            "cohortStart=" +
+            cohortStart.ToString(
+                "yyyy-MM-dd",
+                CultureInfo.InvariantCulture) +
+            "&cohortEnd=" +
+            cohortEnd.ToString(
+                "yyyy-MM-dd",
+                CultureInfo.InvariantCulture) +
+            "&observationEnd=" +
+            observationEnd.ToString(
+                "yyyy-MM-dd",
+                CultureInfo.InvariantCulture);
+
+        return await httpClient.GetFromJsonAsync<CohortResponseDto>(
+            $"api/analytics/customers/cohorts?{query}",
+            cancellationToken)
+            ?? throw new InvalidOperationException("API boş yanıt döndürdü.");
+    }
+
+    private static string CreateDateQuery(
+        DateOnly start,
+        DateOnly end)
+    {
+        return
+            "startDate=" +
+            start.ToString(
+                "yyyy-MM-dd",
+                CultureInfo.InvariantCulture) +
+            "&endDate=" +
+            end.ToString(
+                "yyyy-MM-dd",
+                CultureInfo.InvariantCulture);
     }
 
     private static string CreateSalesQuery(
@@ -89,35 +158,10 @@ public sealed class AnalyticsApiClient(HttpClient httpClient)
 
         if (!string.IsNullOrEmpty(categoryCode))
         {
-            query += "&categoryCode=" + Uri.EscapeDataString(categoryCode);
+            query += "&categoryCode=" +
+                Uri.EscapeDataString(categoryCode);
         }
 
         return query;
     }
-
-    public async Task<RfmResponseDto> GetRfmAsync(
-    DateOnly analysisDate,
-    DateOnly? startDate,
-    int limit,
-    CancellationToken cancellationToken)
-    {
-        var query =
-            "analysisDate=" +
-            analysisDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) +
-            "&limit=" + limit.ToString(CultureInfo.InvariantCulture);
-
-        if (startDate.HasValue)
-        {
-            query += "&startDate=" +
-                startDate.Value.ToString(
-                    "yyyy-MM-dd",
-                    CultureInfo.InvariantCulture);
-        }
-
-        return await httpClient.GetFromJsonAsync<RfmResponseDto>(
-            $"api/analytics/customers/rfm?{query}",
-            cancellationToken)
-            ?? throw new InvalidOperationException("API boş yanıt döndürdü.");
-    }
 }
-

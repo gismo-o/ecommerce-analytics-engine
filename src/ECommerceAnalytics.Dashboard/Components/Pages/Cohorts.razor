@@ -1,0 +1,340 @@
+@page "/cohorts"
+@using System.Globalization
+@using ECommerceAnalytics.Dashboard.Models
+@using ECommerceAnalytics.Dashboard.Services
+@implements IDisposable
+@inject AnalyticsApiClient Api
+@inject ILogger<Cohorts> Logger
+
+<PageTitle>Cohort Analizi | Commerce Analytics</PageTitle>
+
+<header class="page-heading">
+    <div class="eyebrow">MÜŞTERİ DEVAMLILIĞI</div>
+    <h1>Cohort Analizi</h1>
+    <p>İlk alışverişten sonra müşterilerin hangi aylarda geri döndüğünü keşfet.</p>
+</header>
+
+<section class="filters" aria-label="Cohort filtreleri">
+    <label>
+        İlk cohort ayı
+        <input type="date" @bind="_cohortStart" disabled="@_loading" />
+    </label>
+
+    <label>
+        Cohort bitişi — hariç
+        <input type="date" @bind="_cohortEnd" disabled="@_loading" />
+    </label>
+
+    <label>
+        Gözlem bitişi — hariç
+        <input type="date" @bind="_observationEnd" disabled="@_loading" />
+    </label>
+
+    <button @onclick="LoadAsync" disabled="@_loading">
+        @(_loading ? "Yükleniyor…" : "Uygula")
+    </button>
+
+    <p class="filter-help">
+        Tarihler ayın ilk günü olmalıdır. Yalnızca tamamlanmış aylar
+        gözlemlenir. İlk cohort ayından gözlem bitişine kadar en fazla 24 ay seçilebilir.
+    </p>
+</section>
+
+@if (_error is not null)
+{
+    <div class="notice error" role="alert">@_error</div>
+}
+else if (_loading)
+{
+    <div class="notice" role="status">Cohort verileri yükleniyor…</div>
+}
+else if (_response is not null)
+{
+    <div class="result-summary">
+        <span>
+            Cohort aralığı:
+            @_response.CohortStart.ToString("MM.yyyy") –
+            @_response.CohortEnd.AddMonths(-1).ToString("MM.yyyy")
+        </span>
+        <span>
+            Son gözlemlenen ay:
+            @_response.ObservationEnd.AddMonths(-1).ToString("MM.yyyy")
+        </span>
+        <span>İstanbul saati</span>
+    </div>
+
+    <section class="summary-grid" aria-label="Cohort özeti">
+        <article class="summary-card">
+            <span>Cohort sayısı</span>
+            <strong>@_response.Cohorts.Count</strong>
+            <small>Müşterisi bulunan ilk alışveriş ayları</small>
+        </article>
+
+        <article class="summary-card">
+            <span>Toplam müşteri</span>
+            <strong>
+                @_response.Cohorts.Sum(c => c.CohortSize).ToString("N0", Turkish)
+            </strong>
+            <small>Seçilen cohort'lara ait farklı müşteriler</small>
+        </article>
+    </section>
+
+    <section class="results-panel">
+        <div class="panel-heading">
+            <div>
+                <h2>Müşteri geri dönüş haritası</h2>
+                <p>Hücreler, ilgili ayda alışveriş yapan cohort üyelerinin yüzdesidir.</p>
+            </div>
+        </div>
+
+        @if (_response.Cohorts.Count == 0)
+        {
+            <div class="empty-state">
+                Seçilen aralıkta ilk tamamlanmış alışverişini yapan müşteri bulunamadı.
+            </div>
+        }
+        else
+        {
+            <div class="table-scroll">
+                <table>
+                    <caption class="table-caption">
+                        Ay 0 ilk alışveriş ayıdır. Yüzdelerin altında
+                        aktif müşteri / cohort büyüklüğü gösterilir.
+                    </caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">İlk alışveriş ayı</th>
+                            <th scope="col" class="size-column">Müşteri</th>
+
+                            @for (var month = 0; month < MonthCount; month++)
+                            {
+                                <th scope="col">Ay @month</th>
+                            }
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var cohort in _response.Cohorts)
+                        {
+                            <tr @key="cohort.CohortMonth">
+                                <th scope="row">
+                                    @cohort.CohortMonth.ToString("MMMM yyyy", Turkish)
+                                </th>
+
+                                <td class="size-column">
+                                    @cohort.CohortSize.ToString("N0", Turkish)
+                                </td>
+
+                                @for (var month = 0; month < MonthCount; month++)
+                                {
+                                    var period = cohort.Periods.FirstOrDefault(
+                                        p => p.MonthIndex == month);
+
+                                    @if (period is null)
+                                    {
+                                        <td class="not-observed" title="Bu dönem gözlem aralığının dışında.">
+                                            <span aria-hidden="true">—</span>
+                                            <span class="visually-hidden">
+                                                Gözlemlenmedi
+                                            </span>
+                                        </td>
+                                    }
+                                    else
+                                    {
+                                        <td>
+                                            <div class="@HeatClass(period.RetentionPercent)"
+                                                 title="@DescribePeriod(period, cohort.CohortSize)">
+                                                <strong>
+                                                    %@period.RetentionPercent.ToString("0.##", Turkish)
+                                                </strong>
+                                                <small>
+                                                    @period.ActiveCustomers /
+                                                    @cohort.CohortSize
+                                                </small>
+                                            </div>
+                                        </td>
+                                    }
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="legend" aria-label="Renk açıklaması">
+                <span><i class="legend-zero"></i> %0</span>
+                <span><i class="legend-mid"></i> %1–50</span>
+                <span><i class="legend-high"></i> %50 üzeri</span>
+                <span><i class="legend-empty"></i> Gözlemlenmedi</span>
+            </div>
+        }
+    </section>
+
+    <section class="explanation">
+        <h2>Nasıl okunur?</h2>
+        <p>
+            Her satır, ilk tamamlanmış alışverişini aynı ayda yapan müşterileri
+            temsil eder. Ay 1 bir sonraki takvim ayı, Ay 2 iki ay sonrasıdır.
+        </p>
+        <p>
+            Örneğin 2 müşterilik bir cohort'ta sonraki ay 1 müşteri
+            alışveriş yaparsa geri dönüş oranı %50 olur.
+        </p>
+        <p>
+            <strong>%0:</strong> Ay gözlemlenmiştir ancak kimse alışveriş yapmamıştır.
+            <strong>—:</strong> Dönem gözlem aralığına henüz dahil değildir.
+            Geri dönüş oranı sonraki aylarda yeniden yükselebilir.
+        </p>
+    </section>
+}
+
+@code {
+    private static readonly CultureInfo Turkish =
+        CultureInfo.GetCultureInfo("tr-TR");
+
+    private static readonly TimeZoneInfo Istanbul =
+        TimeZoneInfo.FindSystemTimeZoneById("Europe/Istanbul");
+
+    private readonly CancellationTokenSource _lifetime = new();
+
+    private DateOnly _cohortStart = new(2026, 1, 1);
+    private DateOnly _cohortEnd = new(2026, 3, 1);
+    private DateOnly _observationEnd = new(2026, 4, 1);
+
+    private bool _loading;
+    private bool _disposed;
+    private string? _error;
+    private CohortResponseDto? _response;
+
+    private int MonthCount =>
+        _response?.Cohorts
+            .SelectMany(c => c.Periods)
+            .Select(p => p.MonthIndex)
+            .DefaultIfEmpty(-1)
+            .Max() + 1 ?? 0;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        if (_loading || _disposed)
+        {
+            return;
+        }
+
+        _error = null;
+
+        if (_cohortStart.Day != 1 ||
+            _cohortEnd.Day != 1 ||
+            _observationEnd.Day != 1)
+        {
+            _error = "Bütün tarihler ayın ilk günü olmalıdır.";
+            return;
+        }
+
+        if (_cohortStart >= _cohortEnd)
+        {
+            _error = "Cohort bitişi başlangıçtan sonra olmalıdır.";
+            return;
+        }
+
+        if (_cohortEnd > _observationEnd)
+        {
+            _error = "Gözlem bitişi, cohort bitişinden önce olamaz.";
+            return;
+        }
+
+        var months =
+            (_observationEnd.Year - _cohortStart.Year) * 12 +
+            _observationEnd.Month - _cohortStart.Month;
+
+        if (months > 24)
+        {
+            _error = "İlk cohort ayından gözlem bitişine kadar en fazla 24 ay seçilebilir.";
+            return;
+        }
+
+        var localNow = TimeZoneInfo.ConvertTime(
+            DateTimeOffset.UtcNow,
+            Istanbul);
+
+        var currentMonth = new DateOnly(
+            localNow.Year,
+            localNow.Month,
+            1);
+
+        if (_observationEnd > currentMonth)
+        {
+            _error =
+                "Gözlem bitişi mevcut İstanbul ayının " +
+                "başlangıcından sonra olamaz.";
+            return;
+        }
+
+        var cohortStart = _cohortStart;
+        var cohortEnd = _cohortEnd;
+        var observationEnd = _observationEnd;
+        var token = _lifetime.Token;
+
+        _loading = true;
+
+        try
+        {
+            var response = await Api.GetCohortsAsync(
+                cohortStart,
+                cohortEnd,
+                observationEnd,
+                token);
+
+            if (!_disposed)
+            {
+                _response = response;
+            }
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            // Sayfadan ayrılırken iptal edildi.
+        }
+        catch (OperationCanceledException)
+        {
+            _error = "İstek zaman aşımına uğradı. Tekrar deneyebilirsin.";
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, "Cohort verileri alınamadı.");
+
+            _error =
+                "Cohort verileri alınamadı. " +
+                "API bağlantısını kontrol edip tekrar dene.";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private static string HeatClass(decimal percent) => percent switch
+    {
+        <= 0m => "heat heat-zero",
+        <= 50m => "heat heat-mid",
+        _ => "heat heat-high"
+    };
+
+    private static string DescribePeriod(
+        CohortPeriodDto period,
+        long cohortSize) =>
+        period.ActivityMonth.ToString("MMMM yyyy", Turkish) +
+        $" — {period.ActiveCustomers} / {cohortSize} müşteri — %" +
+        period.RetentionPercent.ToString("0.##", Turkish);
+
+    public void Dispose()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
+        _lifetime.Cancel();
+        _lifetime.Dispose();
+    }
+}

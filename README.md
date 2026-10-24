@@ -396,6 +396,8 @@ API adresi Dashboard projesinin `appsettings.json` dosyasındaki
 - Müşteri RFM tablosu ve Türkçe segment etiketleri.
 - Analiz tarihi, isteğe bağlı gözlem başlangıcı ve müşteri limiti.
 - Gösterilen müşteriler için harcama ve sipariş özetleri.
-
-Tarihler İstanbul saatine göre değerlendirilir.
-Bitiş tarihi hesaplamaya dahil edilmez.
+- Aylık cohort retention ısı haritası.
+- Cohort aralığı ve gözlem bitişi filtreleri.
+- Gözlemlenmiş sıfır aktivite ile gözlemlenmeyen dönemlerin ayrı gösterimi.
+  Tarihler İstanbul saatine göre değerlendirilir.
+  Bitiş tarihi hesaplamaya dahil edilmez.
