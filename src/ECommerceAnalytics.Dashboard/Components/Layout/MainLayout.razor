@@ -1,0 +1,33 @@
+﻿@inherits LayoutComponentBase
+
+<div class="dashboard-shell">
+    <aside class="dashboard-sidebar">
+        <a class="dashboard-brand" href="/">
+            <span class="brand-mark">EA</span>
+            <span>Commerce Analytics</span>
+        </a>
+
+        <div class="nav-caption">ÇALIŞMA ALANI</div>
+
+        <nav aria-label="Ana navigasyon">
+            <NavLink href="/" Match="NavLinkMatch.All">
+                Genel Bakış
+            </NavLink>
+        </nav>
+
+        <div class="sidebar-footer">
+            <strong>Satış verilerinden içgörüye</strong>
+            <span>Gelir · Ürünler · Müşteriler</span>
+        </div>
+    </aside>
+
+    <main class="dashboard-main">
+        @Body
+    </main>
+</div>
+
+<div id="blazor-error-ui" data-nosnippet>
+    Bağlantı kesildi veya beklenmeyen bir hata oluştu.
+    <a href="." class="reload">Yenile</a>
+    <a class="dismiss">×</a>
+</div>

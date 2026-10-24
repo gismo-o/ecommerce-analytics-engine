@@ -1,0 +1,490 @@
+﻿@page "/"
+@using System.Globalization
+@using ECommerceAnalytics.Dashboard.Models
+@using ECommerceAnalytics.Dashboard.Services
+@implements IDisposable
+@inject AnalyticsApiClient Api
+@inject ILogger<Home> Logger
+
+<PageTitle>Genel Bakış | Commerce Analytics</PageTitle>
+
+<header class="overview-header">
+    <div>
+        <div class="eyebrow">GELİR ANALİTİĞİ</div>
+        <h1>Genel Bakış</h1>
+        <p>Satışlarını ve gelir eğilimlerini tek ekranda takip et.</p>
+    </div>
+
+    <span class="source-label">Para birimi: TRY</span>
+</header>
+
+<section class="filter-panel" aria-label="Tarih filtresi">
+    <label>
+        Başlangıç tarihi
+        <input type="date" @bind="_start" disabled="@_loading" />
+    </label>
+
+    <label>
+        Bitiş tarihi
+        <input type="date" @bind="_end" disabled="@_loading" aria-describedby="end-date-help" />
+    </label>
+
+    <button @onclick="LoadAsync" disabled="@_loading">
+        @(_loading ? "Yükleniyor…" : "Uygula")
+    </button>
+
+    <div class="filter-note">
+        <span id="end-date-help">Bitiş tarihi dahil değildir.</span>
+        <span>İstanbul saati · En fazla 366 gün</span>
+    </div>
+</section>
+
+@if (_error is not null)
+{
+    <div class="notice error" role="alert">@_error</div>
+}
+else if (_loading)
+{
+    <div class="notice" role="status">Gelir verileri yükleniyor…</div>
+}
+else if (_revenue is not null && _trends is not null)
+{
+    <p class="applied-range">
+        Gösterilen dönem:
+        @_revenue.StartDate.ToString("dd.MM.yyyy") –
+        @_revenue.EndDate.AddDays(-1).ToString("dd.MM.yyyy")
+    </p>
+
+    <section class="metric-grid" aria-label="Dönem özeti">
+        <article class="metric-card">
+            <span>Toplam gelir</span>
+            <strong>@Money(TotalRevenue)</strong>
+            <small>Tamamlanmış siparişlerden</small>
+        </article>
+
+        <article class="metric-card">
+            <span>Sipariş sayısı</span>
+            <strong>@TotalOrders.ToString("N0", Turkish)</strong>
+            <small>Seçilen dönem içinde</small>
+        </article>
+
+        <article class="metric-card">
+            <span>Ortalama sipariş tutarı</span>
+            <strong>@Money(AverageOrder)</strong>
+            <small>Toplam gelir / sipariş sayısı</small>
+        </article>
+    </section>
+
+    @if (TotalOrders == 0)
+    {
+        <div class="notice">
+            Bu dönemde tamamlanmış sipariş bulunamadı.
+            Başka bir tarih aralığı seçebilirsin.
+        </div>
+    }
+
+    <section class="chart-panel">
+        <div class="chart-heading">
+            <div>
+                <h2>Gelir eğilimi</h2>
+                <p>Günlük gelir ve 7 günlük hareketli ortalama</p>
+            </div>
+
+            <div class="legend">
+                <span><i class="daily-dot"></i> Günlük gelir</span>
+                <span><i class="average-dot"></i> 7 günlük ortalama</span>
+            </div>
+        </div>
+
+        @if (_trends.Periods.Count > 0)
+        {
+            <div class="chart-layout">
+                <div class="y-axis" aria-hidden="true">
+                    <span>@AxisValue(ChartMax)</span>
+                    <span>@AxisValue(ChartMax / 2m)</span>
+                    <span>0</span>
+                </div>
+
+                <div class="plot-column">
+                    <svg class="revenue-chart" viewBox="0 0 900 240" role="group"
+                         aria-label="TRY cinsinden günlük gelir ve hareketli ortalama. Değerler aşağıdaki tabloda da bulunur.">
+
+                        <line x1="12" y1="12" x2="888" y2="12" class="grid-line" />
+
+                        <line x1="12" y1="120" x2="888" y2="120" class="grid-line" />
+
+                        <line x1="12" y1="228" x2="888" y2="228" class="grid-line" />
+
+                        <polyline points="@Points(false)" class="daily-line" />
+
+                        <polyline points="@Points(true)" class="average-line" />
+
+                        @if (_trends.Periods.Count == 1)
+                        {
+                            <circle cx="450" cy="@Y(_trends.Periods[0].Revenue)" r="5" fill="#2867e8" />
+
+                            <circle cx="450" cy="@Y(_trends.Periods[0].MovingAverage)" r="3" fill="#159d83" />
+                        }
+
+                        @for (var index = 0; index < _trends.Periods.Count; index++)
+                        {
+                            var pointIndex = index;
+                            var period = _trends.Periods[index];
+
+                            <g @key="period.Date">
+                                <title>@PointDescription(period)</title>
+
+                                <rect x="@HitStart(index)" y="0" width="@HitWidth(index)" height="240" fill="transparent"
+                                      class="chart-hit" @onmouseenter="() => SelectPoint(pointIndex)"
+                                      @onmouseleave="ClearSelection" />
+                            </g>
+                        }
+
+                        @if (SelectedPeriod is { } selected)
+                        {
+                            <line x1="@X(_selectedIndex!.Value)" y1="12" x2="@X(_selectedIndex!.Value)" y2="228"
+                                  class="selected-line" />
+
+                            <circle cx="@X(_selectedIndex!.Value)" cy="@Y(selected.Revenue)" r="5" fill="#2867e8"
+                                    class="selected-point" />
+                        }
+                    </svg>
+
+                    <div class="x-axis" aria-hidden="true">
+                        @foreach (var index in TickIndexes())
+                        {
+                            <span class="@TickClass(index)" style="@TickPosition(index)">
+                                @_trends.Periods[index].Date.ToString("dd.MM")
+                            </span>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <div class="chart-readout">
+                @if (SelectedPeriod is { } selectedPeriod)
+                {
+                    <strong>
+                        @selectedPeriod.Date.ToString("dd.MM.yyyy")
+                    </strong>
+                    <span>Gelir: @Money(selectedPeriod.Revenue)</span>
+                    <span>
+                        Ortalama: @Money(selectedPeriod.MovingAverage)
+                    </span>
+                }
+                else
+                {
+                    <span>
+                        Değerleri görmek için grafikte bir günün üzerine gel.
+                        Tüm değerler aşağıdaki tabloda da bulunur.
+                    </span>
+                }
+            </div>
+
+            <details class="data-details">
+                <summary>Günlük verileri göster</summary>
+
+                <div class="table-scroll">
+                    <table>
+                        <caption class="table-caption">
+                            Günlük gelir, kümülatif gelir ve
+                            7 günlük ortalama — TRY
+                        </caption>
+
+                        <thead>
+                            <tr>
+                                <th scope="col">Tarih</th>
+                                <th scope="col">Gelir</th>
+                                <th scope="col">Kümülatif</th>
+                                <th scope="col">Ortalama</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            @foreach (var period in _trends.Periods)
+                            {
+                                <tr @key="period.Date">
+                                    <td>
+                                        @period.Date.ToString("dd.MM.yyyy")
+                                    </td>
+                                    <td>@Money(period.Revenue)</td>
+                                    <td>@Money(period.CumulativeRevenue)</td>
+                                    <td>@Money(period.MovingAverage)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </details>
+        }
+    </section>
+}
+
+@code {
+    private static readonly CultureInfo Turkish =
+        CultureInfo.GetCultureInfo("tr-TR");
+
+    private readonly CancellationTokenSource _lifetime = new();
+
+    private DateOnly _start = new(2026, 1, 1);
+    private DateOnly _end = new(2026, 4, 1);
+
+    private bool _loading;
+    private bool _disposed;
+    private int? _selectedIndex;
+    private string? _error;
+
+    private RevenueResponseDto? _revenue;
+    private RevenueTrendResponseDto? _trends;
+
+    private decimal TotalRevenue =>
+        _revenue?.Periods.Sum(p => p.Revenue) ?? 0m;
+
+    private long TotalOrders =>
+        _revenue?.Periods.Sum(p => p.OrderCount) ?? 0L;
+
+    private decimal AverageOrder =>
+        TotalOrders == 0 ? 0m : TotalRevenue / TotalOrders;
+
+    private decimal ChartMax
+    {
+        get
+        {
+            var maximum = _trends?.Periods
+                .Select(p => Math.Max(p.Revenue, p.MovingAverage))
+                .DefaultIfEmpty(0m)
+                .Max() ?? 0m;
+
+            if (maximum <= 0m)
+            {
+                return 100m;
+            }
+
+            var step = maximum switch
+            {
+                <= 10m => 2m,
+                <= 100m => 20m,
+                <= 500m => 100m,
+                <= 1000m => 200m,
+                _ => (decimal)Math.Pow(
+                    10,
+                    Math.Floor(Math.Log10((double)maximum)))
+            };
+
+            return decimal.Ceiling(maximum / step) * step;
+        }
+    }
+
+    private RevenueTrendPeriodDto? SelectedPeriod
+    {
+        get
+        {
+            if (_selectedIndex is not int index ||
+                _trends is null ||
+                index < 0 ||
+                index >= _trends.Periods.Count)
+            {
+                return null;
+            }
+
+            return _trends.Periods[index];
+        }
+    }
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        if (_loading || _disposed)
+        {
+            return;
+        }
+
+        _error = null;
+        _selectedIndex = null;
+
+        var days = _end.DayNumber - _start.DayNumber;
+
+        if (days <= 0 || days > 366)
+        {
+            _error =
+                "Bitiş tarihi başlangıçtan sonra olmalı; " +
+                "tarih aralığı 366 günü aşmamalıdır.";
+
+            return;
+        }
+
+        _loading = true;
+
+        var start = _start;
+        var end = _end;
+        var token = _lifetime.Token;
+
+        try
+        {
+            var revenueTask = Api.GetRevenueAsync(start, end, token);
+            var trendsTask = Api.GetTrendsAsync(start, end, token);
+
+            await Task.WhenAll(revenueTask, trendsTask);
+
+            if (_disposed)
+            {
+                return;
+            }
+
+            _revenue = await revenueTask;
+            _trends = await trendsTask;
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            // Sayfadan ayrılırken istek iptal edildi.
+        }
+        catch (OperationCanceledException)
+        {
+            _error = "İstek zaman aşımına uğradı. Tekrar deneyebilirsin.";
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(
+                exception,
+                "Dashboard gelir verileri alınamadı.");
+
+            _error =
+                "Veriler alınamadı. API'nin ve PostgreSQL'in " +
+                "çalıştığını kontrol edip tekrar dene.";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private void SelectPoint(int index)
+    {
+        _selectedIndex = index;
+    }
+
+    private void ClearSelection()
+    {
+        _selectedIndex = null;
+    }
+
+    private static string Money(decimal value) =>
+        value.ToString("N2", Turkish) + " TRY";
+
+    private static string AxisValue(decimal value) =>
+        value.ToString("N0", Turkish);
+
+    private static string SvgNumber(decimal value) =>
+        value.ToString("0.##", CultureInfo.InvariantCulture);
+
+    private decimal XValue(int index)
+    {
+        var count = _trends?.Periods.Count ?? 0;
+
+        return count <= 1
+            ? 450m
+            : 12m + index * 876m / (count - 1);
+    }
+
+    private string X(int index) =>
+        SvgNumber(XValue(index));
+
+    private string Y(decimal value) =>
+        SvgNumber(228m - value / ChartMax * 216m);
+
+    private string Points(bool average)
+    {
+        if (_trends is null)
+        {
+            return "";
+        }
+
+        return string.Join(
+            " ",
+            _trends.Periods.Select((period, index) =>
+                X(index) + "," +
+                Y(average ? period.MovingAverage : period.Revenue)));
+    }
+
+    private decimal HitStartValue(int index) =>
+        index == 0
+            ? 0m
+            : (XValue(index - 1) + XValue(index)) / 2m;
+
+    private string HitStart(int index) =>
+        SvgNumber(HitStartValue(index));
+
+    private string HitWidth(int index)
+    {
+        var count = _trends?.Periods.Count ?? 0;
+
+        var end = index == count - 1
+            ? 900m
+            : (XValue(index) + XValue(index + 1)) / 2m;
+
+        return SvgNumber(end - HitStartValue(index));
+    }
+
+    private IEnumerable<int> TickIndexes()
+    {
+        var count = _trends?.Periods.Count ?? 0;
+
+        if (count == 0)
+        {
+            return Array.Empty<int>();
+        }
+
+        var tickCount = Math.Min(5, count);
+
+        if (tickCount == 1)
+        {
+            return new[] { 0 };
+        }
+
+        return Enumerable.Range(0, tickCount)
+            .Select(index => (int)Math.Round(
+                index * (count - 1d) / (tickCount - 1)))
+            .Distinct();
+    }
+
+    private string TickPosition(int index) =>
+        "left:" + SvgNumber(XValue(index) / 9m) + "%;";
+
+    private string TickClass(int index)
+    {
+        var count = _trends?.Periods.Count ?? 0;
+
+        if (count == 1)
+        {
+            return "tick";
+        }
+
+        if (index == 0)
+        {
+            return "tick first";
+        }
+
+        return index == count - 1
+            ? "tick last"
+            : "tick";
+    }
+
+    private static string PointDescription(
+        RevenueTrendPeriodDto period) =>
+        $"{period.Date:dd.MM.yyyy} — " +
+        $"Gelir: {Money(period.Revenue)} — " +
+        $"7 günlük ortalama: {Money(period.MovingAverage)}";
+
+    public void Dispose()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
+        _lifetime.Cancel();
+        _lifetime.Dispose();
+    }
+}

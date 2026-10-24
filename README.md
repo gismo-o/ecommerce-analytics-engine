@@ -351,3 +351,46 @@ $LASTEXITCODE
 Başarıda 0, hatada 1 döner. Script migration veya seed çalıştırmaz.
 
 [Doğrulama raporu](docs/verification/database-reference-tests.md)
+
+## Blazor Dashboard
+
+Dashboard, .NET 10 Blazor Web App ve Interactive Server kullanır.
+Verileri ayrı çalışan REST API üzerinden alır.
+
+### Çalıştırma
+
+PostgreSQL'i başlat:
+
+```powershell
+docker compose up -d --wait
+```
+
+Geliştirme bağlantısının tanımlı olduğu terminalde API'yi başlat:
+
+```powershell
+dotnet run --project src/ECommerceAnalytics.Api --launch-profile http
+```
+
+Ayrı terminalde dashboard'u başlat:
+
+```powershell
+dotnet run --project src/ECommerceAnalytics.Dashboard --launch-profile http
+```
+
+Tarayıcıda dashboard terminalindeki `Now listening on` adresini aç.
+Her iki uygulama da çalışır durumda kalmalıdır.
+
+API adresi Dashboard projesinin `appsettings.json` dosyasındaki
+`AnalyticsApi:BaseUrl` ayarından okunur.
+
+### Mevcut Özellikler
+
+- Başlangıç/bitiş tarihi filtresi.
+- Toplam gelir, sipariş sayısı ve ortalama sipariş tutarı.
+- Günlük gelir ve 7 günlük hareketli ortalama grafiği.
+- Grafikte gün üzerine gelindiğinde değer gösterimi.
+- Açılır günlük veri tablosu.
+- Yükleniyor, boş sonuç ve hata durumları.
+
+Tarihler İstanbul saatine göre değerlendirilir.
+Bitiş tarihi hesaplamaya dahil edilmez.

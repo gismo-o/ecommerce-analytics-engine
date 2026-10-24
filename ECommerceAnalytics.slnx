@@ -2,6 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/ECommerceAnalytics.Api/ECommerceAnalytics.Api.csproj" />
     <Project Path="src/ECommerceAnalytics.Application/ECommerceAnalytics.Application.csproj" />
+    <Project Path="src/ECommerceAnalytics.Dashboard/ECommerceAnalytics.Dashboard.csproj" />
     <Project Path="src/ECommerceAnalytics.Domain/ECommerceAnalytics.Domain.csproj" />
     <Project Path="src/ECommerceAnalytics.Infrastructure/ECommerceAnalytics.Infrastructure.csproj" />
     <Project Path="src/ECommerceAnalytics.Migrations/ECommerceAnalytics.Migrations.csproj" />

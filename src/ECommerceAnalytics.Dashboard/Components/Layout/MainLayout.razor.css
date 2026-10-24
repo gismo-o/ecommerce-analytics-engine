@@ -1,0 +1,105 @@
+.dashboard-shell {
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: 250px minmax(0, 1fr);
+    background: #f4f6fa;
+}
+
+.dashboard-sidebar {
+    background: #101d35;
+    color: #fff;
+    padding: 30px 20px;
+    display: flex;
+    flex-direction: column;
+}
+
+.dashboard-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: #fff;
+    text-decoration: none;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.brand-mark {
+    background: #5ee0b5;
+    color: #10273a;
+    padding: 10px;
+    border-radius: 12px;
+    font-weight: 800;
+}
+
+.nav-caption {
+    margin: 48px 12px 14px;
+    color: #94a7c5;
+    font-size: 11px;
+    letter-spacing: 1.5px;
+}
+
+nav ::deep a {
+    display: block;
+    padding: 13px 16px;
+    color: #c7d3e5;
+    text-decoration: none;
+    border-radius: 10px;
+}
+
+nav ::deep a.active {
+    color: #fff;
+    background: #263955;
+}
+
+.sidebar-footer {
+    margin-top: auto;
+    padding: 36px 12px 0;
+    display: grid;
+    gap: 8px;
+    font-size: 12px;
+}
+
+.sidebar-footer span {
+    color: #94a7c5;
+}
+
+.dashboard-main {
+    min-width: 0;
+    padding: 42px;
+}
+
+#blazor-error-ui {
+    display: none;
+    position: fixed;
+    bottom: 0;
+    width: 100%;
+    padding: 16px;
+    background: #fff3cd;
+    z-index: 1000;
+}
+
+#blazor-error-ui .dismiss {
+    cursor: pointer;
+    position: absolute;
+    right: 18px;
+}
+
+@media (max-width: 850px) {
+    .dashboard-shell {
+        grid-template-columns: 1fr;
+    }
+
+    .dashboard-sidebar {
+        padding: 18px;
+        gap: 18px;
+    }
+
+    .nav-caption,
+    .sidebar-footer {
+        display: none;
+    }
+
+    .dashboard-main {
+        padding: 24px 16px;
+    }
+}
