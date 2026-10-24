@@ -1,4 +1,6 @@
-﻿@inherits LayoutComponentBase
+﻿@using Microsoft.AspNetCore.Components
+@using Microsoft.AspNetCore.Components.Routing
+@inherits LayoutComponentBase
 
 <div class="dashboard-shell">
     <aside class="dashboard-sidebar">
@@ -12,6 +14,10 @@
         <nav aria-label="Ana navigasyon">
             <NavLink href="/" Match="NavLinkMatch.All">
                 Genel Bakış
+            </NavLink>
+
+            <NavLink href="/products">
+                Ürünler ve Kategoriler
             </NavLink>
         </nav>
 

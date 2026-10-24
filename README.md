@@ -391,6 +391,8 @@ API adresi Dashboard projesinin `appsettings.json` dosyasındaki
 - Grafikte gün üzerine gelindiğinde değer gösterimi.
 - Açılır günlük veri tablosu.
 - Yükleniyor, boş sonuç ve hata durumları.
+- Ürün ve kategori performansı tabloları.
+- Gelir/adet sıralaması, kategori kodu filtresi ve sonuç limiti.
 
 Tarihler İstanbul saatine göre değerlendirilir.
 Bitiş tarihi hesaplamaya dahil edilmez.

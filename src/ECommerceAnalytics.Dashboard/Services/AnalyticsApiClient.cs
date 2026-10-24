@@ -38,4 +38,61 @@ public sealed class AnalyticsApiClient(HttpClient httpClient)
             $"startDate={start.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}" +
             $"&endDate={end.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}";
     }
+
+
+    public async Task<SalesResponseDto<ProductRankingDto>> GetProductsAsync(
+    DateOnly start,
+    DateOnly end,
+    string metric,
+    int limit,
+    string? categoryCode,
+    CancellationToken cancellationToken)
+    {
+        var query = CreateSalesQuery(
+            start, end, metric, limit, categoryCode);
+
+        return await httpClient
+            .GetFromJsonAsync<SalesResponseDto<ProductRankingDto>>(
+                $"api/analytics/products/ranking?{query}",
+                cancellationToken)
+            ?? throw new InvalidOperationException("API boş yanıt döndürdü.");
+    }
+
+    public async Task<SalesResponseDto<CategoryPerformanceDto>> GetCategoriesAsync(
+        DateOnly start,
+        DateOnly end,
+        string metric,
+        int limit,
+        string? categoryCode,
+        CancellationToken cancellationToken)
+    {
+        var query = CreateSalesQuery(
+            start, end, metric, limit, categoryCode);
+
+        return await httpClient
+            .GetFromJsonAsync<SalesResponseDto<CategoryPerformanceDto>>(
+                $"api/analytics/categories/performance?{query}",
+                cancellationToken)
+            ?? throw new InvalidOperationException("API boş yanıt döndürdü.");
+    }
+
+    private static string CreateSalesQuery(
+        DateOnly start,
+        DateOnly end,
+        string metric,
+        int limit,
+        string? categoryCode)
+    {
+        var query = CreateDateQuery(start, end)
+            + "&metric=" + Uri.EscapeDataString(metric)
+            + "&limit=" + limit.ToString(CultureInfo.InvariantCulture);
+
+        if (!string.IsNullOrEmpty(categoryCode))
+        {
+            query += "&categoryCode=" + Uri.EscapeDataString(categoryCode);
+        }
+
+        return query;
+    }
 }
+

@@ -1,0 +1,304 @@
+@page "/products"
+@using System.Globalization
+@using ECommerceAnalytics.Dashboard.Models
+@using ECommerceAnalytics.Dashboard.Services
+@implements IDisposable
+@inject AnalyticsApiClient Api
+@inject ILogger<Products> Logger
+
+<PageTitle>Ürünler ve Kategoriler | Commerce Analytics</PageTitle>
+
+<header class="page-heading">
+    <div class="eyebrow">SATIŞ PERFORMANSI</div>
+    <h1>Ürünler ve Kategoriler</h1>
+    <p>Hangi ürünlerin ve kategorilerin öne çıktığını incele.</p>
+</header>
+
+<section class="filters" aria-label="Satış filtreleri">
+    <label>
+        Başlangıç tarihi
+        <input type="date" @bind="_start" disabled="@_loading" />
+    </label>
+
+    <label>
+        Bitiş tarihi
+        <input type="date" @bind="_end" disabled="@_loading" />
+    </label>
+
+    <label>
+        Sıralama
+        <select @bind="_metric" disabled="@_loading">
+            <option value="revenue">Gelire göre</option>
+            <option value="quantity">Satılan adede göre</option>
+        </select>
+    </label>
+
+    <label>
+        Sonuç limiti
+        <input type="number" min="1" max="100" @bind="_limit" disabled="@_loading" />
+    </label>
+
+    <label>
+        Kategori kodu
+        <input type="text" placeholder="Tüm kategoriler" maxlength="50" @bind="_categoryCode" disabled="@_loading" />
+    </label>
+
+    <button @onclick="LoadAsync" disabled="@_loading">
+        @(_loading ? "Yükleniyor…" : "Uygula")
+    </button>
+
+    <p class="filter-help">
+        Bitiş tarihi dahil değildir. Kategori kodu büyük/küçük harfe duyarlıdır.
+        Referans veri örneği: REF-CAT01 veya REF-CAT02.
+    </p>
+</section>
+
+@if (_error is not null)
+{
+    <div class="notice error" role="alert">@_error</div>
+}
+else if (_loading)
+{
+    <div class="notice" role="status">Satış performansı yükleniyor…</div>
+}
+else if (_products is not null && _categories is not null)
+{
+    <div class="result-summary">
+        <span>
+            @_products.StartDate.ToString("dd.MM.yyyy") –
+            @_products.EndDate.AddDays(-1).ToString("dd.MM.yyyy")
+        </span>
+        <span>
+            @(_products.Metric == "revenue" ? "Gelire göre" : "Adede göre")
+            · En fazla @_products.Limit satır / tablo
+        </span>
+        <span>
+            Kategori: @(_products.CategoryCode ?? "Tümü")
+        </span>
+    </div>
+
+    <section class="results-panel">
+        <div class="panel-heading">
+            <h2>Ürün sıralaması</h2>
+            <span>@_products.Items.Count ürün · TRY</span>
+        </div>
+
+        @if (_products.Items.Count == 0)
+        {
+            <p class="empty-state">
+                Seçilen aralık ve filtre için ürün satışı bulunamadı.
+            </p>
+        }
+        else
+        {
+            <div class="table-scroll">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">Sıra</th>
+                            <th scope="col">Ürün</th>
+                            <th scope="col">Kategori</th>
+                            <th scope="col" class="numeric">Satılan adet</th>
+                            <th scope="col" class="numeric">Gelir</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in _products.Items)
+                        {
+                            <tr @key="item.ProductId">
+                                <td><span class="rank">@item.Rank</span></td>
+                                <td>
+                                    <strong>@item.ProductName</strong>
+                                    <small>@item.Sku</small>
+                                </td>
+                                <td>@item.CategoryCode</td>
+                                <td class="numeric">
+                                    @item.QuantitySold.ToString("N0", Turkish)
+                                </td>
+                                <td class="numeric amount">
+                                    @Money(item.Revenue)
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    <section class="results-panel">
+        <div class="panel-heading">
+            <h2>Kategori performansı</h2>
+            <span>@_categories.Items.Count kategori · TRY</span>
+        </div>
+
+        @if (_categories.Items.Count == 0)
+        {
+            <p class="empty-state">
+                Seçilen aralık ve filtre için kategori satışı bulunamadı.
+            </p>
+        }
+        else
+        {
+            <div class="table-scroll">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">Sıra</th>
+                            <th scope="col">Kategori</th>
+                            <th scope="col" class="numeric">Satılan adet</th>
+                            <th scope="col" class="numeric">Gelir</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in _categories.Items)
+                        {
+                            <tr @key="item.CategoryId">
+                                <td><span class="rank">@item.Rank</span></td>
+                                <td>
+                                    <strong>@item.CategoryName</strong>
+                                    <small>@item.CategoryCode</small>
+                                </td>
+                                <td class="numeric">
+                                    @item.QuantitySold.ToString("N0", Turkish)
+                                </td>
+                                <td class="numeric amount">
+                                    @Money(item.Revenue)
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    <p class="footnote">
+        Yalnızca tamamlanmış siparişler hesaplanır.
+        Eşit metrikler aynı sırayı alır; limit satır sayısını sınırlar.
+        Pasif ürünlerin geçmiş satışları dahildir.
+    </p>
+}
+
+@code {
+    private static readonly CultureInfo Turkish =
+        CultureInfo.GetCultureInfo("tr-TR");
+
+    private readonly CancellationTokenSource _lifetime = new();
+
+    private DateOnly _start = new(2026, 1, 1);
+    private DateOnly _end = new(2026, 4, 1);
+    private string _metric = "revenue";
+    private int _limit = 10;
+    private string _categoryCode = "";
+
+    private bool _loading;
+    private bool _disposed;
+    private string? _error;
+
+    private SalesResponseDto<ProductRankingDto>? _products;
+    private SalesResponseDto<CategoryPerformanceDto>? _categories;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        if (_loading || _disposed)
+        {
+            return;
+        }
+
+        _error = null;
+
+        var days = _end.DayNumber - _start.DayNumber;
+
+        if (days <= 0 || days > 366)
+        {
+            _error = "Tarih aralığı 1–366 gün olmalıdır.";
+            return;
+        }
+
+        if (_limit is < 1 or > 100)
+        {
+            _error = "Sonuç limiti 1 ile 100 arasında olmalıdır.";
+            return;
+        }
+
+        if (_categoryCode.Length > 50 ||
+            (_categoryCode.Length > 0 &&
+             (string.IsNullOrWhiteSpace(_categoryCode) ||
+              _categoryCode != _categoryCode.Trim())))
+        {
+            _error =
+                "Kategori kodu en fazla 50 karakter olmalı; " +
+                "başında veya sonunda boşluk bulunmamalıdır.";
+            return;
+        }
+
+        var start = _start;
+        var end = _end;
+        var metric = _metric;
+        var limit = _limit;
+        var category = string.IsNullOrEmpty(_categoryCode)
+            ? null
+            : _categoryCode;
+
+        var token = _lifetime.Token;
+        _loading = true;
+
+        try
+        {
+            var productsTask = Api.GetProductsAsync(
+                start, end, metric, limit, category, token);
+
+            var categoriesTask = Api.GetCategoriesAsync(
+                start, end, metric, limit, category, token);
+
+            await Task.WhenAll(productsTask, categoriesTask);
+
+            if (_disposed)
+            {
+                return;
+            }
+
+            _products = await productsTask;
+            _categories = await categoriesTask;
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            // Sayfadan ayrılırken iptal edildi.
+        }
+        catch (OperationCanceledException)
+        {
+            _error = "İstek zaman aşımına uğradı. Tekrar deneyebilirsin.";
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(
+                exception,
+                "Ürün ve kategori verileri alınamadı.");
+
+            _error =
+                "Veriler alınamadı. API bağlantısını kontrol edip tekrar dene.";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private static string Money(decimal value) =>
+        value.ToString("N2", Turkish) + " TRY";
+
+    public void Dispose()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
+        _lifetime.Cancel();
+        _lifetime.Dispose();
+    }
+}
