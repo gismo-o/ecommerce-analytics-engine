@@ -6,12 +6,12 @@ C# ve ASP.NET Core ile geliştirilen, yüksek hacimli e-ticaret verileri üzerin
 
 - **Backend:** C#, .NET 10, ASP.NET Core Web API
 - **Veritabanı:** PostgreSQL 18
-- **Veri Erişimi:** Dapper, Npgsql
-- **Migration:** DbUp
+- **Veri erişimi:** Npgsql; analitik sorgular için planlanan Dapper
+- **Migration:** DbUp — planlanan
 - **Test:** xUnit
-- **Altyapı:** Docker, GitHub Actions
+- **Altyapı:** Docker Compose; planlanan GitHub Actions
 
-## Özellikler
+## Planlanan Özellikler
 
 - Gelir ve satış analizleri
 - Ürün ve kategori performansı
@@ -23,61 +23,169 @@ C# ve ASP.NET Core ile geliştirilen, yüksek hacimli e-ticaret verileri üzerin
 
 ## Proje Yapısı
 
-| Klasör        | Açıklama                         |
-| ------------- | -------------------------------- |
-| `src/`        | Backend uygulaması ve katmanlar  |
-| `tests/`      | Unit ve integration testleri     |
-| `database/`   | SQL migration, seed ve sorgular  |
-| `benchmarks/` | Performans testleri              |
-| `docs/`       | Gereksinimler ve mimari kararlar |
+| Klasör        | Açıklama                           |
+| ------------- | ---------------------------------- |
+| `src/`        | Backend uygulaması ve katmanlar    |
+| `tests/`      | Unit ve integration test projeleri |
+| `database/`   | SQL migration, seed ve sorgular    |
+| `benchmarks/` | Performans testleri                |
+| `docs/`       | Gereksinimler ve mimari kararlar   |
 
 ## Dokümantasyon
 
 - [Gereksinimler](docs/requirements.md)
-- [Mimari Rehberi](docs/architecture/architecture-guide.md)
+- [Mimari Genel Bakış](docs/architecture/overview.md)
+- [Türkçe Mimari Rehberi](docs/tr/architecture-guide.md)
 - [Mimari Kararlar](docs/architecture/adr/)
 
-## Durum
+## Mevcut Durum
 
-Proje geliştirme aşamasındadır. İlk olarak altyapı ve veritabanı kurulumu tamamlanacak, ardından analitik API'ler ve performans optimizasyonları geliştirilecektir.
+Proje geliştirme aşamasındadır.
 
-## Local Database Setup
+Tamamlanan çalışmalar:
 
-1. Install and start Docker Desktop.
-2. Copy the example environment file:
+- Gereksinimler ve temel mimari kararlar belgelendi.
+- Katmanlı .NET solution yapısı oluşturuldu.
+- PostgreSQL 18, Docker Compose ile çalıştırıldı.
+- Kalıcı volume ve PostgreSQL healthcheck yapılandırıldı.
+- Container yeniden oluşturulduğunda verilerin korunduğu doğrulandı.
+- API'nin environment variable üzerinden bağlantı ayarını okuması sağlandı.
+- Eksik bağlantı ayarında açıklayıcı başlangıç hatası eklendi.
+- Npgsql bağlantı altyapısı oluşturuldu.
+- API üzerinden PostgreSQL'e bağlanılarak `SELECT 1` sorgusu doğrulandı.
+
+Migration altyapısı, veri modeli, analitik API'ler ve performans optimizasyonları sonraki aşamalarda geliştirilecektir.
+
+## Ön Gereksinimler
+
+- .NET 10 SDK
+- Docker Desktop ve Docker Compose
+- Git
+
+Aşağıdaki komutlar proje kök klasöründe PowerShell üzerinden çalıştırılmalıdır.
+
+## Yerel Veritabanı Kurulumu
+
+1. Docker Desktop'ı başlat.
+
+2. Örnek environment dosyasını kopyala:
 
    ```powershell
    Copy-Item .env.example .env
    ```
 
-3. Set your local database password in `.env`.
-4. Start PostgreSQL:
+   Mevcut bir `.env` dosyan varsa bu adımı atla.
+
+3. `.env` dosyasındaki `POSTGRES_PASSWORD` değerini kendi yerel parolanla değiştir.
+
+4. PostgreSQL'i başlat:
 
    ```powershell
    docker compose up -d --wait
    docker compose ps
    ```
 
-Default connection settings:
+   PostgreSQL servisinin `healthy` durumda olması beklenir.
 
-- Host: `localhost`
-- Port: `5432`
-- Database: `ecommerce_analytics`
-- User: `ecommerce_dev`
-- Password: configured in `.env`
+### Varsayılan Bağlantı Ayarları
 
-Stop and remove the containers:
+| Ayar     | Değer                              |
+| -------- | ---------------------------------- |
+| Host     | `localhost`                        |
+| Port     | `5432`                             |
+| Database | `ecommerce_analytics`              |
+| User     | `ecommerce_dev`                    |
+| Password | Yerel `.env` dosyasında tanımlanır |
+
+### Veritabanını Durdurma
 
 ```powershell
 docker compose down
 ```
 
-Database data persists in a named volume. Running `docker compose down -v`
-also deletes that volume and its data.
+Veriler kalıcı Docker volume içinde saklanır ve container yeniden oluşturulduğunda korunur.
 
-### Verification
+**Dikkat:** `docker compose down -v` komutu volume'ü ve içindeki verileri de siler.
 
-- PostgreSQL container reached healthy status.
-- SQL connection and insert/select operations succeeded.
-- A test record survived container removal and recreation.
-- The temporary verification table was removed afterward.
+### Doğrulanan Kontroller
+
+- PostgreSQL container'ı `healthy` durumuna geçti.
+- SQL bağlantısı ve kayıt ekleme/okuma işlemleri başarılı oldu.
+- Test kaydı, container kaldırılıp yeniden oluşturulduktan sonra korundu.
+- Kontrol sonrasında geçici test tablosu kaldırıldı.
+
+## API Yapılandırması
+
+API, bağlantı dizesini `ConnectionStrings__AnalyticsDb` environment değişkeninden okur.
+
+Docker Compose `.env` dosyasını otomatik okur; API ise bu dosyayı kendiliğinden okumaz. API için bağlantı ayarı ayrıca tanımlanmalıdır.
+
+### API'yi Çalıştırma
+
+Önce PostgreSQL'i başlat:
+
+```powershell
+docker compose up -d --wait
+```
+
+Aşağıdaki `YOUR_LOCAL_PASSWORD` değerini `.env` dosyandaki parolayla değiştir:
+
+```powershell
+$env:ConnectionStrings__AnalyticsDb = 'Host=localhost;Port=5432;Database=ecommerce_analytics;Username=ecommerce_dev;Password=YOUR_LOCAL_PASSWORD'
+dotnet run --project src/ECommerceAnalytics.Api
+```
+
+Varsayılan kullanıcı, veritabanı veya port değerlerini değiştirdiysen bağlantı dizesini de buna göre düzenle.
+
+Environment değişkeni mevcut terminal oturumu için geçerlidir. Yeni terminal açıldığında yeniden tanımlanmalıdır.
+
+Gerçek parolaları ve bağlantı dizelerini kaynak koduna veya GitHub'a ekleme. `.env` Git takibinin dışında tutulur; `.env.example` yalnızca örnek değerleri içerir.
+
+### Veritabanı Bağlantısını Doğrulama
+
+API çalışırken terminalde gösterilen adres üzerinden `/dev/database-check` endpoint'ini aç.
+
+Örnek:
+
+```text
+http://localhost:5156/dev/database-check
+```
+
+Port farklıysa terminaldeki `Now listening on` adresini kullan.
+
+Beklenen yanıt:
+
+```json
+{
+  "databaseConnected": true
+}
+```
+
+Bu endpoint, Npgsql üzerinden PostgreSQL üzerinde `SELECT 1` sorgusunu çalıştırır. Yalnızca `Development` ortamında kullanılabilir.
+
+Bağlantı altyapısı, uygulama boyunca paylaşılan bir `NpgsqlDataSource` üzerinden bağlantı havuzunu yönetir. Kullanılan bağlantılar işlem sonunda serbest bırakılır.
+
+### Eksik Yapılandırma Kontrolü
+
+API'yi `Ctrl+C` ile durdur. Ardından aynı terminalde:
+
+```powershell
+Remove-Item Env:\ConnectionStrings__AnalyticsDb
+dotnet run --project src/ECommerceAnalytics.Api
+```
+
+Başka bir yapılandırma kaynağında da bağlantı ayarı tanımlı değilse uygulama şu hatayla durur:
+
+```text
+Veritabanı bağlantı ayarı eksik. ConnectionStrings__AnalyticsDb environment değişkenini tanımlayın.
+```
+
+Başlangıç kontrolü yalnızca bağlantı ayarının boş olmadığını doğrular. Gerçek veritabanı bağlantısı `/dev/database-check` çağrısında doğrulanır.
+
+API'yi yeniden çalıştırmadan önce environment değişkenini tekrar tanımla.
+
+## Derleme
+
+```powershell
+dotnet build
+```
