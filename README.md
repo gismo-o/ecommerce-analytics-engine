@@ -318,3 +318,5 @@ dotnet run --project src/ECommerceAnalytics.Migrations
 
 Windows PowerShell 5.1'de Türkçe karakterlerin doğru görünmesi için
 `scripts/smoke-test.ps1` dosyası UTF-8 with BOM olarak kaydedilmelidir.
+
+Doğrulama sonuçları: [Smoke test raporu](docs/verification/local-environment-smoke-tests.md)
