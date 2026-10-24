@@ -1,6 +1,19 @@
 ﻿using System.Reflection;
 using DbUp;
 
+if (args.Length > 1 ||
+    (args.Length == 1 &&
+     !string.Equals(args[0], "--check", StringComparison.Ordinal)))
+{
+    Console.Error.WriteLine(
+        "Geçersiz parametre. Kullanım: " +
+        "dotnet run --project src/ECommerceAnalytics.Migrations -- [--check]");
+
+    return 1;
+}
+
+var checkOnly = args.Length == 1;
+
 var connectionString =
     Environment.GetEnvironmentVariable("ConnectionStrings__AnalyticsDb");
 
@@ -40,6 +53,34 @@ try
         .WithTransactionPerScript()
         .LogToConsole()
         .Build();
+
+    if (checkOnly)
+    {
+        Console.WriteLine("Migration durumu kontrol ediliyor...");
+
+        var pendingScripts = upgrader.GetScriptsToExecute();
+
+        if (pendingScripts.Count == 0)
+        {
+            Console.WriteLine(
+                "Migration durumu güncel. Bekleyen migration bulunamadı.");
+
+            return 0;
+        }
+
+        Console.Error.WriteLine(
+            $"Bekleyen migration sayısı: {pendingScripts.Count}");
+
+        foreach (var script in pendingScripts)
+        {
+            Console.Error.WriteLine($"- {script.Name}");
+        }
+
+        Console.Error.WriteLine(
+            "Kontrol tamamlandı. Migration uygulanmadı.");
+
+        return 2;
+    }
 
     Console.WriteLine("Migration işlemi başlatılıyor...");
 

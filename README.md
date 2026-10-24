@@ -254,3 +254,67 @@ Kurallar:
 ```powershell
 docker compose exec postgres psql -P pager=off -U ecommerce_dev -d ecommerce_analytics -c "SELECT * FROM public.schema_versions ORDER BY schemaversionsid;"
 ```
+
+## Yerel Ortam Smoke Testi
+
+### Ön koşullar
+
+- .NET 10 SDK kurulu olmalı.
+- PostgreSQL çalışıyor olmalı: `docker compose up -d --wait`
+- `ConnectionStrings__AnalyticsDb` ortam değişkeni aynı terminalde tanımlı olmalı.
+- Bekleyen migration'lar önceden uygulanmış olmalı.
+
+Script `.env` dosyasını otomatik okumaz.
+
+### Çalıştırma
+
+Proje kökünde PowerShell ile:
+
+```powershell
+.\scripts\smoke-test.ps1
+$LASTEXITCODE
+```
+
+Varsayılan `5187` portu kullanımdaysa farklı bir port seçilebilir:
+
+```powershell
+.\scripts\smoke-test.ps1 -Port 5188
+```
+
+Script:
+
+- Migration ve API projelerini derler.
+- Bekleyen migration'ları `--check` ile kontrol eder; uygulamaz.
+- API'yi Development ortamında başlatır.
+- `/dev/database-check` üzerinden gerçek PostgreSQL bağlantısını doğrular.
+- Başlattığı API sürecini test sonunda kapatır.
+
+Çıkış kodları:
+
+- `0`: Tüm kontroller başarılı.
+- `1`: En az bir kontrol başarısız.
+
+API kontrolü başarısız olursa log klasörünün yolu terminale yazılır.
+Başarılı çalışmada geçici loglar temizlenir.
+
+### Migration Durumunu Ayrı Kontrol Etme
+
+```powershell
+dotnet run --project src/ECommerceAnalytics.Migrations -- --check
+$LASTEXITCODE
+```
+
+Bu komut migration uygulamaz.
+
+- `0`: Bekleyen migration yok.
+- `1`: Yapılandırma, bağlantı veya kontrol hatası.
+- `2`: Bekleyen migration var.
+
+Bekleyen migration'ları uygulamak için:
+
+```powershell
+dotnet run --project src/ECommerceAnalytics.Migrations
+```
+
+Windows PowerShell 5.1'de Türkçe karakterlerin doğru görünmesi için
+`scripts/smoke-test.ps1` dosyası UTF-8 with BOM olarak kaydedilmelidir.
