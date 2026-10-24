@@ -285,6 +285,132 @@ public sealed class RevenueEndpointTests
         Assert.DoesNotContain("SELECT", responseText);
     }
 
+    [Fact]
+    public async Task Revenue_includes_orders_without_reference_prefix()
+    {
+        // Factory, test veritabanı adını bağlantı açılmadan doğrular.
+        using var factory = CreateFactory();
+        using var client = CreateClient(factory);
+
+        var connectionString = Environment.GetEnvironmentVariable(
+            "ConnectionStrings__AnalyticsTestDb")!;
+
+        await using var connection =
+            new NpgsqlConnection(connectionString);
+
+        await connection.OpenAsync();
+
+        var suffix = Guid.NewGuid().ToString("N");
+        var customerCode = $"HTTP-C-{suffix}";
+        var orderNumber = $"HTTP-O-{suffix}";
+
+        const string setupSql = """
+            WITH customer AS (
+                INSERT INTO analytics.customers (customer_code)
+                VALUES (@CustomerCode)
+                RETURNING customer_id
+            ),
+            new_order AS (
+                INSERT INTO analytics.orders (
+                    order_number,
+                    customer_id,
+                    status,
+                    ordered_at,
+                    completed_at
+                )
+                SELECT
+                    @OrderNumber,
+                    customer_id,
+                    'completed',
+                    TIMESTAMPTZ '2030-06-10 11:00:00+03',
+                    TIMESTAMPTZ '2030-06-10 12:00:00+03'
+                FROM customer
+                RETURNING order_id
+            )
+            INSERT INTO analytics.order_items (
+                order_id,
+                line_number,
+                product_id,
+                quantity,
+                unit_price,
+                discount_amount
+            )
+            SELECT
+                o.order_id,
+                1,
+                p.product_id,
+                2,
+                25.00,
+                8.00
+            FROM new_order o
+            CROSS JOIN analytics.products p
+            WHERE p.sku = 'REF-P003';
+            """;
+
+        const string cleanupSql = """
+            DELETE FROM analytics.order_items
+            WHERE order_id IN (
+                SELECT order_id
+                FROM analytics.orders
+                WHERE order_number = @OrderNumber
+            );
+
+            DELETE FROM analytics.orders
+            WHERE order_number = @OrderNumber;
+
+            DELETE FROM analytics.customers
+            WHERE customer_code = @CustomerCode;
+            """;
+
+        try
+        {
+            await using (var setup =
+                new NpgsqlCommand(setupSql, connection))
+            {
+                setup.Parameters.AddWithValue(
+                    "CustomerCode", customerCode);
+                setup.Parameters.AddWithValue(
+                    "OrderNumber", orderNumber);
+
+                var insertedItems = await setup.ExecuteNonQueryAsync();
+
+                Assert.Equal(1, insertedItems);
+            }
+
+            using var response = await client.GetAsync(
+                "/api/analytics/revenue" +
+                "?startDate=2030-06-10" +
+                "&endDate=2030-06-11" +
+                "&interval=daily");
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+            var body = await response.Content
+                .ReadFromJsonAsync<RevenueResponse>();
+
+            Assert.NotNull(body);
+
+            var period = Assert.Single(body.Periods);
+
+            Assert.Equal(new DateOnly(2030, 6, 10), period.PeriodStart);
+            Assert.Equal(42m, period.Revenue);
+            Assert.Equal(1L, period.OrderCount);
+        }
+        finally
+        {
+            // Assertion başarısız olsa da geçici kayıtları kaldır.
+            await using var cleanup =
+                new NpgsqlCommand(cleanupSql, connection);
+
+            cleanup.Parameters.AddWithValue(
+                "CustomerCode", customerCode);
+            cleanup.Parameters.AddWithValue(
+                "OrderNumber", orderNumber);
+
+            await cleanup.ExecuteNonQueryAsync();
+        }
+    }
+
     private sealed class ThrowingRevenueRepository : IRevenueRepository
     {
         // Yalnızca test için kullanılan sahte teknik hata.

@@ -236,7 +236,7 @@ Teknik hata ayrıntıları sunucu loglarında tutulur.
 - Günlük, aylık, kısmi ay ve sıfır satışlı dönemler test edilecek.
 - Geçersiz, eksik ve yinelenen parametreler test edilecek.
 - 366 günlük sınır ve sınırın aşılması test edilecek.
-- Referans veriye ek uygun siparişin de sonuçlara dahil olduğu doğrulanacak.
+- Referans kodu taşımayan ek siparişin sonuçlara dahil olduğu HTTP integration testiyle doğrulandı.
 - API sonuçları izole test veritabanında referans değerlerle karşılaştırılacak.
 
 Bu sözleşme performans optimizasyonu veya önbellekleme uygulandığı

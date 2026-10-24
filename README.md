@@ -62,7 +62,7 @@ Tamamlanan çalışmalar:
 - DbUp ile sürümlü SQL migration altyapısı oluşturuldu.
 - Temel veri modeli ve beş ilişkisel tablo oluşturuldu. Seçili veri bütünlüğü kontrolleri ve yerel ortam smoke testi doğrulandı. Analitik API'ler ve performans optimizasyonları sonraki aşamalarda geliştirilecektir.
 - Tekrarlanabilir referans veri kümesi oluşturuldu; kayıt sayıları ve aylık gelirler doğrulandı.
-- Günlük ve aylık gelir API'si, parametre doğrulaması ve güvenli hata yanıtlarıyla uygulandı; 20 HTTP test vakasıyla doğrulandı.
+- Günlük ve aylık gelir API'si, parametre doğrulaması ve güvenli hata yanıtlarıyla uygulandı; 21 HTTP test vakasıyla doğrulandı.
 
 ## Ön Gereksinimler
 
