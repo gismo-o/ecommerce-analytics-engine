@@ -324,3 +324,16 @@ Windows PowerShell 5.1'de Türkçe karakterlerin doğru görünmesi için
 `scripts/smoke-test.ps1` dosyası UTF-8 with BOM olarak kaydedilmelidir.
 
 Doğrulama sonuçları: [Smoke test raporu](docs/verification/local-environment-smoke-tests.md)
+
+## Veritabanı Testleri
+
+Migration'lar uygulanmış ve referans veri yüklenmişken:
+
+```powershell
+.\scripts\test-database.ps1
+$LASTEXITCODE
+```
+
+Başarıda 0, hatada 1 döner. Script migration veya seed çalıştırmaz.
+
+[Doğrulama raporu](docs/verification/database-reference-tests.md)

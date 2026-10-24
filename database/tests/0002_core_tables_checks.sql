@@ -145,6 +145,92 @@ IF (
 FROM 180.00::numeric THEN RAISE EXCEPTION 'FAIL: Geçmiş satış geliri beklenen değerde değil.';
 END IF;
 RAISE NOTICE 'PASS: Güncel fiyat değişti; geçmiş satış geliri 180 TRY kaldı.';
+-- Aynı siparişte aynı kalem numarası tekrar edemez.
+BEGIN
+INSERT INTO analytics.order_items (
+        order_id,
+        line_number,
+        product_id,
+        quantity,
+        unit_price,
+        discount_amount
+    )
+VALUES (
+        v_order_id,
+        1,
+        v_product_id,
+        1,
+        100.00,
+        0.00
+    );
+RAISE EXCEPTION 'FAIL: Yinelenen kalem numarasi kabul edildi.';
+EXCEPTION
+WHEN unique_violation THEN RAISE NOTICE 'PASS: Yinelenen kalem numarasi reddedildi.';
+END;
+-- Geçersiz sipariş durumu reddedilmeli.
+BEGIN
+UPDATE analytics.orders
+SET status = 'unknown'
+WHERE order_id = v_order_id;
+RAISE EXCEPTION 'FAIL: Gecersiz siparis durumu kabul edildi.';
+EXCEPTION
+WHEN check_violation THEN RAISE NOTICE 'PASS: Gecersiz siparis durumu reddedildi.';
+END;
+-- İlk sürüm yalnızca TRY destekler.
+BEGIN
+UPDATE analytics.orders
+SET currency_code = 'USD'
+WHERE order_id = v_order_id;
+RAISE EXCEPTION 'FAIL: Desteklenmeyen para birimi kabul edildi.';
+EXCEPTION
+WHEN check_violation THEN RAISE NOTICE 'PASS: Desteklenmeyen para birimi reddedildi.';
+END;
+-- Tamamlanma, sipariş zamanından önce olamaz.
+BEGIN
+UPDATE analytics.orders
+SET completed_at = ordered_at - INTERVAL '1 second'
+WHERE order_id = v_order_id;
+RAISE EXCEPTION 'FAIL: Erken tamamlanma zamani kabul edildi.';
+EXCEPTION
+WHEN check_violation THEN RAISE NOTICE 'PASS: Erken tamamlanma zamani reddedildi.';
+END;
+-- Pending siparişin tamamlanma zamanı olamaz.
+BEGIN
+UPDATE analytics.orders
+SET status = 'pending'
+WHERE order_id = v_order_id;
+RAISE EXCEPTION 'FAIL: Tamamlanma zamani olan pending siparis kabul edildi.';
+EXCEPTION
+WHEN check_violation THEN RAISE NOTICE 'PASS: Pending siparisin tamamlanma zamani reddedildi.';
+END;
+-- Kalem numarası pozitif olmalı.
+BEGIN
+UPDATE analytics.order_items
+SET line_number = 0
+WHERE order_id = v_order_id;
+RAISE EXCEPTION 'FAIL: Sifir kalem numarasi kabul edildi.';
+EXCEPTION
+WHEN check_violation THEN RAISE NOTICE 'PASS: Sifir kalem numarasi reddedildi.';
+END;
+-- Birim fiyat negatif olamaz.
+BEGIN
+UPDATE analytics.order_items
+SET unit_price = -1,
+    discount_amount = 0
+WHERE order_id = v_order_id;
+RAISE EXCEPTION 'FAIL: Negatif birim fiyat kabul edildi.';
+EXCEPTION
+WHEN check_violation THEN RAISE NOTICE 'PASS: Negatif birim fiyat reddedildi.';
+END;
+-- İndirim negatif olamaz.
+BEGIN
+UPDATE analytics.order_items
+SET discount_amount = -1
+WHERE order_id = v_order_id;
+RAISE EXCEPTION 'FAIL: Negatif indirim kabul edildi.';
+EXCEPTION
+WHEN check_violation THEN RAISE NOTICE 'PASS: Negatif indirim reddedildi.';
+END;
 END;
 $$;
 ROLLBACK;
