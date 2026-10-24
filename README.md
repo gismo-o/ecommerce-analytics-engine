@@ -393,6 +393,9 @@ API adresi Dashboard projesinin `appsettings.json` dosyasındaki
 - Yükleniyor, boş sonuç ve hata durumları.
 - Ürün ve kategori performansı tabloları.
 - Gelir/adet sıralaması, kategori kodu filtresi ve sonuç limiti.
+- Müşteri RFM tablosu ve Türkçe segment etiketleri.
+- Analiz tarihi, isteğe bağlı gözlem başlangıcı ve müşteri limiti.
+- Gösterilen müşteriler için harcama ve sipariş özetleri.
 
 Tarihler İstanbul saatine göre değerlendirilir.
 Bitiş tarihi hesaplamaya dahil edilmez.

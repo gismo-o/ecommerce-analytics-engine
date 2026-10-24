@@ -1,0 +1,279 @@
+.page-heading {
+    margin-bottom: 22px;
+}
+
+.eyebrow {
+    color: #53708e;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+}
+
+h1 {
+    color: #14243d;
+    font-size: 30px;
+    font-weight: 750;
+    margin: 6px 0;
+}
+
+.page-heading p,
+.footnote {
+    color: #718197;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.filters,
+.summary-card,
+.results-panel,
+.explanation {
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    background: #fff;
+}
+
+.filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 14px;
+    padding: 20px;
+}
+
+.filters label {
+    display: grid;
+    gap: 7px;
+    color: #42536b;
+    font-size: 12px;
+}
+
+.filters input {
+    padding: 10px;
+    border: 1px solid #ccd6e2;
+    border-radius: 8px;
+    color: #172942;
+    background: #fff;
+}
+
+.filters input[type="number"] {
+    width: 130px;
+}
+
+.filters button {
+    padding: 11px 22px;
+    border: 0;
+    border-radius: 8px;
+    background: #2867e8;
+    color: #fff;
+    font-weight: 600;
+}
+
+.filters button:disabled {
+    opacity: .6;
+    cursor: wait;
+}
+
+.filters input:focus-visible,
+.filters button:focus-visible {
+    outline: 3px solid #9cbcff;
+    outline-offset: 2px;
+}
+
+.filter-help {
+    width: 100%;
+    color: #718197;
+    font-size: 11px;
+    margin: 0;
+}
+
+.result-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+    margin: 18px 0;
+    color: #718197;
+    font-size: 12px;
+}
+
+.summary-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.summary-card {
+    padding: 20px;
+    display: grid;
+    gap: 10px;
+}
+
+.summary-card > span {
+    color: #64748b;
+    font-size: 12px;
+}
+
+.summary-card strong {
+    color: #152741;
+    font-size: 26px;
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+}
+
+.summary-card small {
+    color: #8390a2;
+    font-size: 11px;
+}
+
+.results-panel,
+.explanation {
+    padding: 22px;
+    margin-bottom: 20px;
+}
+
+.panel-heading {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+h2 {
+    margin: 0;
+    color: #1b2e49;
+    font-size: 18px;
+}
+
+.panel-heading > span {
+    color: #718197;
+    font-size: 12px;
+}
+
+.table-scroll {
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    white-space: nowrap;
+    font-size: 13px;
+}
+
+th,
+td {
+    padding: 15px 12px;
+    text-align: left;
+    border-bottom: 1px solid #e8edf3;
+}
+
+th {
+    color: #718197;
+    font-size: 12px;
+    font-weight: 600;
+    background: #f8fafc;
+}
+
+td {
+    color: #42536b;
+}
+
+td strong,
+.amount {
+    color: #1b2e49;
+    font-weight: 600;
+}
+
+.numeric {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.score {
+    background: #f1f5f9;
+    color: #42536b;
+    padding: 6px 10px;
+    border-radius: 7px;
+    font-variant-numeric: tabular-nums;
+}
+
+.segment {
+    display: inline-block;
+    border-radius: 20px;
+    padding: 7px 12px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.segment.green {
+    background: #e3f4ec;
+    color: #24775e;
+}
+
+.segment.blue {
+    background: #eaf1ff;
+    color: #285ac1;
+}
+
+.segment.red {
+    background: #fff0ef;
+    color: #a23630;
+}
+
+.segment.neutral {
+    background: #f0f2f6;
+    color: #62738a;
+}
+
+.explanation h2 {
+    margin-bottom: 16px;
+}
+
+.explanation p {
+    color: #62738a;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.empty-state,
+.notice {
+    padding: 18px;
+    color: #62738a;
+    background: #f4f7fb;
+    border-radius: 10px;
+}
+
+.notice {
+    margin-top: 18px;
+}
+
+.notice.error {
+    color: #a23630;
+    background: #fff0ef;
+}
+
+@media (max-width: 850px) {
+    .summary-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 600px) {
+    h1 {
+        font-size: 25px;
+    }
+
+    .filters label,
+    .filters button,
+    .filters input,
+    .filters input[type="number"] {
+        width: 100%;
+    }
+
+    .results-panel,
+    .explanation {
+        padding: 16px 12px;
+    }
+}

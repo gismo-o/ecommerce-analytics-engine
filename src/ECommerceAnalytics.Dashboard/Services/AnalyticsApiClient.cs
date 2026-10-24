@@ -94,5 +94,30 @@ public sealed class AnalyticsApiClient(HttpClient httpClient)
 
         return query;
     }
+
+    public async Task<RfmResponseDto> GetRfmAsync(
+    DateOnly analysisDate,
+    DateOnly? startDate,
+    int limit,
+    CancellationToken cancellationToken)
+    {
+        var query =
+            "analysisDate=" +
+            analysisDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) +
+            "&limit=" + limit.ToString(CultureInfo.InvariantCulture);
+
+        if (startDate.HasValue)
+        {
+            query += "&startDate=" +
+                startDate.Value.ToString(
+                    "yyyy-MM-dd",
+                    CultureInfo.InvariantCulture);
+        }
+
+        return await httpClient.GetFromJsonAsync<RfmResponseDto>(
+            $"api/analytics/customers/rfm?{query}",
+            cancellationToken)
+            ?? throw new InvalidOperationException("API boş yanıt döndürdü.");
+    }
 }
 

@@ -1,0 +1,284 @@
+@page "/customers"
+@using System.Globalization
+@using ECommerceAnalytics.Dashboard.Models
+@using ECommerceAnalytics.Dashboard.Services
+@implements IDisposable
+@inject AnalyticsApiClient Api
+@inject ILogger<Customers> Logger
+
+<PageTitle>Müşteri Analizi | Commerce Analytics</PageTitle>
+
+<header class="page-heading">
+    <div class="eyebrow">MÜŞTERİ ANALİTİĞİ</div>
+    <h1>Müşteri Analizi</h1>
+    <p>Alışveriş sıklığını, harcamaları ve müşteri segmentlerini incele.</p>
+</header>
+
+<section class="filters" aria-label="RFM filtreleri">
+    <label>
+        Analiz tarihi
+        <input type="date" @bind="_analysisDate" disabled="@_loading" />
+    </label>
+
+    <label>
+        Başlangıç tarihi — isteğe bağlı
+        <input type="date" @bind="_startDate" disabled="@_loading" />
+    </label>
+
+    <label>
+        Sonuç limiti
+        <input type="number" min="1" max="1000" @bind="_limit" disabled="@_loading" />
+    </label>
+
+    <button @onclick="LoadAsync" disabled="@_loading">
+        @(_loading ? "Yükleniyor…" : "Uygula")
+    </button>
+
+    <p class="filter-help">
+        Analiz tarihi dahil değildir. Başlangıç boşsa tüm geçmiş kullanılır.
+        Hesaplamalar İstanbul saatine göredir.
+    </p>
+</section>
+
+@if (_error is not null)
+{
+    <div class="notice error" role="alert">@_error</div>
+}
+else if (_loading)
+{
+    <div class="notice" role="status">Müşteri verileri yükleniyor…</div>
+}
+else if (_response is not null)
+{
+    <div class="result-summary">
+        <span>
+            Analiz: @_response.AnalysisDate.ToString("dd.MM.yyyy") öncesi
+        </span>
+        <span>
+            Başlangıç:
+            @(_response.StartDate?.ToString("dd.MM.yyyy") ?? "Tüm geçmiş")
+        </span>
+        <span>Skorlama: @_response.ScoringVersion</span>
+    </div>
+
+    <section class="summary-grid" aria-label="Gösterilen müşterilerin özeti">
+        <article class="summary-card">
+            <span>Gösterilen müşteri</span>
+            <strong>@_response.Items.Count</strong>
+            <small>En fazla @_response.Limit kayıt</small>
+        </article>
+
+        <article class="summary-card">
+            <span>Gösterilen müşterilerin harcaması</span>
+            <strong>@Money(_response.Items.Sum(item => item.Monetary))</strong>
+            <small>Seçilen gözlem aralığında</small>
+        </article>
+
+        <article class="summary-card">
+            <span>Gösterilen müşterilerin siparişleri</span>
+            <strong>
+                @_response.Items.Sum(item => item.Frequency).ToString("N0", Turkish)
+            </strong>
+            <small>Yalnızca tamamlanmış siparişler</small>
+        </article>
+    </section>
+
+    <section class="results-panel">
+        <div class="panel-heading">
+            <h2>RFM müşteri tablosu</h2>
+            <span>Harcama tutarına göre sıralı · TRY</span>
+        </div>
+
+        @if (_response.Items.Count == 0)
+        {
+            <p class="empty-state">
+                Bu gözlem aralığında tamamlanmış alışverişi olan müşteri bulunamadı.
+            </p>
+        }
+        else
+        {
+            <div class="table-scroll">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">Müşteri</th>
+                            <th scope="col" class="numeric">Son alışveriş</th>
+                            <th scope="col" class="numeric">Sipariş</th>
+                            <th scope="col" class="numeric">Harcama</th>
+                            <th scope="col">R / F / M</th>
+                            <th scope="col">Segment</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in _response.Items)
+                        {
+                            <tr @key="item.CustomerId">
+                                <td>
+                                    <strong>@item.CustomerCode</strong>
+                                </td>
+                                <td class="numeric">@item.RecencyDays gün önce</td>
+                                <td class="numeric">
+                                    @item.Frequency.ToString("N0", Turkish)
+                                </td>
+                                <td class="numeric amount">
+                                    @Money(item.Monetary)
+                                </td>
+                                <td>
+                                    <span class="score" title="@($"RFM kodu: {item.RfmCode}")">
+                                        @item.RecencyScore /
+                                        @item.FrequencyScore /
+                                        @item.MonetaryScore
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="@SegmentClass(item.Segment)">
+                                        @SegmentName(item.Segment)
+                                    </span>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    <section class="explanation">
+        <h2>Bu metrikler ne anlama geliyor?</h2>
+        <p>
+            <strong>R — Yakınlık:</strong>
+            Son alışveriş ile analiz tarihi arasındaki takvim günü farkı.
+        </p>
+        <p>
+            <strong>F — Sıklık:</strong>
+            Gözlem aralığındaki tamamlanmış sipariş sayısı.
+        </p>
+        <p>
+            <strong>M — Harcama:</strong>
+            Gözlem aralığındaki ürün satış geliri.
+        </p>
+        <p class="footnote">
+            Skorlar 1–5 arasındadır. Segmentler sabit örnek iş kurallarıyla
+            hesaplanır. Özet kartları yalnızca listede gösterilen müşterileri
+            kapsar; limit nedeniyle tüm müşteri tabanını temsil etmeyebilir.
+            “Gün önce” ifadesi bugüne değil, seçilen analiz tarihine göredir.
+        </p>
+    </section>
+}
+
+@code {
+    private static readonly CultureInfo Turkish =
+        CultureInfo.GetCultureInfo("tr-TR");
+
+    private readonly CancellationTokenSource _lifetime = new();
+
+    private DateOnly _analysisDate = new(2026, 4, 1);
+    private DateOnly? _startDate;
+    private int _limit = 100;
+
+    private bool _loading;
+    private bool _disposed;
+    private string? _error;
+    private RfmResponseDto? _response;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        if (_loading || _disposed)
+        {
+            return;
+        }
+
+        _error = null;
+
+        if (_startDate.HasValue &&
+            _startDate.Value >= _analysisDate)
+        {
+            _error = "Başlangıç tarihi analiz tarihinden önce olmalıdır.";
+            return;
+        }
+
+        if (_limit is < 1 or > 1000)
+        {
+            _error = "Sonuç limiti 1 ile 1000 arasında olmalıdır.";
+            return;
+        }
+
+        var analysisDate = _analysisDate;
+        var startDate = _startDate;
+        var limit = _limit;
+        var token = _lifetime.Token;
+
+        _loading = true;
+
+        try
+        {
+            var response = await Api.GetRfmAsync(
+                analysisDate,
+                startDate,
+                limit,
+                token);
+
+            if (!_disposed)
+            {
+                _response = response;
+            }
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            // Sayfadan ayrılırken iptal edildi.
+        }
+        catch (OperationCanceledException)
+        {
+            _error = "İstek zaman aşımına uğradı. Tekrar deneyebilirsin.";
+        }
+        catch (Exception exception)
+        {
+            Logger.LogError(exception, "RFM müşteri verileri alınamadı.");
+
+            _error =
+                "Müşteri verileri alınamadı. " +
+                "API bağlantısını kontrol edip tekrar dene.";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private static string Money(decimal value) =>
+        value.ToString("N2", Turkish) + " TRY";
+
+    private static string SegmentName(string segment) => segment switch
+    {
+        "champions" => "Şampiyonlar",
+        "loyal" => "Sadık müşteriler",
+        "new_customers" => "Yeni müşteriler",
+        "promising" => "Potansiyelli",
+        "at_risk" => "Risk altında",
+        "hibernating" => "Uzun süredir pasif",
+        "needs_attention" => "İlgi bekleyen",
+        _ => segment
+    };
+
+    private static string SegmentClass(string segment) => segment switch
+    {
+        "champions" or "loyal" => "segment green",
+        "new_customers" or "promising" => "segment blue",
+        "at_risk" => "segment red",
+        _ => "segment neutral"
+    };
+
+    public void Dispose()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
+        _lifetime.Cancel();
+        _lifetime.Dispose();
+    }
+}
