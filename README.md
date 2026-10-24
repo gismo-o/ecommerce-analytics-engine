@@ -40,6 +40,7 @@ C# ve ASP.NET Core ile geliştirilen, yüksek hacimli e-ticaret verileri üzerin
 - [Veri Modeli ve Analitik Kurallar](docs/database/data-model.md)
 - [Temel Veritabanı Doğrulaması](docs/verification/core-database-tables.md)
 - [Referans Veri Kümesi](docs/database/reference-dataset.md)
+- [Gelir Analizi API Sözleşmesi](docs/api/revenue-analytics.md)
 
 ## Mevcut Durum
 
