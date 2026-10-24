@@ -1,3 +1,6 @@
+using ECommerceAnalytics.Api.Analytics.Revenue;
+using ECommerceAnalytics.Application.Analytics.Revenue;
+using ECommerceAnalytics.Infrastructure.Analytics.Revenue;
 using ECommerceAnalytics.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -12,20 +15,34 @@ if (string.IsNullOrWhiteSpace(connectionString))
         "ConnectionStrings__AnalyticsDb environment değişkenini tanımlayın.");
 }
 
-// Uygulama boyunca tek bağlantı havuzu kullanılır.
-// Uygulama kapanırken DI container bu nesneyi temizler.
 builder.Services.AddSingleton<DatabaseConnectionFactory>(
     _ => new DatabaseConnectionFactory(connectionString));
+
+builder.Services.AddScoped<IRevenueRepository, RevenueRepository>();
+builder.Services.AddScoped<IRevenueService, RevenueService>();
 
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
 
+// Beklenmeyen hatalarda istemciye teknik ayrıntı gönderme.
+// Exception middleware hata ayrıntılarını sunucu loglarına kaydeder.
+app.UseExceptionHandler(errorApp =>
+{
+    errorApp.Run(async context =>
+    {
+        await Results.Problem(
+            type: "about:blank",
+            title: "İşlem sırasında beklenmeyen bir hata oluştu.",
+            statusCode: StatusCodes.Status500InternalServerError
+        ).ExecuteAsync(context);
+    });
+});
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
 
-    // Yerel geliştirme ortamında gerçek SQL bağlantısını doğrular.
     app.MapGet("/dev/database-check", async (
         DatabaseConnectionFactory connectionFactory,
         CancellationToken cancellationToken) =>
@@ -47,6 +64,34 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+app.MapGet("/api/analytics/revenue", async (
+    HttpRequest request,
+    IRevenueService revenueService,
+    CancellationToken cancellationToken) =>
+{
+    if (!RevenueRequestParser.TryParse(
+        request.Query,
+        out var query,
+        out var errors))
+    {
+        return Results.ValidationProblem(
+            errors,
+            type: "about:blank",
+            title: "İstek parametreleri geçersiz.",
+            statusCode: StatusCodes.Status400BadRequest);
+    }
+
+    var response = await revenueService.GetRevenueAsync(
+        query!,
+        cancellationToken);
+
+    return Results.Ok(response);
+})
+.WithName("GetRevenueAnalytics")
+.Produces<RevenueResponse>(StatusCodes.Status200OK)
+.ProducesValidationProblem(StatusCodes.Status400BadRequest)
+.ProducesProblem(StatusCodes.Status500InternalServerError);
+
 var summaries = new[]
 {
     "Freezing",
@@ -55,6 +100,7 @@ var summaries = new[]
     "Cool",
     "Mild",
     "Warm",
+    "Balmy",
     "Hot",
     "Sweltering",
     "Scorching"
@@ -75,6 +121,11 @@ app.MapGet("/weatherforecast", () =>
 .WithName("GetWeatherForecast");
 
 app.Run();
+
+// HTTP integration testlerinin uygulamaya erişebilmesi için.
+public partial class Program
+{
+}
 
 record WeatherForecast(
     DateOnly Date,

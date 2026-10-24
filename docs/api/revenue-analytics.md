@@ -1,6 +1,7 @@
 # Gelir Analizi API Sözleşmesi
 
-Durum: Planlanan sözleşme; endpoint henüz uygulanmadı.
+Durum: Endpoint uygulandı. Günlük ve aylık yanıtlar, parametre
+doğrulamaları ve güvenli HTTP 500 yanıtı integration testleriyle doğrulandı.
 
 ## 1. Endpoint
 
