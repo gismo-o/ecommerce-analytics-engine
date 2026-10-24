@@ -40,3 +40,44 @@ C# ve ASP.NET Core ile geliştirilen, yüksek hacimli e-ticaret verileri üzerin
 ## Durum
 
 Proje geliştirme aşamasındadır. İlk olarak altyapı ve veritabanı kurulumu tamamlanacak, ardından analitik API'ler ve performans optimizasyonları geliştirilecektir.
+
+## Local Database Setup
+
+1. Install and start Docker Desktop.
+2. Copy the example environment file:
+
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+
+3. Set your local database password in `.env`.
+4. Start PostgreSQL:
+
+   ```powershell
+   docker compose up -d --wait
+   docker compose ps
+   ```
+
+Default connection settings:
+
+- Host: `localhost`
+- Port: `5432`
+- Database: `ecommerce_analytics`
+- User: `ecommerce_dev`
+- Password: configured in `.env`
+
+Stop and remove the containers:
+
+```powershell
+docker compose down
+```
+
+Database data persists in a named volume. Running `docker compose down -v`
+also deletes that volume and its data.
+
+### Verification
+
+- PostgreSQL container reached healthy status.
+- SQL connection and insert/select operations succeeded.
+- A test record survived container removal and recreation.
+- The temporary verification table was removed afterward.
