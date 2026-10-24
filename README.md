@@ -43,7 +43,7 @@ C# ve ASP.NET Core ile geliştirilen, yüksek hacimli e-ticaret verileri üzerin
 - [Gelir Analizi API Sözleşmesi](docs/api/revenue-analytics.md)
 - [Gelir Veri Erişimi Doğrulaması](docs/verification/revenue-data-access.md)
 - [Gelir Analizi API Doğrulaması](docs/verification/revenue-api.md)
-
+- [Ürün ve Kategori Analizi API Sözleşmeleri](docs/api/product-category-analytics.md)
 ## Mevcut Durum
 
 Proje geliştirme aşamasındadır.
