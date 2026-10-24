@@ -9,15 +9,18 @@ Skorlar ve segmentler Application katmanında fixed-v1 kurallarıyla üretilir.
 
 ## Test Ortamı
 
-- PostgreSQL, ecommerce_analytics_tests veritabanı
+- PostgreSQL, `ecommerce_analytics_tests` veritabanı
 - Uygulanmış migration'lar ve yüklenmiş referans veri
-- ConnectionStrings\_\_AnalyticsTestDb ortam değişkeni
+- `ConnectionStrings__AnalyticsTestDb` ortam değişkeni
 - xUnit ve WebApplicationFactory
 
 ## Çalıştırma
 
+Test bağlantısı aynı terminalde tanımlı olmalıdır.
+Proje kökünde PowerShell üzerinden çalıştır:
+
 ```powershell
-dotnet test --filter "FullyQualifiedName~RfmScorerTests|FullyQualifiedName~RfmAnalyticsTests"
+dotnet test --filter "FullyQualifiedName~RfmScorerTests|FullyQualifiedName~RfmAnalyticsTests|FullyQualifiedName~RfmEdgeCaseTests"
 $LASTEXITCODE
 ```
 
@@ -27,7 +30,8 @@ $LASTEXITCODE
 | ----------------- | ----------: | ------------ |
 | RfmScorerTests    |          37 | Başarılı     |
 | RfmAnalyticsTests |          26 | Başarılı     |
-| Toplam            |          63 | Çıkış kodu 0 |
+| RfmEdgeCaseTests  |           1 | Başarılı     |
+| Toplam            |          64 | Çıkış kodu 0 |
 
 ## Doğrulanan Davranışlar
 
@@ -45,10 +49,14 @@ $LASTEXITCODE
 - Eksik, boş, geçersiz ve yinelenen parametrelerde HTTP 400.
 - Sahte repository hatasında güvenli HTTP 500.
 - Önceden iptal edilmiş token ile repository çağrısının iptali.
+- Sıfır gelirli tamamlanmış siparişin RFM hesabına dahil edilmesi.
+- Referans kodu taşımayan müşterilerin sonuçlara alınması.
+- Eşit metriklerde müşteri kimliğine göre kararlı sıralama ve limit.
+- 366 günden uzun gözlem aralığının kabul edilmesi.
 
 ## Referans Sonuçlar
 
-analysisDate=2026-04-01, başlangıç tarihi filtresi olmadan:
+`analysisDate=2026-04-01`, başlangıç tarihi filtresi olmadan:
 
 | Müşteri  | Recency | Frequency | Monetary | Kod | Segment   |
 | -------- | ------: | --------: | -------: | --- | --------- |
@@ -56,16 +64,31 @@ analysisDate=2026-04-01, başlangıç tarihi filtresi olmadan:
 | REF-C002 |      27 |         2 |   180.00 | 522 | promising |
 | REF-C003 |      45 |         1 |    95.00 | 411 | promising |
 
-## Sınırlamalar
+Monetary değerleri TRY cinsindedir.
+Uygun siparişi olmayan REF-C004 sonuçlara dahil edilmez.
 
-Aşağıdaki senaryolar ayrıca doğrulanmadı:
+## Test Verisi ve Temizlik
 
-- Sıfır gelirli tamamlanmış siparişin SQL metriklerine etkisi.
-- Eşit metriklerde müşteri kimliğine göre sıralama.
-- Referans kodu taşımayan müşteriler.
-- 366 günden uzun gözlem aralığı.
-- HTTP üzerinden istemci iptali.
-- Yük ve performans.
+Temel skor, repository ve HTTP testleri veri değiştirmez.
 
-Testler veri eklemez veya değiştirmez.
-Test veritabanı hazırlığı manuel migration ve seed adımlarına bağlıdır.
+Edge-case testi, 2048 yılında oluşturulmuş geçici müşteriler ile
+2050 yılına ait siparişler ve bunların kategori, ürün ve kalem
+kayıtlarını oluşturur.
+
+Kurulum transaction içinde gerçekleştirilir. API'nin kayıtları
+görebilmesi için kurulum transaction'ı isteklerden önce commit edilir.
+
+Normal tamamlanmada veya assertion hatasında geçici kayıtlar
+`finally` bloğunda, ayrı bir transaction içinde temizlenir.
+
+Süreç zorla sonlandırılırsa veya temizlik sırasında bağlantı
+hatası oluşursa temizlik tamamlanmayabilir.
+Identity sayaçlarında boşluk oluşabilir.
+
+## Kapsam Sınırları
+
+- HTTP üzerinden istemci iptali ayrıca doğrulanmadı.
+- İptal testi, işlem başlamadan iptal edilmiş token'ı kapsar;
+  çalışan uzun SQL sorgusunun iptalini doğrulamaz.
+- Yük ve performans ölçümü yapılmadı.
+- Test veritabanı hazırlığı manuel migration ve seed adımlarına bağlıdır.
