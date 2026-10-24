@@ -4,6 +4,7 @@
     <Project Path="src/ECommerceAnalytics.Application/ECommerceAnalytics.Application.csproj" />
     <Project Path="src/ECommerceAnalytics.Domain/ECommerceAnalytics.Domain.csproj" />
     <Project Path="src/ECommerceAnalytics.Infrastructure/ECommerceAnalytics.Infrastructure.csproj" />
+    <Project Path="src/ECommerceAnalytics.Migrations/ECommerceAnalytics.Migrations.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/ECommerceAnalytics.IntegrationTests/ECommerceAnalytics.IntegrationTests.csproj" />

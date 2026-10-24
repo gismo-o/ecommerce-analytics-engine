@@ -7,7 +7,7 @@ C# ve ASP.NET Core ile geliştirilen, yüksek hacimli e-ticaret verileri üzerin
 - **Backend:** C#, .NET 10, ASP.NET Core Web API
 - **Veritabanı:** PostgreSQL 18
 - **Veri erişimi:** Npgsql; analitik sorgular için planlanan Dapper
-- **Migration:** DbUp — planlanan
+- **Migration:** DbUp
 - **Test:** xUnit
 - **Altyapı:** Docker Compose; planlanan GitHub Actions
 
@@ -54,7 +54,7 @@ Tamamlanan çalışmalar:
 - Npgsql bağlantı altyapısı oluşturuldu.
 - API üzerinden PostgreSQL'e bağlanılarak `SELECT 1` sorgusu doğrulandı.
 
-Migration altyapısı, veri modeli, analitik API'ler ve performans optimizasyonları sonraki aşamalarda geliştirilecektir.
+DbUp ile sürümlü SQL migration altyapısı oluşturuldu. Veri modeli, analitik API'ler ve performans optimizasyonları sonraki aşamalarda geliştirilecektir.
 
 ## Ön Gereksinimler
 
@@ -188,4 +188,69 @@ API'yi yeniden çalıştırmadan önce environment değişkenini tekrar tanımla
 
 ```powershell
 dotnet build
+```
+
+## SQL Migration Yönetimi
+
+PostgreSQL şema değişiklikleri, API'den ayrı çalışan
+`ECommerceAnalytics.Migrations` console projesiyle uygulanır.
+
+### Migration Çalıştırma
+
+Proje kök klasöründe PostgreSQL'i başlat:
+
+```powershell
+docker compose up -d --wait
+```
+
+Aynı terminalde bağlantı değişkenini tanımla.
+`YOUR_LOCAL_PASSWORD` yerine yerel `.env` dosyandaki parolayı yaz:
+
+```powershell
+$env:ConnectionStrings__AnalyticsDb = 'Host=localhost;Port=5432;Database=ecommerce_analytics;Username=ecommerce_dev;Password=YOUR_LOCAL_PASSWORD'
+```
+
+Migration'ları çalıştır ve çıkış kodunu kontrol et:
+
+```powershell
+dotnet run --project src/ECommerceAnalytics.Migrations
+$LASTEXITCODE
+```
+
+- `0`: İşlem başarılı; bekleyen migration'lar uygulandı veya yeni migration bulunmadı.
+- `1`: Yapılandırma eksik ya da migration işlemi başarısız.
+
+Migration çalıştırıcısı `.env` dosyasını otomatik okumaz.
+Bağlantı değişkeni mevcut terminal oturumunda tanımlanmalıdır.
+
+### SQL Dosyaları
+
+Migration dosyaları `database/migrations/` klasöründe tutulur
+ve derleme sırasında çalıştırıcıya embedded resource olarak eklenir.
+
+Dosyalar sıralamayı koruyacak şekilde adlandırılır:
+
+```text
+0001_create_analytics_schema.sql
+0002_describe_next_change.sql
+```
+
+İkinci dosya adı yalnızca adlandırma örneğidir.
+
+Kurallar:
+
+- Yeni değişiklik için sıradaki numarayla yeni SQL dosyası oluştur.
+- Uygulanmış migration dosyalarını değiştirme veya yeniden adlandırma.
+- DbUp, dosya adlarını `public.schema_versions` tablosunda kaydeder.
+- Kayıtlı migration'lar sonraki çalıştırmalarda atlanır.
+- Her migration ayrı transaction içinde çalışır.
+- Bir migration hata verirse o dosyanın transaction kapsamındaki
+  değişiklikleri geri alınır; önceki başarılı migration'lar korunur.
+- `CREATE INDEX CONCURRENTLY` gibi transaction içinde çalışamayan
+  komutlar mevcut çalıştırıcıya doğrudan eklenmemelidir.
+
+### Migration Kayıtlarını Görüntüleme
+
+```powershell
+docker compose exec postgres psql -P pager=off -U ecommerce_dev -d ecommerce_analytics -c "SELECT * FROM public.schema_versions ORDER BY schemaversionsid;"
 ```
