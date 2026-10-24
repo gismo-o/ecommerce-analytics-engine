@@ -37,6 +37,7 @@ C# ve ASP.NET Core ile geliştirilen, yüksek hacimli e-ticaret verileri üzerin
 - [Mimari Genel Bakış](docs/architecture/overview.md)
 - [Türkçe Mimari Rehberi](docs/tr/architecture-guide.md)
 - [Mimari Kararlar](docs/architecture/adr/)
+- [Veri Modeli ve Analitik Kurallar](docs/database/data-model.md)
 
 ## Mevcut Durum
 
