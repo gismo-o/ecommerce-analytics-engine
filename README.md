@@ -39,6 +39,7 @@ C# ve ASP.NET Core ile geliştirilen, yüksek hacimli e-ticaret verileri üzerin
 - [Mimari Kararlar](docs/architecture/adr/)
 - [Veri Modeli ve Analitik Kurallar](docs/database/data-model.md)
 - [Temel Veritabanı Doğrulaması](docs/verification/core-database-tables.md)
+- [Referans Veri Kümesi](docs/database/reference-dataset.md)
 
 ## Mevcut Durum
 
@@ -57,6 +58,7 @@ Tamamlanan çalışmalar:
 - API üzerinden PostgreSQL'e bağlanılarak `SELECT 1` sorgusu doğrulandı.
 - DbUp ile sürümlü SQL migration altyapısı oluşturuldu.
 - Temel veri modeli ve beş ilişkisel tablo oluşturuldu. Seçili veri bütünlüğü kontrolleri ve yerel ortam smoke testi doğrulandı. Analitik API'ler ve performans optimizasyonları sonraki aşamalarda geliştirilecektir.
+- Tekrarlanabilir referans veri kümesi oluşturuldu; kayıt sayıları ve aylık gelirler doğrulandı.
 
 ## Ön Gereksinimler
 
