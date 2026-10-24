@@ -1,12 +1,15 @@
+using ECommerceAnalytics.Api.Analytics.Customers.Cohorts;
 using ECommerceAnalytics.Api.Analytics.Customers.Rfm;
 using ECommerceAnalytics.Api.Analytics.Revenue;
 using ECommerceAnalytics.Api.Analytics.Sales;
 using ECommerceAnalytics.Application.Analytics.Categories;
+using ECommerceAnalytics.Application.Analytics.Customers.Cohorts;
 using ECommerceAnalytics.Application.Analytics.Customers.Rfm;
 using ECommerceAnalytics.Application.Analytics.Products;
 using ECommerceAnalytics.Application.Analytics.Revenue;
 using ECommerceAnalytics.Application.Analytics.Sales;
 using ECommerceAnalytics.Infrastructure.Analytics.Categories;
+using ECommerceAnalytics.Infrastructure.Analytics.Customers.Cohorts;
 using ECommerceAnalytics.Infrastructure.Analytics.Customers.Rfm;
 using ECommerceAnalytics.Infrastructure.Analytics.Products;
 using ECommerceAnalytics.Infrastructure.Analytics.Revenue;
@@ -46,6 +49,11 @@ builder.Services.AddScoped<SalesAnalyticsService>();
 // Müşteri RFM analizi.
 builder.Services.AddScoped<IRfmRepository, RfmRepository>();
 builder.Services.AddScoped<RfmService>();
+
+// Cohort analizi ve kontrol edilebilir saat kaynağı.
+builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
+builder.Services.AddScoped<ICohortRepository, CohortRepository>();
+builder.Services.AddScoped<CohortService>();
 
 builder.Services.AddOpenApi();
 
@@ -123,6 +131,9 @@ app.MapSalesAnalyticsEndpoints();
 
 // Müşteri RFM analizi.
 app.MapRfmEndpoints();
+
+// Müşteri cohort ve retention analizi.
+app.MapCohortEndpoints();
 
 var summaries = new[]
 {

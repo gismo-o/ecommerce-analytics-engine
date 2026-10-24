@@ -1,6 +1,7 @@
 # Müşteri Cohort ve Retention API Sözleşmesi
 
-Durum: Planlanan sözleşme; endpoint henüz uygulanmadı.
+Durum: Endpoint uygulandı. Tarih doğrulaması, cohort/retention
+hesapları ve HTTP davranışları 35 test vakasıyla doğrulandı.
 
 ## 1. Amaç
 

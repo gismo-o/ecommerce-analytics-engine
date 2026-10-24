@@ -49,6 +49,7 @@ C# ve ASP.NET Core ile geliştirilen, yüksek hacimli e-ticaret verileri üzerin
 - [Müşteri RFM Analizi API Sözleşmesi](docs/api/customer-rfm-analytics.md)
 - [Müşteri RFM Analizi Doğrulaması](docs/verification/customer-rfm-api.md)
 - [Müşteri Cohort Analizi API Sözleşmesi](docs/api/customer-cohort-analytics.md)
+- [Müşteri Cohort Analizi Doğrulaması](docs/verification/customer-cohort-api.md)
 
 ## Mevcut Durum
 
@@ -71,6 +72,7 @@ Tamamlanan çalışmalar:
 - Günlük ve aylık gelir API'si, parametre doğrulaması ve güvenli hata yanıtlarıyla uygulandı; 21 HTTP test vakasıyla doğrulandı.
 - Ürün sıralaması ve kategori performansı API'leri uygulandı; 54 HTTP test vakasıyla doğrulandı.
 - Müşteri RFM API'si ve fixed-v1 segmentasyonu uygulandı; 63 unit/integration test vakasıyla doğrulandı.
+- Aylık müşteri cohort ve retention API'si uygulandı; 35 unit/integration test vakasıyla doğrulandı.
 
 ## Ön Gereksinimler
 
