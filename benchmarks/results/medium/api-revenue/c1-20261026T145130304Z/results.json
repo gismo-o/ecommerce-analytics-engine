@@ -1,0 +1,883 @@
+{
+  "scenario": "medium-v1-seed42-monthly-2025",
+  "sourceCommit": "fe6ad14b21f6148371217ba9b2931a90efdcfa75",
+  "endpoint": "http://localhost:5256/api/analytics/revenue?startDate=2025-01-01\u0026endDate=2026-01-01\u0026interval=monthly",
+  "concurrency": 1,
+  "requestCount": 100,
+  "warmupCount": 5,
+  "requestTimeoutSeconds": 30,
+  "connectTimeoutSeconds": 5,
+  "startedAtUtc": "2026-10-26T14:51:30.3045405+00:00",
+  "measurementStartedAtUtc": "2026-10-26T14:51:36.5606305+00:00",
+  "finishedAtUtc": "2026-10-26T14:52:18.4719654+00:00",
+  "clientRuntime": ".NET 10.0.13",
+  "clientOs": "Microsoft Windows 10.0.19045",
+  "clientArchitecture": "X64",
+  "clientLogicalProcessors": 8,
+  "percentileMethod": "nearest-rank: ceil(p * successfulSampleCount) - 1",
+  "expected": {
+    "periodCount": 12,
+    "orderCount": 79995,
+    "revenue": 271610927.93
+  },
+  "summary": {
+    "requested": 100,
+    "attempted": 100,
+    "successful": 100,
+    "failed": 0,
+    "timeouts": 0,
+    "cancelled": false,
+    "warmupSucceeded": true,
+    "measurementSeconds": 41.8933419,
+    "meanMs": 418.8315309999998,
+    "p50Ms": 405.2443,
+    "p95Ms": 551.7345,
+    "p99Ms": 658.9791,
+    "totalRequestsPerSecond": 2.3870141522416954,
+    "successfulRequestsPerSecond": 2.3870141522416954
+  },
+  "warmup": [
+    {
+      "number": 1,
+      "statusCode": 200,
+      "elapsedMs": 4554.4229,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 2,
+      "statusCode": 200,
+      "elapsedMs": 410.4192,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 3,
+      "statusCode": 200,
+      "elapsedMs": 399.4371,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 4,
+      "statusCode": 200,
+      "elapsedMs": 371.6379,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 5,
+      "statusCode": 200,
+      "elapsedMs": 439.6603,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    }
+  ],
+  "samples": [
+    {
+      "number": 1,
+      "statusCode": 200,
+      "elapsedMs": 534.6572,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 2,
+      "statusCode": 200,
+      "elapsedMs": 530.6617,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 3,
+      "statusCode": 200,
+      "elapsedMs": 435.3985,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 4,
+      "statusCode": 200,
+      "elapsedMs": 551.7345,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 5,
+      "statusCode": 200,
+      "elapsedMs": 459.4961,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 6,
+      "statusCode": 200,
+      "elapsedMs": 514.8199,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 7,
+      "statusCode": 200,
+      "elapsedMs": 419.8811,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 8,
+      "statusCode": 200,
+      "elapsedMs": 482.0713,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 9,
+      "statusCode": 200,
+      "elapsedMs": 443.2717,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 10,
+      "statusCode": 200,
+      "elapsedMs": 474.2135,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 11,
+      "statusCode": 200,
+      "elapsedMs": 469.4826,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 12,
+      "statusCode": 200,
+      "elapsedMs": 511.5911,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 13,
+      "statusCode": 200,
+      "elapsedMs": 658.9791,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 14,
+      "statusCode": 200,
+      "elapsedMs": 358.2501,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 15,
+      "statusCode": 200,
+      "elapsedMs": 394.573,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 16,
+      "statusCode": 200,
+      "elapsedMs": 399.6123,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 17,
+      "statusCode": 200,
+      "elapsedMs": 376.4889,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 18,
+      "statusCode": 200,
+      "elapsedMs": 363.0381,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 19,
+      "statusCode": 200,
+      "elapsedMs": 407.1755,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 20,
+      "statusCode": 200,
+      "elapsedMs": 373.1456,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 21,
+      "statusCode": 200,
+      "elapsedMs": 417.1131,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 22,
+      "statusCode": 200,
+      "elapsedMs": 573.9217,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 23,
+      "statusCode": 200,
+      "elapsedMs": 399.35,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 24,
+      "statusCode": 200,
+      "elapsedMs": 372.6111,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 25,
+      "statusCode": 200,
+      "elapsedMs": 418.3764,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 26,
+      "statusCode": 200,
+      "elapsedMs": 421.1291,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 27,
+      "statusCode": 200,
+      "elapsedMs": 537.081,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 28,
+      "statusCode": 200,
+      "elapsedMs": 366.0481,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 29,
+      "statusCode": 200,
+      "elapsedMs": 436.2231,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 30,
+      "statusCode": 200,
+      "elapsedMs": 441.189,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 31,
+      "statusCode": 200,
+      "elapsedMs": 480.034,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 32,
+      "statusCode": 200,
+      "elapsedMs": 405.2443,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 33,
+      "statusCode": 200,
+      "elapsedMs": 426.9544,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 34,
+      "statusCode": 200,
+      "elapsedMs": 439.2271,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 35,
+      "statusCode": 200,
+      "elapsedMs": 367.6738,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 36,
+      "statusCode": 200,
+      "elapsedMs": 431.5568,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 37,
+      "statusCode": 200,
+      "elapsedMs": 514.8904,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 38,
+      "statusCode": 200,
+      "elapsedMs": 322.3257,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 39,
+      "statusCode": 200,
+      "elapsedMs": 410.444,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 40,
+      "statusCode": 200,
+      "elapsedMs": 439.6927,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 41,
+      "statusCode": 200,
+      "elapsedMs": 315.0798,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 42,
+      "statusCode": 200,
+      "elapsedMs": 350.8532,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 43,
+      "statusCode": 200,
+      "elapsedMs": 623.1471,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 44,
+      "statusCode": 200,
+      "elapsedMs": 440.6541,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 45,
+      "statusCode": 200,
+      "elapsedMs": 431.8706,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 46,
+      "statusCode": 200,
+      "elapsedMs": 526.9309,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 47,
+      "statusCode": 200,
+      "elapsedMs": 363.7649,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 48,
+      "statusCode": 200,
+      "elapsedMs": 417.3192,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 49,
+      "statusCode": 200,
+      "elapsedMs": 356.1244,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 50,
+      "statusCode": 200,
+      "elapsedMs": 626.02,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 51,
+      "statusCode": 200,
+      "elapsedMs": 479.3513,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 52,
+      "statusCode": 200,
+      "elapsedMs": 413.5348,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 53,
+      "statusCode": 200,
+      "elapsedMs": 450.0335,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 54,
+      "statusCode": 200,
+      "elapsedMs": 366.6675,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 55,
+      "statusCode": 200,
+      "elapsedMs": 385.717,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 56,
+      "statusCode": 200,
+      "elapsedMs": 507.8796,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 57,
+      "statusCode": 200,
+      "elapsedMs": 375.6964,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 58,
+      "statusCode": 200,
+      "elapsedMs": 373.6682,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 59,
+      "statusCode": 200,
+      "elapsedMs": 356.0388,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 60,
+      "statusCode": 200,
+      "elapsedMs": 374.3011,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 61,
+      "statusCode": 200,
+      "elapsedMs": 363.9094,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 62,
+      "statusCode": 200,
+      "elapsedMs": 343.9544,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 63,
+      "statusCode": 200,
+      "elapsedMs": 416.5162,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 64,
+      "statusCode": 200,
+      "elapsedMs": 488.912,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 65,
+      "statusCode": 200,
+      "elapsedMs": 315.5288,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 66,
+      "statusCode": 200,
+      "elapsedMs": 397.1197,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 67,
+      "statusCode": 200,
+      "elapsedMs": 387.7043,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 68,
+      "statusCode": 200,
+      "elapsedMs": 407.9978,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 69,
+      "statusCode": 200,
+      "elapsedMs": 849.7238,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 70,
+      "statusCode": 200,
+      "elapsedMs": 368.4115,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 71,
+      "statusCode": 200,
+      "elapsedMs": 379.913,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 72,
+      "statusCode": 200,
+      "elapsedMs": 340.9831,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 73,
+      "statusCode": 200,
+      "elapsedMs": 384.7017,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 74,
+      "statusCode": 200,
+      "elapsedMs": 336.8028,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 75,
+      "statusCode": 200,
+      "elapsedMs": 385.2552,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 76,
+      "statusCode": 200,
+      "elapsedMs": 532.1952,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 77,
+      "statusCode": 200,
+      "elapsedMs": 419.6703,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 78,
+      "statusCode": 200,
+      "elapsedMs": 379.9626,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 79,
+      "statusCode": 200,
+      "elapsedMs": 394.5987,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 80,
+      "statusCode": 200,
+      "elapsedMs": 477.9651,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 81,
+      "statusCode": 200,
+      "elapsedMs": 357.8796,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 82,
+      "statusCode": 200,
+      "elapsedMs": 333.5706,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 83,
+      "statusCode": 200,
+      "elapsedMs": 303.4809,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 84,
+      "statusCode": 200,
+      "elapsedMs": 334.6743,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 85,
+      "statusCode": 200,
+      "elapsedMs": 345.265,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 86,
+      "statusCode": 200,
+      "elapsedMs": 310.3941,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 87,
+      "statusCode": 200,
+      "elapsedMs": 307.0897,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 88,
+      "statusCode": 200,
+      "elapsedMs": 330.4925,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 89,
+      "statusCode": 200,
+      "elapsedMs": 296.8179,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 90,
+      "statusCode": 200,
+      "elapsedMs": 317.9095,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 91,
+      "statusCode": 200,
+      "elapsedMs": 409.5771,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 92,
+      "statusCode": 200,
+      "elapsedMs": 304.8763,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 93,
+      "statusCode": 200,
+      "elapsedMs": 346.3186,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 94,
+      "statusCode": 200,
+      "elapsedMs": 338.5815,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 95,
+      "statusCode": 200,
+      "elapsedMs": 349.6432,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 96,
+      "statusCode": 200,
+      "elapsedMs": 467.2743,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 97,
+      "statusCode": 200,
+      "elapsedMs": 418.7807,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 98,
+      "statusCode": 200,
+      "elapsedMs": 337.4493,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 99,
+      "statusCode": 200,
+      "elapsedMs": 455.3357,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    },
+    {
+      "number": 100,
+      "statusCode": 200,
+      "elapsedMs": 531.6367,
+      "successful": true,
+      "timedOut": false,
+      "error": null
+    }
+  ]
+}
