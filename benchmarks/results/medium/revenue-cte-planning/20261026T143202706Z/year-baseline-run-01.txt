@@ -1,0 +1,88 @@
+﻿BEGIN
+DO
+SET
+ work_mem 
+----------
+ 4MB
+(1 row)
+
+ plan_cache_mode 
+-----------------
+ auto
+(1 row)
+
+         database_name         |          recorded_at          | start_date |  end_date  
+-------------------------------+-------------------------------+------------+------------
+ ecommerce_analytics_benchmark | 2026-10-26 14:32:11.371044+00 | 2025-01-01 | 2026-01-01
+(1 row)
+
+PREPARE
+                                                                                                     QUERY PLAN                                                                                                     
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Merge Left Join  (cost=8368.59..8384.59 rows=1000 width=48) (actual time=661.276..661.285 rows=12.00 loops=1)
+   Merge Cond: (series.period_start = r.period_start)
+   Buffers: shared hit=321885, temp read=1165 written=2276
+   CTE parameters
+     ->  Result  (cost=0.00..0.01 rows=1 width=16) (actual time=0.001..0.001 rows=1.00 loops=1)
+   ->  Sort  (cost=69.86..72.36 rows=1000 width=8) (actual time=0.099..0.102 rows=12.00 loops=1)
+         Sort Key: series.period_start
+         Sort Method: quicksort  Memory: 25kB
+         ->  Nested Loop  (cost=0.02..20.04 rows=1000 width=8) (actual time=0.037..0.075 rows=12.00 loops=1)
+               ->  CTE Scan on parameters p  (cost=0.00..0.02 rows=1 width=16) (actual time=0.005..0.005 rows=1.00 loops=1)
+                     Storage: Memory  Maximum Storage: 17kB
+               ->  Function Scan on generate_series series  (cost=0.02..10.02 rows=1000 width=8) (actual time=0.030..0.031 rows=12.00 loops=1)
+   ->  Sort  (cost=8298.72..8299.22 rows=200 width=48) (actual time=661.159..661.161 rows=12.00 loops=1)
+         Sort Key: r.period_start
+         Sort Method: quicksort  Memory: 25kB
+         Buffers: shared hit=321885, temp read=1165 written=2276
+         ->  Subquery Scan on r  (cost=8285.57..8291.07 rows=200 width=48) (actual time=661.122..661.128 rows=12.00 loops=1)
+               Buffers: shared hit=321885, temp read=1165 written=2276
+               ->  HashAggregate  (cost=8285.57..8289.07 rows=200 width=48) (actual time=661.121..661.126 rows=12.00 loops=1)
+                     Group Key: date_trunc('month'::text, (order_totals.completed_at AT TIME ZONE 'Europe/Istanbul'::text))
+                     Batches: 1  Memory Usage: 32kB
+                     Buffers: shared hit=321885, temp read=1165 written=2276
+                     ->  Subquery Scan on order_totals  (cost=7352.96..8085.73 rows=26646 width=40) (actual time=479.292..646.237 rows=79995.00 loops=1)
+                           Buffers: shared hit=321885, temp read=1165 written=2276
+                           ->  HashAggregate  (cost=7352.96..7686.04 rows=26646 width=48) (actual time=479.285..607.870 rows=79995.00 loops=1)
+                                 Group Key: o.order_id
+                                 Batches: 5  Memory Usage: 8241kB  Disk Usage: 11336kB
+                                 Buffers: shared hit=321885, temp read=1165 written=2276
+                                 ->  Nested Loop  (cost=0.84..7019.89 rows=26646 width=32) (actual time=0.251..320.644 rows=240043.00 loops=1)
+                                       Buffers: shared hit=321885
+                                       ->  Nested Loop  (cost=0.42..406.84 rows=8880 width=16) (actual time=0.231..22.794 rows=79995.00 loops=1)
+                                             Buffers: shared hit=310
+                                             ->  CTE Scan on parameters p_1  (cost=0.00..0.02 rows=1 width=16) (actual time=0.001..0.001 rows=1.00 loops=1)
+                                                   Storage: Memory  Maximum Storage: 17kB
+                                             ->  Index Only Scan using ix_orders_completed_at_completed on orders o  (cost=0.42..318.02 rows=8880 width=16) (actual time=0.034..14.223 rows=79995.00 loops=1)
+                                                   Index Cond: ((completed_at >= (p_1.start_local AT TIME ZONE 'Europe/Istanbul'::text)) AND (completed_at < (p_1.end_local AT TIME ZONE 'Europe/Istanbul'::text)))
+                                                   Heap Fetches: 0
+                                                   Index Searches: 1
+                                                   Buffers: shared hit=310
+                                       ->  Index Scan using uq_order_items_order_line on order_items oi  (cost=0.42..0.70 rows=4 width=24) (actual time=0.003..0.003 rows=3.00 loops=79995)
+                                             Index Cond: (order_id = o.order_id)
+                                             Index Searches: 79995
+                                             Buffers: shared hit=321575
+ Planning:
+   Buffers: shared hit=265
+ Planning Time: 2.281 ms
+ Execution Time: 663.687 ms
+(47 rows)
+
+     PeriodStart     |   Revenue   | OrderCount 
+---------------------+-------------+------------
+ 2025-01-01 00:00:00 | 22675606.92 |       6624
+ 2025-02-01 00:00:00 | 21206376.16 |       6302
+ 2025-03-01 00:00:00 | 23052707.18 |       6716
+ 2025-04-01 00:00:00 | 22754946.58 |       6740
+ 2025-05-01 00:00:00 | 23202779.84 |       6881
+ 2025-06-01 00:00:00 | 22322021.31 |       6517
+ 2025-07-01 00:00:00 | 22566956.69 |       6679
+ 2025-08-01 00:00:00 | 23500492.82 |       6800
+ 2025-09-01 00:00:00 | 22226808.19 |       6515
+ 2025-10-01 00:00:00 | 22750319.44 |       6758
+ 2025-11-01 00:00:00 | 22146092.52 |       6538
+ 2025-12-01 00:00:00 | 23205820.28 |       6925
+(12 rows)
+
+DEALLOCATE
+ROLLBACK

@@ -1,0 +1,213 @@
+﻿{
+    "issue":  36,
+    "recordedAtUtc":  "2026-10-26T14:32:17.8150301Z",
+    "sourceCommit":  "25ef8cd0d074041fb01c9f7e1a17044aafd4575e",
+    "baselineSha256":  "BF7C154529FD826C8F33951FAB2DD6761F60207BCB48352B53CAD6BED2956640",
+    "candidateSha256":  "CE48897A54988FF0D80CB45423956C61BD2E29AF4E7E11352365294AB6C94A4C",
+    "indexHeldConstant":  "analytics.ix_orders_completed_at_completed",
+    "workMem":  "4MB",
+    "warmupExcludedFromSummary":  true,
+    "referenceResults":  {
+                             "year":  [
+                                          {
+                                              "PeriodStart":  "2025-01-01",
+                                              "Revenue":  22675606.92,
+                                              "OrderCount":  6624
+                                          },
+                                          {
+                                              "PeriodStart":  "2025-02-01",
+                                              "Revenue":  21206376.16,
+                                              "OrderCount":  6302
+                                          },
+                                          {
+                                              "PeriodStart":  "2025-03-01",
+                                              "Revenue":  23052707.18,
+                                              "OrderCount":  6716
+                                          },
+                                          {
+                                              "PeriodStart":  "2025-04-01",
+                                              "Revenue":  22754946.58,
+                                              "OrderCount":  6740
+                                          },
+                                          {
+                                              "PeriodStart":  "2025-05-01",
+                                              "Revenue":  23202779.84,
+                                              "OrderCount":  6881
+                                          },
+                                          {
+                                              "PeriodStart":  "2025-06-01",
+                                              "Revenue":  22322021.31,
+                                              "OrderCount":  6517
+                                          },
+                                          {
+                                              "PeriodStart":  "2025-07-01",
+                                              "Revenue":  22566956.69,
+                                              "OrderCount":  6679
+                                          },
+                                          {
+                                              "PeriodStart":  "2025-08-01",
+                                              "Revenue":  23500492.82,
+                                              "OrderCount":  6800
+                                          },
+                                          {
+                                              "PeriodStart":  "2025-09-01",
+                                              "Revenue":  22226808.19,
+                                              "OrderCount":  6515
+                                          },
+                                          {
+                                              "PeriodStart":  "2025-10-01",
+                                              "Revenue":  22750319.44,
+                                              "OrderCount":  6758
+                                          },
+                                          {
+                                              "PeriodStart":  "2025-11-01",
+                                              "Revenue":  22146092.52,
+                                              "OrderCount":  6538
+                                          },
+                                          {
+                                              "PeriodStart":  "2025-12-01",
+                                              "Revenue":  23205820.28,
+                                              "OrderCount":  6925
+                                          }
+                                      ],
+                             "month":  [
+                                           {
+                                               "PeriodStart":  "2025-01-01",
+                                               "Revenue":  22675606.92,
+                                               "OrderCount":  6624
+                                           }
+                                       ]
+                         },
+    "runs":  [
+                 {
+                     "Range":  "month",
+                     "Variant":  "baseline",
+                     "Round":  "warmup",
+                     "ExecutionMs":  203.826,
+                     "ResultsValidated":  true,
+                     "File":  "month-baseline-warmup.txt"
+                 },
+                 {
+                     "Range":  "month",
+                     "Variant":  "candidate",
+                     "Round":  "warmup",
+                     "ExecutionMs":  134.588,
+                     "ResultsValidated":  true,
+                     "File":  "month-candidate-warmup.txt"
+                 },
+                 {
+                     "Range":  "year",
+                     "Variant":  "baseline",
+                     "Round":  "warmup",
+                     "ExecutionMs":  678.925,
+                     "ResultsValidated":  true,
+                     "File":  "year-baseline-warmup.txt"
+                 },
+                 {
+                     "Range":  "year",
+                     "Variant":  "candidate",
+                     "Round":  "warmup",
+                     "ExecutionMs":  608.59,
+                     "ResultsValidated":  true,
+                     "File":  "year-candidate-warmup.txt"
+                 },
+                 {
+                     "Range":  "month",
+                     "Variant":  "baseline",
+                     "Round":  "run-01",
+                     "ExecutionMs":  57.613,
+                     "ResultsValidated":  true,
+                     "File":  "month-baseline-run-01.txt"
+                 },
+                 {
+                     "Range":  "month",
+                     "Variant":  "candidate",
+                     "Round":  "run-01",
+                     "ExecutionMs":  72.479,
+                     "ResultsValidated":  true,
+                     "File":  "month-candidate-run-01.txt"
+                 },
+                 {
+                     "Range":  "year",
+                     "Variant":  "baseline",
+                     "Round":  "run-01",
+                     "ExecutionMs":  663.687,
+                     "ResultsValidated":  true,
+                     "File":  "year-baseline-run-01.txt"
+                 },
+                 {
+                     "Range":  "year",
+                     "Variant":  "candidate",
+                     "Round":  "run-01",
+                     "ExecutionMs":  317.708,
+                     "ResultsValidated":  true,
+                     "File":  "year-candidate-run-01.txt"
+                 },
+                 {
+                     "Range":  "month",
+                     "Variant":  "candidate",
+                     "Round":  "run-02",
+                     "ExecutionMs":  74.885,
+                     "ResultsValidated":  true,
+                     "File":  "month-candidate-run-02.txt"
+                 },
+                 {
+                     "Range":  "month",
+                     "Variant":  "baseline",
+                     "Round":  "run-02",
+                     "ExecutionMs":  56.296,
+                     "ResultsValidated":  true,
+                     "File":  "month-baseline-run-02.txt"
+                 },
+                 {
+                     "Range":  "year",
+                     "Variant":  "candidate",
+                     "Round":  "run-02",
+                     "ExecutionMs":  353.876,
+                     "ResultsValidated":  true,
+                     "File":  "year-candidate-run-02.txt"
+                 },
+                 {
+                     "Range":  "year",
+                     "Variant":  "baseline",
+                     "Round":  "run-02",
+                     "ExecutionMs":  650.725,
+                     "ResultsValidated":  true,
+                     "File":  "year-baseline-run-02.txt"
+                 }
+             ],
+    "summary":  [
+                    {
+                        "Range":  "month",
+                        "Variant":  "baseline",
+                        "Count":  2,
+                        "MeanMs":  56.954,
+                        "MinMs":  56.296,
+                        "MaxMs":  57.613
+                    },
+                    {
+                        "Range":  "month",
+                        "Variant":  "candidate",
+                        "Count":  2,
+                        "MeanMs":  73.682,
+                        "MinMs":  72.479,
+                        "MaxMs":  74.885
+                    },
+                    {
+                        "Range":  "year",
+                        "Variant":  "baseline",
+                        "Count":  2,
+                        "MeanMs":  657.206,
+                        "MinMs":  650.725,
+                        "MaxMs":  663.687
+                    },
+                    {
+                        "Range":  "year",
+                        "Variant":  "candidate",
+                        "Count":  2,
+                        "MeanMs":  335.792,
+                        "MinMs":  317.708,
+                        "MaxMs":  353.876
+                    }
+                ]
+}

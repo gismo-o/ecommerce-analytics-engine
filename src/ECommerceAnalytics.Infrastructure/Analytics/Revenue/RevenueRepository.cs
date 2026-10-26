@@ -9,7 +9,7 @@ public sealed class RevenueRepository(
     DatabaseConnectionFactory connectionFactory) : IRevenueRepository
 {
     private const string RevenueSql = """
-        WITH parameters AS (
+        WITH parameters AS NOT MATERIALIZED (
             SELECT
                 CAST(@StartDate AS timestamp) AS start_local,
                 CAST(@EndDate AS timestamp) AS end_local
