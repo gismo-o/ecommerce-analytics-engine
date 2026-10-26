@@ -1,0 +1,46 @@
+﻿ work_mem 
+----------
+ 4MB
+(1 row)
+
+BEGIN
+DO
+SET
+ work_mem 
+----------
+ 4MB
+(1 row)
+
+                                                                                                        QUERY PLAN                                                                                                         
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ GroupAggregate  (cost=33460.28..37961.80 rows=57467 width=44) (actual time=387.468..519.115 rows=12.00 loops=1)
+   Group Key: ((date_trunc('month'::text, (o.completed_at AT TIME ZONE 'Europe/Istanbul'::text)))::date)
+   Buffers: shared hit=4302, temp read=1286 written=1290
+   ->  Sort  (cost=33460.28..33939.17 rows=191553 width=28) (actual time=376.735..412.921 rows=240043.00 loops=1)
+         Sort Key: ((date_trunc('month'::text, (o.completed_at AT TIME ZONE 'Europe/Istanbul'::text)))::date), o.order_id
+         Sort Method: external merge  Disk: 10288kB
+         Buffers: shared hit=4302, temp read=1286 written=1290
+         ->  Hash Join  (cost=3760.95..12069.01 rows=191553 width=28) (actual time=38.455..244.811 rows=240043.00 loops=1)
+               Hash Cond: (oi.order_id = o.order_id)
+               Buffers: shared hit=4296
+               ->  Seq Scan on order_items oi  (cost=0.00..6083.70 rows=300070 width=24) (actual time=0.017..22.609 rows=300070.00 loops=1)
+                     Buffers: shared hit=3083
+               ->  Hash  (cost=2963.00..2963.00 rows=63836 width=16) (actual time=37.447..37.448 rows=79995.00 loops=1)
+                     Buckets: 131072 (originally 65536)  Batches: 1 (originally 1)  Memory Usage: 4774kB
+                     Buffers: shared hit=1213
+                     ->  Seq Scan on orders o  (cost=0.00..2963.00 rows=63836 width=16) (actual time=0.018..18.995 rows=79995.00 loops=1)
+                           Filter: ((completed_at >= '2024-12-31 21:00:00+00'::timestamp with time zone) AND (completed_at < '2025-12-31 21:00:00+00'::timestamp with time zone) AND ((status)::text = 'completed'::text))
+                           Rows Removed by Filter: 20005
+                           Buffers: shared hit=1213
+ Planning:
+   Buffers: shared hit=226
+ Planning Time: 1.325 ms
+ Execution Time: 520.922 ms
+(23 rows)
+
+ROLLBACK
+ work_mem 
+----------
+ 4MB
+(1 row)
+
