@@ -1,0 +1,9 @@
+﻿BEGIN
+DO
+CREATE INDEX
+COMMIT
+ index_bytes | index_size |                                                                      index_definition                                                                      
+-------------+------------+------------------------------------------------------------------------------------------------------------------------------------------------------------
+     2547712 | 2488 kB    | CREATE INDEX ix_orders_completed_at_completed ON analytics.orders USING btree (completed_at) INCLUDE (order_id) WHERE ((status)::text = 'completed'::text)
+(1 row)
+

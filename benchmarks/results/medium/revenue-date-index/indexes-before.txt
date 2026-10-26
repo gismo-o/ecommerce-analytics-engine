@@ -1,0 +1,47 @@
+﻿BEGIN
+DO
+-[ RECORD 1 ]-+------------------------------
+database_name | ecommerce_analytics_benchmark
+recorded_at   | 2026-10-26 13:20:04.683983+00
+
+-[ RECORD 1 ]-
+work_mem | 4MB
+
+-[ RECORD 1 ]----+-----------------------------------------------------------------------------------------------------------
+table_name       | order_items
+index_name       | pk_order_items
+is_primary       | t
+is_unique        | t
+is_valid         | t
+index_bytes      | 6758400
+index_size       | 6600 kB
+index_definition | CREATE UNIQUE INDEX pk_order_items ON analytics.order_items USING btree (order_item_id)
+-[ RECORD 2 ]----+-----------------------------------------------------------------------------------------------------------
+table_name       | order_items
+index_name       | uq_order_items_order_line
+is_primary       | f
+is_unique        | t
+is_valid         | t
+index_bytes      | 9478144
+index_size       | 9256 kB
+index_definition | CREATE UNIQUE INDEX uq_order_items_order_line ON analytics.order_items USING btree (order_id, line_number)
+-[ RECORD 3 ]----+-----------------------------------------------------------------------------------------------------------
+table_name       | orders
+index_name       | pk_orders
+is_primary       | t
+is_unique        | t
+is_valid         | t
+index_bytes      | 2260992
+index_size       | 2208 kB
+index_definition | CREATE UNIQUE INDEX pk_orders ON analytics.orders USING btree (order_id)
+-[ RECORD 4 ]----+-----------------------------------------------------------------------------------------------------------
+table_name       | orders
+index_name       | uq_orders_order_number
+is_primary       | f
+is_unique        | t
+is_valid         | t
+index_bytes      | 4079616
+index_size       | 3984 kB
+index_definition | CREATE UNIQUE INDEX uq_orders_order_number ON analytics.orders USING btree (order_number)
+
+ROLLBACK
