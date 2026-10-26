@@ -1,0 +1,23 @@
+﻿[
+    {
+        "Database":  "ecommerce_analytics",
+        "IndexValid":  true,
+        "DefinitionMatches":  true,
+        "MigrationRows":  1,
+        "IndexBytes":  16384
+    },
+    {
+        "Database":  "ecommerce_analytics_tests",
+        "IndexValid":  true,
+        "DefinitionMatches":  true,
+        "MigrationRows":  1,
+        "IndexBytes":  16384
+    },
+    {
+        "Database":  "ecommerce_analytics_benchmark",
+        "IndexValid":  true,
+        "DefinitionMatches":  true,
+        "MigrationRows":  1,
+        "IndexBytes":  2547712
+    }
+]

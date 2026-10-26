@@ -1,0 +1,6 @@
+﻿Migration durumu kontrol ediliyor...
+2026-10-26 18:56:35 +03:00 [INF] Checking whether journal table exists
+2026-10-26 18:56:35 +03:00 [INF] Fetching list of already executed scripts.
+Bekleyen migration say─▒s─▒: 1
+- Migrations.0003_add_completed_orders_date_index.sql
+Kontrol tamamland─▒. Migration uygulanmad─▒.

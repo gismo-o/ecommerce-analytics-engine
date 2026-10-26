@@ -1,0 +1,8 @@
+﻿Migration i┼şlemi ba┼şlat─▒l─▒yor...
+2026-10-26 18:56:41 +03:00 [INF] Beginning database upgrade
+2026-10-26 18:56:41 +03:00 [INF] Checking whether journal table exists
+2026-10-26 18:56:41 +03:00 [INF] Fetching list of already executed scripts.
+2026-10-26 18:56:41 +03:00 [INF] Executing Database Server script 'Migrations.0003_add_completed_orders_date_index.sql'
+2026-10-26 18:56:41 +03:00 [INF] Checking whether journal table exists
+2026-10-26 18:56:41 +03:00 [INF] Upgrade successful
+Migration i┼şlemi ba┼şar─▒yla tamamland─▒.

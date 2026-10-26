@@ -1,0 +1,9 @@
+﻿BEGIN
+DO
+DROP INDEX
+COMMIT
+ remaining_index 
+-----------------
+ 
+(1 row)
+
