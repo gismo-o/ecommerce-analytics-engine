@@ -1,0 +1,27 @@
+                                                                                                        QUERY PLAN                                                                                                         
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ GroupAggregate  (cost=2578.25..3028.90 rows=5758 width=44) (actual time=33.194..46.036 rows=12.00 loops=1)
+   Group Key: ((date_trunc('month'::text, (o.completed_at AT TIME ZONE 'Europe/Istanbul'::text)))::date)
+   Buffers: shared hit=443
+   ->  Sort  (cost=2578.25..2626.18 rows=19171 width=28) (actual time=32.252..34.384 rows=23953.00 loops=1)
+         Sort Key: ((date_trunc('month'::text, (o.completed_at AT TIME ZONE 'Europe/Istanbul'::text)))::date), o.order_id
+         Sort Method: quicksort  Memory: 2062kB
+         Buffers: shared hit=443
+         ->  Hash Join  (cost=377.85..1214.55 rows=19171 width=28) (actual time=3.462..22.039 rows=23953.00 loops=1)
+               Hash Cond: (oi.order_id = o.order_id)
+               Buffers: shared hit=437
+               ->  Seq Scan on order_items oi  (cost=0.00..614.11 rows=30011 width=24) (actual time=0.014..2.221 rows=30011.00 loops=1)
+                     Buffers: shared hit=314
+               ->  Hash  (cost=298.00..298.00 rows=6388 width=16) (actual time=2.971..2.972 rows=7988.00 loops=1)
+                     Buckets: 8192  Batches: 1  Memory Usage: 439kB
+                     Buffers: shared hit=123
+                     ->  Seq Scan on orders o  (cost=0.00..298.00 rows=6388 width=16) (actual time=0.012..1.598 rows=7988.00 loops=1)
+                           Filter: ((completed_at >= '2024-12-31 21:00:00+00'::timestamp with time zone) AND (completed_at < '2025-12-31 21:00:00+00'::timestamp with time zone) AND ((status)::text = 'completed'::text))
+                           Rows Removed by Filter: 2012
+                           Buffers: shared hit=123
+ Planning:
+   Buffers: shared hit=224
+ Planning Time: 0.825 ms
+ Execution Time: 46.447 ms
+(23 rows)
+
