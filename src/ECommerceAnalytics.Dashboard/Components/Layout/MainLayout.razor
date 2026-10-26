@@ -1,5 +1,4 @@
 ﻿@using Microsoft.AspNetCore.Components
-@using Microsoft.AspNetCore.Components.Routing
 @inherits LayoutComponentBase
 
 <div class="dashboard-shell">
@@ -9,25 +8,7 @@
             <span>Commerce Analytics</span>
         </a>
 
-        <div class="nav-caption">ÇALIŞMA ALANI</div>
-
-        <nav aria-label="Ana navigasyon">
-            <NavLink href="/" Match="NavLinkMatch.All">
-                Genel Bakış
-            </NavLink>
-
-            <NavLink href="/products">
-                Ürünler ve Kategoriler
-            </NavLink>
-
-            <NavLink href="/customers">
-                Müşteri Analizi
-            </NavLink>
-
-            <NavLink href="/cohorts">
-                Cohort Analizi
-            </NavLink>
-        </nav>
+        <DashboardNavigation />
 
         <div class="sidebar-footer">
             <strong>Satış verilerinden içgörüye</strong>

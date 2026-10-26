@@ -1,0 +1,88 @@
+.menu-button {
+    display: none;
+}
+
+.nav-caption {
+    margin: 48px 12px 14px;
+    color: #94a7c5;
+    font-size: 11px;
+    letter-spacing: 1.5px;
+}
+
+nav ::deep a {
+    display: block;
+    padding: 13px 16px;
+    margin-bottom: 4px;
+    color: #c7d3e5;
+    text-decoration: none;
+    border-radius: 10px;
+}
+
+nav ::deep a.active {
+    color: #fff;
+    background: #263955;
+}
+
+nav ::deep a:hover {
+    background: #20324d;
+}
+
+nav ::deep a:focus-visible,
+.menu-button:focus-visible {
+    outline: 3px solid #5ee0b5;
+    outline-offset: 3px;
+}
+
+@media (max-width: 850px) {
+    .nav-caption {
+        display: none;
+    }
+
+    .menu-button {
+        position: absolute;
+        top: 18px;
+        right: 16px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        min-width: 86px;
+        min-height: 42px;
+        padding: 10px 12px;
+        border: 1px solid #43536d;
+        border-radius: 8px;
+        background: transparent;
+        color: #fff;
+        font-size: 13px;
+        cursor: pointer;
+    }
+
+    .menu-button[aria-expanded="true"] {
+        background: #263955;
+        border-color: #5ee0b5;
+    }
+
+    nav {
+        display: none;
+    }
+
+    nav.is-open {
+        display: block;
+        padding-top: 12px;
+        margin-top: 14px;
+        border-top: 1px solid #2d3c54;
+    }
+
+    @media (max-width: 850px) {
+    .menu-button,
+    .menu-button[aria-expanded="true"] {
+        min-width: 44px;
+        min-height: 44px;
+        padding: 6px;
+        border: 0;
+        background: transparent;
+        color: #fff;
+        font-size: 25px;
+    }
+}
+}

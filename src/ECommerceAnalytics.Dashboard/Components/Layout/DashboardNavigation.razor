@@ -1,0 +1,86 @@
+@using Microsoft.AspNetCore.Components
+@using Microsoft.AspNetCore.Components.Routing
+@using static Microsoft.AspNetCore.Components.Web.RenderMode
+@rendermode InteractiveServer
+@implements IDisposable
+@inject NavigationManager Navigation
+
+<div class="navigation">
+    <button type="button" class="menu-button" aria-label="@(_isOpen ? "Menüyü kapat" : "Menüyü aç")"
+            aria-controls="dashboard-navigation" aria-expanded="@(_isOpen ? "true" : "false")" @onclick="ToggleMenu">
+        <span aria-hidden="true">☰</span>
+    </button>
+
+    <div class="nav-caption">ÇALIŞMA ALANI</div>
+
+    <nav id="dashboard-navigation" class="@(_isOpen ? "is-open" : "")" aria-label="Ana navigasyon"
+         @onkeydown="HandleKeyDown">
+
+        <NavLink href="/" Match="NavLinkMatch.All" @onclick="CloseMenu">
+            Genel Bakış
+        </NavLink>
+
+        <NavLink href="/products" @onclick="CloseMenu">
+            Ürünler ve Kategoriler
+        </NavLink>
+
+        <NavLink href="/customers" @onclick="CloseMenu">
+            Müşteri Analizi
+        </NavLink>
+
+        <NavLink href="/cohorts" @onclick="CloseMenu">
+            Cohort Analizi
+        </NavLink>
+    </nav>
+</div>
+
+@code {
+    private bool _isOpen;
+    private bool _disposed;
+
+    protected override void OnInitialized()
+    {
+        Navigation.LocationChanged += OnLocationChanged;
+    }
+
+    private void ToggleMenu()
+    {
+        _isOpen = !_isOpen;
+    }
+
+    private void CloseMenu()
+    {
+        _isOpen = false;
+    }
+
+    private void HandleKeyDown(
+        Microsoft.AspNetCore.Components.Web.KeyboardEventArgs args)
+    {
+        if (args.Key == "Escape")
+        {
+            CloseMenu();
+        }
+    }
+
+    private void OnLocationChanged(
+        object? sender,
+        LocationChangedEventArgs args)
+    {
+        _ = InvokeAsync(() =>
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _isOpen = false;
+            StateHasChanged();
+        });
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        Navigation.LocationChanged -= OnLocationChanged;
+    }
+}

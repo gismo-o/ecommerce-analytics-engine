@@ -312,4 +312,104 @@ td {
     h1 {
         font-size: 25px;
     }
+
+
+    .mobile-cohorts {
+    display: none;
+}
+
+@media (max-width: 650px) {
+    .results-panel .table-scroll {
+        display: none;
+    }
+
+    .mobile-cohorts {
+        display: grid;
+        gap: 16px;
+    }
+
+    .cohort-card {
+        min-width: 0;
+        padding: 14px;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        background: #fff;
+    }
+
+    .cohort-card-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 14px;
+    }
+
+    .cohort-card-header strong {
+        color: #1b2e49;
+        font-size: 14px;
+    }
+
+    .cohort-card-header > span {
+        padding: 5px 9px;
+        border-radius: 20px;
+        background: #f0f4f9;
+        color: #62738a;
+        font-size: 11px;
+    }
+
+    .cohort-period-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .cohort-period {
+        min-width: 0;
+        text-align: center;
+    }
+
+    .period-label {
+        display: block;
+        margin-bottom: 6px;
+        color: #718197;
+        font-size: 11px;
+    }
+
+    .cohort-period .heat {
+        min-height: 78px;
+        padding: 13px 4px;
+        align-content: center;
+        gap: 6px;
+    }
+
+    .cohort-period .heat strong {
+        font-size: 18px;
+    }
+
+    .cohort-period .heat small {
+        font-size: 10px;
+        overflow-wrap: anywhere;
+    }
+
+    .mobile-unobserved {
+        background: repeating-linear-gradient(
+            135deg,
+            #fafbfc,
+            #fafbfc 5px,
+            #e8edf3 5px,
+            #e8edf3 6px
+        );
+        color: #718197;
+    }
+
+    .panel-heading p {
+        line-height: 1.6;
+    }
+
+    .legend {
+        gap: 10px 14px;
+        line-height: 1.6;
+    }
+}
 }

@@ -95,6 +95,51 @@ else if (_response is not null)
         }
         else
         {
+            <div class="mobile-cohorts">
+                @foreach (var cohort in _response.Cohorts)
+                {
+                    <article class="cohort-card" @key="cohort.CohortMonth">
+                        <header class="cohort-card-header">
+                            <strong>
+                                @cohort.CohortMonth.ToString("MMMM yyyy", Turkish)
+                            </strong>
+                            <span>@cohort.CohortSize müşteri</span>
+                        </header>
+
+                        <div class="cohort-period-grid">
+                            @for (var month = 0; month < MonthCount; month++)
+                            {
+                                var period = cohort.Periods.FirstOrDefault(
+                                    p => p.MonthIndex == month);
+
+                                <div class="cohort-period">
+                                    <span class="period-label">Ay @month</span>
+
+                                    @if (period is null)
+                                    {
+                                        <div class="heat mobile-unobserved">
+                                            <strong>—</strong>
+                                            <small>Gözlemlenmedi</small>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <div class="@HeatClass(period.RetentionPercent)" title="@DescribePeriod(period, cohort.CohortSize)">
+                                            <strong>
+                                                %@period.RetentionPercent.ToString("0.##", Turkish)
+                                            </strong>
+                                            <small>
+                                                @period.ActiveCustomers / @cohort.CohortSize
+                                                müşteri
+                                            </small>
+                                        </div>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    </article>
+                }
+            </div>
             <div class="table-scroll">
                 <table>
                     <caption class="table-caption">

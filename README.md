@@ -399,5 +399,5 @@ API adresi Dashboard projesinin `appsettings.json` dosyasındaki
 - Aylık cohort retention ısı haritası.
 - Cohort aralığı ve gözlem bitişi filtreleri.
 - Gözlemlenmiş sıfır aktivite ile gözlemlenmeyen dönemlerin ayrı gösterimi.
-  Tarihler İstanbul saatine göre değerlendirilir.
-  Bitiş tarihi hesaplamaya dahil edilmez.
+- Mobilde açılıp kapanan, sayfa seçiminde otomatik kapanan navigasyon.
+- Masaüstünde cohort tablosu, mobilde dönem kartları.
