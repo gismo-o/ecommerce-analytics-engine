@@ -1,18 +1,21 @@
 using ECommerceAnalytics.Api.Analytics.Customers.Cohorts;
 using ECommerceAnalytics.Api.Analytics.Customers.Rfm;
 using ECommerceAnalytics.Api.Analytics.Revenue;
+using ECommerceAnalytics.Api.Analytics.Revenue.Trends;
 using ECommerceAnalytics.Api.Analytics.Sales;
 using ECommerceAnalytics.Application.Analytics.Categories;
 using ECommerceAnalytics.Application.Analytics.Customers.Cohorts;
 using ECommerceAnalytics.Application.Analytics.Customers.Rfm;
 using ECommerceAnalytics.Application.Analytics.Products;
 using ECommerceAnalytics.Application.Analytics.Revenue;
+using ECommerceAnalytics.Application.Analytics.Revenue.Trends;
 using ECommerceAnalytics.Application.Analytics.Sales;
 using ECommerceAnalytics.Infrastructure.Analytics.Categories;
 using ECommerceAnalytics.Infrastructure.Analytics.Customers.Cohorts;
 using ECommerceAnalytics.Infrastructure.Analytics.Customers.Rfm;
 using ECommerceAnalytics.Infrastructure.Analytics.Products;
 using ECommerceAnalytics.Infrastructure.Analytics.Revenue;
+using ECommerceAnalytics.Infrastructure.Analytics.Revenue.Trends;
 using ECommerceAnalytics.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -34,6 +37,13 @@ builder.Services.AddSingleton<DatabaseConnectionFactory>(
 // Gelir analizi.
 builder.Services.AddScoped<IRevenueRepository, RevenueRepository>();
 builder.Services.AddScoped<IRevenueService, RevenueService>();
+
+// Gelir eğilimleri.
+builder.Services.AddScoped<
+    IRevenueTrendRepository,
+    RevenueTrendRepository>();
+
+builder.Services.AddScoped<RevenueTrendService>();
 
 // Ürün ve kategori analizleri.
 builder.Services.AddScoped<
@@ -125,6 +135,9 @@ app.MapGet("/api/analytics/revenue", async (
 .Produces<RevenueResponse>(StatusCodes.Status200OK)
 .ProducesValidationProblem(StatusCodes.Status400BadRequest)
 .ProducesProblem(StatusCodes.Status500InternalServerError);
+
+// Kümülatif gelir ve hareketli ortalama.
+app.MapRevenueTrendEndpoints();
 
 // Ürün sıralaması ve kategori performansı.
 app.MapSalesAnalyticsEndpoints();
