@@ -1,0 +1,5 @@
+﻿RecordedAtUtc=2026-10-26T12:17:46.5429090Z
+HostMemoryBytes=8492515328
+CPU=Intel(R) Core(TM) i7-6700HQ CPU @ 2.60GHz; Cores=4; LogicalProcessors=8
+DockerCPUs=8 DockerMemoryBytes=4057661440
+MemoryLimitBytes=0 NanoCpus=0 CpuQuota=0 CpuPeriod=0

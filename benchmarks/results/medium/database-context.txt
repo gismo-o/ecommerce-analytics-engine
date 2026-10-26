@@ -1,0 +1,27 @@
+﻿          recorded_at          |         database_name         |                                                  postgres_version                                                  
+-------------------------------+-------------------------------+--------------------------------------------------------------------------------------------------------------------
+ 2026-10-26 12:15:21.375297+00 | ecommerce_analytics_benchmark | PostgreSQL 18.6 (Debian 18.6-1.pgdg13+2) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+(1 row)
+
+              name               | setting | unit 
+---------------------------------+---------+------
+ hash_mem_multiplier             | 2       | 
+ max_parallel_workers_per_gather | 2       | 
+ shared_buffers                  | 16384   | 8kB
+ work_mem                        | 4096    | kB
+(4 rows)
+
+ table_name  | table_size | indexes_size | total_size 
+-------------+------------+--------------+------------
+ categories  | 8192 bytes | 32 kB        | 40 kB
+ customers   | 704 kB     | 656 kB       | 1360 kB
+ order_items | 24 MB      | 15 MB        | 40 MB
+ orders      | 9736 kB    | 6192 kB      | 16 MB
+ products    | 120 kB     | 96 kB        | 216 kB
+(5 rows)
+
+ completed_orders | completed_order_items | quantity_sold | completed_revenue 
+------------------+-----------------------+---------------+-------------------
+            80114 |                240421 |        721041 |      272000636.41
+(1 row)
+
