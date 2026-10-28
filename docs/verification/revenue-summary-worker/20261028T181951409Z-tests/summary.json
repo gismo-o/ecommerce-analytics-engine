@@ -1,0 +1,36 @@
+﻿{
+    "SourceCommit":  "c36c0931aa55e66ad4234fa6ef6399ae53334982",
+    "RecordedAtUtc":  "2026-10-28T18:20:23.2492224Z",
+    "Database":  "ecommerce_analytics_tests",
+    "Expected":  13,
+    "TestExitCode":  0,
+    "Counters":  {
+                     "Total":  13,
+                     "Passed":  13,
+                     "Failed":  0
+                 },
+    "AllChecksPassed":  true,
+    "Filter":  "FullyQualifiedName~RevenueSummaryRefreshWorkerTests|FullyQualifiedName~RevenueSummaryEndpointTests.Monthly_matches_live_and_includes_snapshot_metadata",
+    "SourceHashes":  [
+                         {
+                             "Path":  "tests/ECommerceAnalytics.IntegrationTests/Background/RevenueSummaryRefreshWorkerTests.cs",
+                             "Sha256":  "DD27EF795AECCC037CDC024CEAEB8AD53F2280C1A5A903D5359A30BA7D638E86"
+                         },
+                         {
+                             "Path":  "src/ECommerceAnalytics.Api/Background/RevenueSummaryRefreshWorker.cs",
+                             "Sha256":  "FA64D3C05802799ACD6CD5514A8A1977FA91E67BE799EB30D7EF4268F53DC1A0"
+                         },
+                         {
+                             "Path":  "src/ECommerceAnalytics.Api/Background/RevenueSummaryOptionsValidator.cs",
+                             "Sha256":  "E0263651D9944609D6C25305D267B4FCA1C2917803185CAC8E60E91636DDD498"
+                         },
+                         {
+                             "Path":  "src/ECommerceAnalytics.Application/Analytics/Revenue/Summary/RevenueSummaryOptions.cs",
+                             "Sha256":  "8311756200B7E9494F32C26C9467BA6597D755F8050B65B517B2FC042B068EAD"
+                         },
+                         {
+                             "Path":  "src/ECommerceAnalytics.Api/Program.cs",
+                             "Sha256":  "3B7DFC9287060541BCD333B4926301D4ED161D41284354470D772C2D5427A2C7"
+                         }
+                     ]
+}

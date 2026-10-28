@@ -1,0 +1,54 @@
+﻿  Geri yüklenecek projeler belirleniyor...
+  Geri yükleme için tüm projeler güncel.
+  ECommerceAnalytics.Domain -> C:\Users\USER\ecommerce-analytics-engine\src\ECommerceAnalytics.Domain\bin\Release\net10.0\ECommerceAnalytics.Domain.dll
+  ECommerceAnalytics.Application -> C:\Users\USER\ecommerce-analytics-engine\src\ECommerceAnalytics.Application\bin\Release\net10.0\ECommerceAnalytics.Application.dll
+  ECommerceAnalytics.Infrastructure -> C:\Users\USER\ecommerce-analytics-engine\src\ECommerceAnalytics.Infrastructure\bin\Release\net10.0\ECommerceAnalytics.Infrastructure.dll
+  ECommerceAnalytics.Api -> C:\Users\USER\ecommerce-analytics-engine\src\ECommerceAnalytics.Api\bin\Release\net10.0\ECommerceAnalytics.Api.dll
+C:\Users\USER\ecommerce-analytics-engine\tests\ECommerceAnalytics.IntegrationTests\Analytics\Sales\SalesAnalyticsEdgeCaseTests.cs(234,28): warning xUnit2031: Do not use a Where clause to filter before calling Assert.Single. Use the overload of Assert.Single that accepts a filtering function. (https://xunit.net/xunit.analyzers/rules/xUnit2031) [C:\Users\USER\ecommerce-analytics-engine\tests\ECommerceAnalytics.IntegrationTests\ECommerceAnalytics.IntegrationTests.csproj]
+  ECommerceAnalytics.IntegrationTests -> C:\Users\USER\ecommerce-analytics-engine\tests\ECommerceAnalytics.IntegrationTests\bin\Release\net10.0\ECommerceAnalytics.IntegrationTests.dll
+C:\Users\USER\ecommerce-analytics-engine\tests\ECommerceAnalytics.IntegrationTests\bin\Release\net10.0\ECommerceAnalytics.IntegrationTests.dll (.NETCoreApp,Version=v10.0) için test çalıştırması
+Toplam 1 test dosyası belirtilen desenle eşleşti.
+[xUnit.net 00:00:00.01] xUnit.net VSTest Adapter v3.1.4+50e68bbb8b (64-bit .NET 10.0.13)
+[xUnit.net 00:00:01.62]   Discovering: ECommerceAnalytics.IntegrationTests
+[xUnit.net 00:00:01.77]   Discovered:  ECommerceAnalytics.IntegrationTests
+[xUnit.net 00:00:01.82]   Starting:    ECommerceAnalytics.IntegrationTests
+  Başarılı ECommerceAnalytics.IntegrationTests.Background.RevenueSummaryRefreshWorkerTests.Invalid_durations_are_rejected_by_startup_validator(scenario: "timeout-too-large") [210 ms]
+  Başarılı ECommerceAnalytics.IntegrationTests.Background.RevenueSummaryRefreshWorkerTests.Invalid_durations_are_rejected_by_startup_validator(scenario: "timeout-zero") [< 1 ms]
+  Başarılı ECommerceAnalytics.IntegrationTests.Background.RevenueSummaryRefreshWorkerTests.Invalid_durations_are_rejected_by_startup_validator(scenario: "interval-zero") [< 1 ms]
+  Başarılı ECommerceAnalytics.IntegrationTests.Background.RevenueSummaryRefreshWorkerTests.Invalid_durations_are_rejected_by_startup_validator(scenario: "max-age-zero") [< 1 ms]
+  Başarılı ECommerceAnalytics.IntegrationTests.Background.RevenueSummaryRefreshWorkerTests.Invalid_durations_are_rejected_by_startup_validator(scenario: "interval-too-large") [< 1 ms]
+  Başarılı ECommerceAnalytics.IntegrationTests.Background.RevenueSummaryRefreshWorkerTests.Disabled_or_Testing_worker_does_not_refresh_or_schedule(enabled: True, environment: "Testing") [52 ms]
+  Başarılı ECommerceAnalytics.IntegrationTests.Background.RevenueSummaryRefreshWorkerTests.Disabled_or_Testing_worker_does_not_refresh_or_schedule(enabled: False, environment: "Development") [1 ms]
+  Başarılı ECommerceAnalytics.IntegrationTests.Background.RevenueSummaryRefreshWorkerTests.Defaults_are_disabled_and_match_the_documented_policy [2 ms]
+  Başarılı ECommerceAnalytics.IntegrationTests.Background.RevenueSummaryRefreshWorkerTests.Startup_is_nonblocking_and_delay_follows_completion_with_a_new_scope [24 ms]
+info: ECommerceAnalytics.Api.Background.RevenueSummaryRefreshWorker[6200]
+      Revenue summary worker Disabled. Reason: TestingEnvironment.
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Testing
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: C:\Users\USER\ecommerce-analytics-engine\src\ECommerceAnalytics.Api
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+  Başarılı ECommerceAnalytics.IntegrationTests.Background.RevenueSummaryRefreshWorkerTests.Host_cancellation_reaches_active_refresh_and_disposes_its_scope [8 ms]
+  Başarılı ECommerceAnalytics.IntegrationTests.Background.RevenueSummaryRefreshWorkerTests.Testing_API_host_suppresses_worker_even_if_configuration_enables_it [936 ms]
+  Başarılı ECommerceAnalytics.IntegrationTests.Background.RevenueSummaryRefreshWorkerTests.Skip_timeout_and_failure_each_wait_then_allow_the_next_attempt [13 ms]
+info: ECommerceAnalytics.Api.Background.RevenueSummaryRefreshWorker[6200]
+      Revenue summary worker Disabled. Reason: TestingEnvironment.
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Testing
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: C:\Users\USER\ecommerce-analytics-engine\src\ECommerceAnalytics.Api
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+[xUnit.net 00:00:04.55]   Finished:    ECommerceAnalytics.IntegrationTests
+  Başarılı ECommerceAnalytics.IntegrationTests.Analytics.Revenue.Summary.RevenueSummaryEndpointTests.Monthly_matches_live_and_includes_snapshot_metadata [1 s]
+Sonuç Dosyası: C:\Users\USER\ecommerce-analytics-engine\docs\verification\revenue-summary-worker\20261028T181951409Z-tests\results.trx
+
+Test Çalıştırması Başarılı.
+Toplam test sayısı: 13
+     Geçti: 13
+ Toplam süre: 7,0022 Saniye

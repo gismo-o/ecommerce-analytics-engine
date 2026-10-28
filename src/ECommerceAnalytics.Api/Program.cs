@@ -4,6 +4,7 @@ using ECommerceAnalytics.Api.Analytics.Revenue;
 using ECommerceAnalytics.Api.Analytics.Revenue.Summary;
 using ECommerceAnalytics.Api.Analytics.Revenue.Trends;
 using ECommerceAnalytics.Api.Analytics.Sales;
+using ECommerceAnalytics.Api.Background;
 using ECommerceAnalytics.Application.Analytics.Categories;
 using ECommerceAnalytics.Application.Analytics.Customers.Cohorts;
 using ECommerceAnalytics.Application.Analytics.Customers.Rfm;
@@ -45,11 +46,15 @@ builder.Services.AddScoped<IRevenueService, RevenueService>();
 // Materialized gelir özeti ve güncellik politikası.
 builder.Services.AddOptions<RevenueSummaryOptions>()
     .Bind(builder.Configuration.GetSection(RevenueSummaryOptions.SectionName))
-    .Validate(options => options.MaxSnapshotAge > TimeSpan.Zero,
-        "RevenueSummary:MaxSnapshotAge pozitif olmalıdır.")
     .ValidateOnStart();
 
+builder.Services.AddSingleton<
+    IValidateOptions<RevenueSummaryOptions>,
+    RevenueSummaryOptionsValidator>();
+
 builder.Services.AddScoped<IRevenueSummaryRepository, RevenueSummaryRepository>();
+builder.Services.AddScoped<IRevenueSummaryRefresher, RevenueSummaryRefresher>();
+builder.Services.AddHostedService<RevenueSummaryRefreshWorker>();
 builder.Services.AddScoped<RevenueSummaryService>(services =>
     new RevenueSummaryService(
         services.GetRequiredService<IRevenueSummaryRepository>(),
