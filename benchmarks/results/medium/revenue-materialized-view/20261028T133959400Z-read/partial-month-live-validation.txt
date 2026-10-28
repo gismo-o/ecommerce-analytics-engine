@@ -1,0 +1,71 @@
+﻿BEGIN
+DO
+SET
+ work_mem 
+----------
+ 4MB
+(1 row)
+
+ plan_cache_mode 
+-----------------
+ auto
+(1 row)
+
+         database_name         |          recorded_at          | start_date |  end_date  
+-------------------------------+-------------------------------+------------+------------
+ ecommerce_analytics_benchmark | 2026-10-28 13:40:12.634182+00 | 2025-01-15 | 2025-02-10
+(1 row)
+
+PREPARE
+                                                                                                  QUERY PLAN                                                                                                  
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Merge Left Join  (cost=7441.63..7442.66 rows=2 width=48) (actual time=69.072..69.077 rows=2.00 loops=1)
+   Merge Cond: (series.period_start = r.period_start)
+   Buffers: shared hit=3103 read=5
+   ->  Sort  (cost=0.04..0.04 rows=2 width=8) (actual time=0.025..0.026 rows=2.00 loops=1)
+         Sort Key: series.period_start
+         Sort Method: quicksort  Memory: 25kB
+         ->  Function Scan on generate_series series  (cost=0.01..0.03 rows=2 width=8) (actual time=0.014..0.014 rows=2.00 loops=1)
+   ->  Sort  (cost=7441.59..7442.09 rows=200 width=48) (actual time=69.043..69.045 rows=2.00 loops=1)
+         Sort Key: r.period_start
+         Sort Method: quicksort  Memory: 25kB
+         Buffers: shared hit=3103 read=5
+         ->  Subquery Scan on r  (cost=7428.45..7433.95 rows=200 width=48) (actual time=69.026..69.029 rows=2.00 loops=1)
+               Buffers: shared hit=3103 read=5
+               ->  HashAggregate  (cost=7428.45..7431.95 rows=200 width=48) (actual time=69.025..69.028 rows=2.00 loops=1)
+                     Group Key: date_trunc('month'::text, (order_totals.completed_at AT TIME ZONE 'Europe/Istanbul'::text))
+                     Batches: 1  Memory Usage: 32kB
+                     Buffers: shared hit=3103 read=5
+                     ->  Subquery Scan on order_totals  (cost=7266.92..7393.83 rows=4615 width=40) (actual time=62.562..68.012 rows=5731.00 loops=1)
+                           Buffers: shared hit=3103 read=5
+                           ->  HashAggregate  (cost=7266.92..7324.61 rows=4615 width=48) (actual time=62.552..65.002 rows=5731.00 loops=1)
+                                 Group Key: o.order_id
+                                 Batches: 1  Memory Usage: 2449kB
+                                 Buffers: shared hit=3103 read=5
+                                 ->  Hash Join  (cost=222.41..7093.82 rows=13848 width=32) (actual time=2.335..51.789 rows=17143.00 loops=1)
+                                       Hash Cond: (oi.order_id = o.order_id)
+                                       Buffers: shared hit=3103 read=5
+                                       ->  Seq Scan on order_items oi  (cost=0.00..6083.70 rows=300070 width=24) (actual time=0.014..18.561 rows=300070.00 loops=1)
+                                             Buffers: shared hit=3083
+                                       ->  Hash  (cost=164.72..164.72 rows=4615 width=16) (actual time=2.262..2.262 rows=5731.00 loops=1)
+                                             Buckets: 8192  Batches: 1  Memory Usage: 333kB
+                                             Buffers: shared hit=20 read=5
+                                             ->  Index Only Scan using ix_orders_completed_at_completed on orders o  (cost=0.42..164.72 rows=4615 width=16) (actual time=0.041..1.048 rows=5731.00 loops=1)
+                                                   Index Cond: ((completed_at >= '2025-01-14 21:00:00+00'::timestamp with time zone) AND (completed_at < '2025-02-09 21:00:00+00'::timestamp with time zone))
+                                                   Heap Fetches: 0
+                                                   Index Searches: 1
+                                                   Buffers: shared hit=20 read=5
+ Planning:
+   Buffers: shared hit=276
+ Planning Time: 2.613 ms
+ Execution Time: 69.740 ms
+(40 rows)
+
+     PeriodStart     |   Revenue   | OrderCount 
+---------------------+-------------+------------
+ 2025-01-01 00:00:00 | 12686090.64 |       3745
+ 2025-02-01 00:00:00 |  6564221.70 |       1986
+(2 rows)
+
+DEALLOCATE
+ROLLBACK

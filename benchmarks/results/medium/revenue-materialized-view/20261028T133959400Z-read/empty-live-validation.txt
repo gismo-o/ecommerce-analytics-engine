@@ -1,0 +1,70 @@
+﻿BEGIN
+DO
+SET
+ work_mem 
+----------
+ 4MB
+(1 row)
+
+ plan_cache_mode 
+-----------------
+ auto
+(1 row)
+
+         database_name         |          recorded_at          | start_date |  end_date  
+-------------------------------+-------------------------------+------------+------------
+ ecommerce_analytics_benchmark | 2026-10-28 13:40:14.593684+00 | 2024-11-01 | 2024-11-05
+(1 row)
+
+PREPARE
+                                                                                               QUERY PLAN                                                                                               
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Merge Left Join  (cost=18.41..18.49 rows=4 width=48) (actual time=0.100..0.102 rows=4.00 loops=1)
+   Merge Cond: (series.period_start = (date_trunc('day'::text, (order_totals.completed_at AT TIME ZONE 'Europe/Istanbul'::text))))
+   Buffers: shared hit=6
+   ->  Sort  (cost=0.09..0.10 rows=4 width=8) (actual time=0.031..0.031 rows=4.00 loops=1)
+         Sort Key: series.period_start
+         Sort Method: quicksort  Memory: 25kB
+         ->  Function Scan on generate_series series  (cost=0.01..0.05 rows=4 width=8) (actual time=0.015..0.015 rows=4.00 loops=1)
+   ->  GroupAggregate  (cost=18.33..18.36 rows=1 width=48) (actual time=0.066..0.067 rows=0.00 loops=1)
+         Group Key: (date_trunc('day'::text, (order_totals.completed_at AT TIME ZONE 'Europe/Istanbul'::text)))
+         Buffers: shared hit=6
+         ->  Sort  (cost=18.33..18.33 rows=1 width=40) (actual time=0.065..0.066 rows=0.00 loops=1)
+               Sort Key: (date_trunc('day'::text, (order_totals.completed_at AT TIME ZONE 'Europe/Istanbul'::text)))
+               Sort Method: quicksort  Memory: 25kB
+               Buffers: shared hit=6
+               ->  Subquery Scan on order_totals  (cost=18.24..18.32 rows=1 width=40) (actual time=0.047..0.048 rows=0.00 loops=1)
+                     Buffers: shared hit=6
+                     ->  GroupAggregate  (cost=18.24..18.30 rows=1 width=48) (actual time=0.047..0.047 rows=0.00 loops=1)
+                           Group Key: o.order_id
+                           Buffers: shared hit=6
+                           ->  Sort  (cost=18.24..18.25 rows=3 width=32) (actual time=0.046..0.047 rows=0.00 loops=1)
+                                 Sort Key: o.order_id
+                                 Sort Method: quicksort  Memory: 25kB
+                                 Buffers: shared hit=6
+                                 ->  Nested Loop  (cost=0.84..18.22 rows=3 width=32) (actual time=0.025..0.025 rows=0.00 loops=1)
+                                       Buffers: shared hit=3
+                                       ->  Index Only Scan using ix_orders_completed_at_completed on orders o  (cost=0.42..4.44 rows=1 width=16) (actual time=0.024..0.024 rows=0.00 loops=1)
+                                             Index Cond: ((completed_at >= '2024-10-31 21:00:00+00'::timestamp with time zone) AND (completed_at < '2024-11-04 21:00:00+00'::timestamp with time zone))
+                                             Heap Fetches: 0
+                                             Index Searches: 1
+                                             Buffers: shared hit=3
+                                       ->  Index Scan using uq_order_items_order_line on order_items oi  (cost=0.42..13.74 rows=4 width=24) (never executed)
+                                             Index Cond: (order_id = o.order_id)
+                                             Index Searches: 0
+ Planning:
+   Buffers: shared hit=267
+ Planning Time: 2.583 ms
+ Execution Time: 0.369 ms
+(37 rows)
+
+     PeriodStart     | Revenue | OrderCount 
+---------------------+---------+------------
+ 2024-11-01 00:00:00 |       0 |          0
+ 2024-11-02 00:00:00 |       0 |          0
+ 2024-11-03 00:00:00 |       0 |          0
+ 2024-11-04 00:00:00 |       0 |          0
+(4 rows)
+
+DEALLOCATE
+ROLLBACK

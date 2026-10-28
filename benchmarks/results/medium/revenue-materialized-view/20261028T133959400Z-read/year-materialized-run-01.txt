@@ -1,0 +1,63 @@
+﻿BEGIN
+DO
+SET
+ work_mem 
+----------
+ 4MB
+(1 row)
+
+ plan_cache_mode 
+-----------------
+ auto
+(1 row)
+
+         database_name         |          recorded_at          | start_date |  end_date  
+-------------------------------+-------------------------------+------------+------------
+ ecommerce_analytics_benchmark | 2026-10-28 13:40:08.524267+00 | 2025-01-01 | 2026-01-01
+(1 row)
+
+PREPARE
+                                                                 QUERY PLAN                                                                 
+--------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=27.90..27.93 rows=12 width=48) (actual time=0.664..0.667 rows=12.00 loops=1)
+   Sort Key: series.period_start
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=7
+   ->  Hash Right Join  (cost=14.33..27.68 rows=12 width=48) (actual time=0.595..0.606 rows=12.00 loops=1)
+         Hash Cond: ((date_trunc('month'::text, (daily.sale_date)::timestamp without time zone)) = series.period_start)
+         Buffers: shared hit=4
+         ->  HashAggregate  (cost=14.05..22.26 rows=365 width=48) (actual time=0.521..0.527 rows=12.00 loops=1)
+               Group Key: date_trunc('month'::text, (daily.sale_date)::timestamp without time zone)
+               Batches: 1  Memory Usage: 48kB
+               Buffers: shared hit=4
+               ->  Seq Scan on mv_daily_revenue daily  (cost=0.00..11.31 rows=365 width=24) (actual time=0.022..0.253 rows=365.00 loops=1)
+                     Filter: ((sale_date >= '2025-01-01'::date) AND (sale_date < '2026-01-01'::date))
+                     Rows Removed by Filter: 1
+                     Buffers: shared hit=4
+         ->  Hash  (cost=0.13..0.13 rows=12 width=8) (actual time=0.048..0.049 rows=12.00 loops=1)
+               Buckets: 1024  Batches: 1  Memory Usage: 9kB
+               ->  Function Scan on generate_series series  (cost=0.01..0.13 rows=12 width=8) (actual time=0.032..0.034 rows=12.00 loops=1)
+ Planning:
+   Buffers: shared hit=145
+ Planning Time: 1.635 ms
+ Execution Time: 0.890 ms
+(22 rows)
+
+     PeriodStart     |   Revenue   | OrderCount 
+---------------------+-------------+------------
+ 2025-01-01 00:00:00 | 22675606.92 |       6624
+ 2025-02-01 00:00:00 | 21206376.16 |       6302
+ 2025-03-01 00:00:00 | 23052707.18 |       6716
+ 2025-04-01 00:00:00 | 22754946.58 |       6740
+ 2025-05-01 00:00:00 | 23202779.84 |       6881
+ 2025-06-01 00:00:00 | 22322021.31 |       6517
+ 2025-07-01 00:00:00 | 22566956.69 |       6679
+ 2025-08-01 00:00:00 | 23500492.82 |       6800
+ 2025-09-01 00:00:00 | 22226808.19 |       6515
+ 2025-10-01 00:00:00 | 22750319.44 |       6758
+ 2025-11-01 00:00:00 | 22146092.52 |       6538
+ 2025-12-01 00:00:00 | 23205820.28 |       6925
+(12 rows)
+
+DEALLOCATE
+ROLLBACK

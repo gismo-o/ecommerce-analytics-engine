@@ -1,0 +1,15 @@
+﻿Label: refresh-02
+ExitCode: 0
+SqlSha256: E6B1C305F5FFF47A3E9662C362BE1ED1A053FCC53E04428962E45EFF5F6E3DB8
+
+BEGIN
+SET
+DO
+NOTICE:  REFRESH_MEASUREMENT {"phase" : "repeat_refresh", "elapsedMs" : 552.535, "database" : "ecommerce_analytics_benchmark", "recordedAt" : "2026-10-28T13:24:27.326628+00:00", "workMem" : "4MB"}
+COMMIT
+ANALYZE
+ is_populated | view_bytes | index_bytes | total_bytes 
+--------------+------------+-------------+-------------
+ t            |      32768 |       16384 |       65536
+(1 row)
+

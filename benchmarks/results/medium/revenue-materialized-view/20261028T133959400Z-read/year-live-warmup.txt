@@ -1,0 +1,78 @@
+﻿BEGIN
+DO
+SET
+ work_mem 
+----------
+ 4MB
+(1 row)
+
+ plan_cache_mode 
+-----------------
+ auto
+(1 row)
+
+         database_name         |         recorded_at          | start_date |  end_date  
+-------------------------------+------------------------------+------------+------------
+ ecommerce_analytics_benchmark | 2026-10-28 13:40:04.47433+00 | 2025-01-01 | 2026-01-01
+(1 row)
+
+PREPARE
+                                                                                                                 QUERY PLAN                                                                                                                  
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Merge Left Join  (cost=28297.55..28298.73 rows=12 width=48) (actual time=325.510..325.517 rows=12.00 loops=1)
+   Merge Cond: (series.period_start = r.period_start)
+   Buffers: shared hit=5722
+   ->  Sort  (cost=0.34..0.37 rows=12 width=8) (actual time=0.024..0.026 rows=12.00 loops=1)
+         Sort Key: series.period_start
+         Sort Method: quicksort  Memory: 25kB
+         ->  Function Scan on generate_series series  (cost=0.01..0.13 rows=12 width=8) (actual time=0.012..0.013 rows=12.00 loops=1)
+   ->  Sort  (cost=28297.21..28297.71 rows=200 width=48) (actual time=325.483..325.484 rows=12.00 loops=1)
+         Sort Key: r.period_start
+         Sort Method: quicksort  Memory: 25kB
+         Buffers: shared hit=5722
+         ->  Subquery Scan on r  (cost=28284.06..28289.56 rows=200 width=48) (actual time=325.463..325.469 rows=12.00 loops=1)
+               Buffers: shared hit=5722
+               ->  HashAggregate  (cost=28284.06..28287.56 rows=200 width=48) (actual time=325.462..325.467 rows=12.00 loops=1)
+                     Group Key: date_trunc('month'::text, (order_totals.completed_at AT TIME ZONE 'Europe/Istanbul'::text))
+                     Batches: 1  Memory Usage: 32kB
+                     Buffers: shared hit=5722
+                     ->  Subquery Scan on order_totals  (cost=1.79..27805.29 rows=63836 width=40) (actual time=0.048..308.028 rows=79995.00 loops=1)
+                           Buffers: shared hit=5722
+                           ->  GroupAggregate  (cost=1.79..26847.75 rows=63836 width=48) (actual time=0.044..262.193 rows=79995.00 loops=1)
+                                 Group Key: o.order_id
+                                 Buffers: shared hit=5722
+                                 ->  Merge Join  (cost=1.79..23655.39 rows=191553 width=32) (actual time=0.033..141.806 rows=240043.00 loops=1)
+                                       Merge Cond: (o.order_id = oi.order_id)
+                                       Buffers: shared hit=5722
+                                       ->  Index Scan using pk_orders on orders o  (cost=0.29..4570.29 rows=63836 width=16) (actual time=0.019..30.814 rows=79995.00 loops=1)
+                                             Filter: ((completed_at >= '2024-12-31 21:00:00+00'::timestamp with time zone) AND (completed_at < '2025-12-31 21:00:00+00'::timestamp with time zone) AND ((status)::text = 'completed'::text))
+                                             Rows Removed by Filter: 20005
+                                             Index Searches: 1
+                                             Buffers: shared hit=1488
+                                       ->  Index Scan using uq_order_items_order_line on order_items oi  (cost=0.42..16260.60 rows=300070 width=24) (actual time=0.013..52.530 rows=300069.00 loops=1)
+                                             Index Searches: 1
+                                             Buffers: shared hit=4234
+ Planning:
+   Buffers: shared hit=276
+ Planning Time: 2.412 ms
+ Execution Time: 325.748 ms
+(37 rows)
+
+     PeriodStart     |   Revenue   | OrderCount 
+---------------------+-------------+------------
+ 2025-01-01 00:00:00 | 22675606.92 |       6624
+ 2025-02-01 00:00:00 | 21206376.16 |       6302
+ 2025-03-01 00:00:00 | 23052707.18 |       6716
+ 2025-04-01 00:00:00 | 22754946.58 |       6740
+ 2025-05-01 00:00:00 | 23202779.84 |       6881
+ 2025-06-01 00:00:00 | 22322021.31 |       6517
+ 2025-07-01 00:00:00 | 22566956.69 |       6679
+ 2025-08-01 00:00:00 | 23500492.82 |       6800
+ 2025-09-01 00:00:00 | 22226808.19 |       6515
+ 2025-10-01 00:00:00 | 22750319.44 |       6758
+ 2025-11-01 00:00:00 | 22146092.52 |       6538
+ 2025-12-01 00:00:00 | 23205820.28 |       6925
+(12 rows)
+
+DEALLOCATE
+ROLLBACK

@@ -1,0 +1,74 @@
+﻿BEGIN
+DO
+-[ RECORD 1 ]-+-------------------------------------------------------------------------------------------------------------------
+database_name | ecommerce_analytics_benchmark
+recorded_at   | 2026-10-28 13:40:01.887518+00
+version       | PostgreSQL 18.6 (Debian 18.6-1.pgdg13+2) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+
+-[ RECORD 1 ]----------------------------
+name    | hash_mem_multiplier
+setting | 2
+unit    | 
+-[ RECORD 2 ]----------------------------
+name    | max_parallel_workers_per_gather
+setting | 2
+unit    | 
+-[ RECORD 3 ]----------------------------
+name    | plan_cache_mode
+setting | auto
+unit    | 
+-[ RECORD 4 ]----------------------------
+name    | shared_buffers
+setting | 16384
+unit    | 8kB
+-[ RECORD 5 ]----------------------------
+name    | work_mem
+setting | 4096
+unit    | kB
+
+-[ RECORD 1 ]---+--------------------------------------------------------------------------------------
+view_definition |  WITH order_totals AS (                                                              +
+                |          SELECT o.order_id,                                                          +
+                |             (o.completed_at AT TIME ZONE 'Europe/Istanbul'::text)::date AS sale_date,+
+                |             sum(oi.quantity::numeric * oi.unit_price - oi.discount_amount) AS revenue+
+                |            FROM analytics.orders o                                                   +
+                |              JOIN analytics.order_items oi ON oi.order_id = o.order_id               +
+                |           WHERE o.status::text = 'completed'::text                                   +
+                |           GROUP BY o.order_id, o.completed_at                                        +
+                |         )                                                                            +
+                |  SELECT sale_date,                                                                   +
+                |     sum(revenue) AS revenue,                                                         +
+                |     count(*) AS order_count                                                          +
+                |    FROM order_totals                                                                 +
+                |   GROUP BY sale_date;
+
+-[ RECORD 1 ]--------+-------------
+stored_days          | 366
+first_day            | 2025-01-01
+last_day             | 2026-01-01
+full_history_revenue | 272000636.41
+full_history_orders  | 80114
+
+-[ RECORD 1 ]-+------
+view_bytes    | 32768
+indexes_bytes | 16384
+total_bytes   | 65536
+
+-[ RECORD 1 ]----+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+index_definition | CREATE INDEX ix_orders_completed_at_completed ON analytics.orders USING btree (completed_at) INCLUDE (order_id) WHERE ((status)::text = 'completed'::text)
+indisvalid       | t
+indisready       | t
+-[ RECORD 2 ]----+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+index_definition | CREATE UNIQUE INDEX pk_orders ON analytics.orders USING btree (order_id)
+indisvalid       | t
+indisready       | t
+-[ RECORD 3 ]----+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+index_definition | CREATE UNIQUE INDEX uq_orders_order_number ON analytics.orders USING btree (order_number)
+indisvalid       | t
+indisready       | t
+-[ RECORD 4 ]----+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+index_definition | CREATE UNIQUE INDEX ux_mv_daily_revenue_sale_date ON analytics.mv_daily_revenue USING btree (sale_date)
+indisvalid       | t
+indisready       | t
+
+ROLLBACK

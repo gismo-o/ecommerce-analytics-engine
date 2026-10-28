@@ -1,0 +1,22 @@
+﻿{
+    "SourceCommit":  "ac1ad4be58b2b1ab68938bcede8d46b028fcfae5",
+    "RecordedAtUtc":  "2026-10-28T13:24:28.5827376Z",
+    "TimingScope":  "Server-side REFRESH only; excludes COMMIT, ANALYZE, client and validation time.",
+    "RefreshSqlSha256":  "E6B1C305F5FFF47A3E9662C362BE1ED1A053FCC53E04428962E45EFF5F6E3DB8",
+    "ValidationSqlSha256":  "87EEB5754D7FE830A4A43BBB7FAED1E9247E97F5624B649D194F33C89FB772FD",
+    "Measurements":  [
+                         {
+                             "Run":  "refresh-01",
+                             "Phase":  "initial_fill",
+                             "ElapsedMs":  486.352,
+                             "WorkMem":  "4MB"
+                         },
+                         {
+                             "Run":  "refresh-02",
+                             "Phase":  "repeat_refresh",
+                             "ElapsedMs":  552.535,
+                             "WorkMem":  "4MB"
+                         }
+                     ],
+    "DailyValidationPassed":  true
+}

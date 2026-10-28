@@ -1,0 +1,60 @@
+﻿BEGIN
+DO
+SET
+ work_mem 
+----------
+ 4MB
+(1 row)
+
+ plan_cache_mode 
+-----------------
+ auto
+(1 row)
+
+         database_name         |          recorded_at          | start_date |  end_date  
+-------------------------------+-------------------------------+------------+------------
+ ecommerce_analytics_benchmark | 2026-10-28 13:40:14.119151+00 | 2024-12-29 | 2025-01-03
+(1 row)
+
+PREPARE
+                                                                        QUERY PLAN                                                                         
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+ Merge Left Join  (cost=8.09..8.23 rows=5 width=48) (actual time=0.117..0.122 rows=5.00 loops=1)
+   Merge Cond: (series.period_start = (date_trunc('day'::text, (daily.sale_date)::timestamp without time zone)))
+   Buffers: shared hit=3
+   ->  Sort  (cost=0.12..0.13 rows=5 width=8) (actual time=0.028..0.028 rows=5.00 loops=1)
+         Sort Key: series.period_start
+         Sort Method: quicksort  Memory: 25kB
+         ->  Function Scan on generate_series series  (cost=0.01..0.06 rows=5 width=8) (actual time=0.012..0.012 rows=5.00 loops=1)
+   ->  GroupAggregate  (cost=7.98..8.04 rows=2 width=48) (actual time=0.087..0.090 rows=2.00 loops=1)
+         Group Key: (date_trunc('day'::text, (daily.sale_date)::timestamp without time zone))
+         Buffers: shared hit=3
+         ->  Sort  (cost=7.98..7.98 rows=2 width=24) (actual time=0.072..0.072 rows=2.00 loops=1)
+               Sort Key: (date_trunc('day'::text, (daily.sale_date)::timestamp without time zone))
+               Sort Method: quicksort  Memory: 25kB
+               Buffers: shared hit=3
+               ->  Bitmap Heap Scan on mv_daily_revenue daily  (cost=4.17..7.97 rows=2 width=24) (actual time=0.043..0.045 rows=2.00 loops=1)
+                     Recheck Cond: ((sale_date >= '2024-12-29'::date) AND (sale_date < '2025-01-03'::date))
+                     Heap Blocks: exact=2
+                     Buffers: shared hit=3
+                     ->  Bitmap Index Scan on ux_mv_daily_revenue_sale_date  (cost=0.00..4.17 rows=2 width=0) (actual time=0.016..0.016 rows=2.00 loops=1)
+                           Index Cond: ((sale_date >= '2024-12-29'::date) AND (sale_date < '2025-01-03'::date))
+                           Index Searches: 1
+                           Buffers: shared hit=1
+ Planning:
+   Buffers: shared hit=145
+ Planning Time: 1.252 ms
+ Execution Time: 0.357 ms
+(26 rows)
+
+     PeriodStart     |  Revenue  | OrderCount 
+---------------------+-----------+------------
+ 2024-12-29 00:00:00 |         0 |          0
+ 2024-12-30 00:00:00 |         0 |          0
+ 2024-12-31 00:00:00 |         0 |          0
+ 2025-01-01 00:00:00 | 135459.89 |         38
+ 2025-01-02 00:00:00 | 539369.10 |        165
+(5 rows)
+
+DEALLOCATE
+ROLLBACK

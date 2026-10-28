@@ -1,0 +1,82 @@
+﻿BEGIN
+DO
+SET
+ work_mem 
+----------
+ 4MB
+(1 row)
+
+ plan_cache_mode 
+-----------------
+ auto
+(1 row)
+
+         database_name         |          recorded_at          | start_date |  end_date  
+-------------------------------+-------------------------------+------------+------------
+ ecommerce_analytics_benchmark | 2026-10-28 13:40:11.698982+00 | 2025-01-30 | 2025-02-03
+(1 row)
+
+PREPARE
+                                                                                                        QUERY PLAN                                                                                                        
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Merge Left Join  (cost=6012.58..6025.49 rows=4 width=48) (actual time=31.292..34.114 rows=4.00 loops=1)
+   Merge Cond: (series.period_start = (date_trunc('day'::text, (order_totals.completed_at AT TIME ZONE 'Europe/Istanbul'::text))))
+   Buffers: shared hit=3123 read=2
+   ->  Sort  (cost=0.09..0.10 rows=4 width=8) (actual time=0.044..0.045 rows=4.00 loops=1)
+         Sort Key: series.period_start
+         Sort Method: quicksort  Memory: 25kB
+         ->  Function Scan on generate_series series  (cost=0.01..0.05 rows=4 width=8) (actual time=0.016..0.017 rows=4.00 loops=1)
+   ->  GroupAggregate  (cost=6012.49..6022.84 rows=200 width=48) (actual time=31.244..34.062 rows=4.00 loops=1)
+         Group Key: (date_trunc('day'::text, (order_totals.completed_at AT TIME ZONE 'Europe/Istanbul'::text)))
+         Buffers: shared hit=3123 read=2
+         ->  Sort  (cost=6012.49..6014.21 rows=685 width=40) (actual time=31.169..33.909 rows=896.00 loops=1)
+               Sort Key: (date_trunc('day'::text, (order_totals.completed_at AT TIME ZONE 'Europe/Istanbul'::text)))
+               Sort Method: quicksort  Memory: 53kB
+               Buffers: shared hit=3123 read=2
+               ->  Subquery Scan on order_totals  (cost=5737.90..5980.23 rows=685 width=40) (actual time=28.944..33.663 rows=896.00 loops=1)
+                     Buffers: shared hit=3123 read=2
+                     ->  Finalize GroupAggregate  (cost=5737.90..5969.95 rows=685 width=48) (actual time=28.936..33.147 rows=896.00 loops=1)
+                           Group Key: o.order_id
+                           Buffers: shared hit=3123 read=2
+                           ->  Gather Merge  (cost=5737.90..5949.06 rows=1644 width=48) (actual time=28.925..32.541 rows=914.00 loops=1)
+                                 Workers Planned: 2
+                                 Workers Launched: 2
+                                 Buffers: shared hit=3123 read=2
+                                 ->  Partial GroupAggregate  (cost=4737.88..4759.28 rows=685 width=48) (actual time=19.024..19.616 rows=304.67 loops=3)
+                                       Group Key: o.order_id
+                                       Buffers: shared hit=3123 read=2
+                                       ->  Sort  (cost=4737.88..4740.02 rows=856 width=32) (actual time=19.004..19.054 rows=887.00 loops=3)
+                                             Sort Key: o.order_id
+                                             Sort Method: quicksort  Memory: 114kB
+                                             Buffers: shared hit=3123 read=2
+                                             Worker 0:  Sort Method: quicksort  Memory: 62kB
+                                             Worker 1:  Sort Method: quicksort  Memory: 65kB
+                                             ->  Hash Join  (cost=34.68..4696.18 rows=856 width=32) (actual time=0.430..18.700 rows=887.00 loops=3)
+                                                   Hash Cond: (oi.order_id = o.order_id)
+                                                   Buffers: shared hit=3107 read=2
+                                                   ->  Parallel Seq Scan on order_items oi  (cost=0.00..4333.29 rows=125029 width=24) (actual time=0.010..8.071 rows=100023.33 loops=3)
+                                                         Buffers: shared hit=3083
+                                                   ->  Hash  (cost=26.12..26.12 rows=685 width=16) (actual time=0.380..0.381 rows=896.00 loops=3)
+                                                         Buckets: 1024  Batches: 1  Memory Usage: 50kB
+                                                         Buffers: shared hit=24 read=2
+                                                         ->  Index Only Scan using ix_orders_completed_at_completed on orders o  (cost=0.42..26.12 rows=685 width=16) (actual time=0.045..0.216 rows=896.00 loops=3)
+                                                               Index Cond: ((completed_at >= '2025-01-29 21:00:00+00'::timestamp with time zone) AND (completed_at < '2025-02-02 21:00:00+00'::timestamp with time zone))
+                                                               Heap Fetches: 0
+                                                               Index Searches: 3
+                                                               Buffers: shared hit=24 read=2
+ Planning:
+   Buffers: shared hit=276
+ Planning Time: 2.441 ms
+ Execution Time: 34.491 ms
+(49 rows)
+
+     PeriodStart     |  Revenue  | OrderCount 
+---------------------+-----------+------------
+ 2025-01-30 00:00:00 | 732351.65 |        218
+ 2025-01-31 00:00:00 | 781943.74 |        237
+ 2025-02-01 00:00:00 | 753140.32 |        224
+ 2025-02-02 00:00:00 | 697897.75 |        217
+(4 rows)
+
+DEALLOCATE
+ROLLBACK

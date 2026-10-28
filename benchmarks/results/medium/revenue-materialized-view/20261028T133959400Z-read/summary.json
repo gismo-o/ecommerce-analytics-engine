@@ -1,0 +1,421 @@
+﻿{
+    "Issue":  38,
+    "SourceCommit":  "ac1ad4be58b2b1ab68938bcede8d46b028fcfae5",
+    "RecordedAtUtc":  "2026-10-28T13:40:16.0887387Z",
+    "LiveSqlSha256":  "34425BCBC1924FB2F8D393FF0B546266CCFCFCA39F45B1029BFDB1E1981BB969",
+    "MaterializedSqlSha256":  "1409314AD66524F61FFD3A883FA29326F5081B5923ECA0816B67A98F037C863A",
+    "WorkMem":  "4MB",
+    "TimingScope":  "EXPLAIN ANALYZE Execution Time; excludes the separate result-recording EXECUTE.",
+    "WarmupAndValidationExcluded":  true,
+    "RefreshDuringReads":  false,
+    "ReferenceResults":  {
+                             "year":  [
+                                          {
+                                              "PeriodStart":  "2025-01-01",
+                                              "Revenue":  22675606.92,
+                                              "OrderCount":  6624
+                                          },
+                                          {
+                                              "PeriodStart":  "2025-02-01",
+                                              "Revenue":  21206376.16,
+                                              "OrderCount":  6302
+                                          },
+                                          {
+                                              "PeriodStart":  "2025-03-01",
+                                              "Revenue":  23052707.18,
+                                              "OrderCount":  6716
+                                          },
+                                          {
+                                              "PeriodStart":  "2025-04-01",
+                                              "Revenue":  22754946.58,
+                                              "OrderCount":  6740
+                                          },
+                                          {
+                                              "PeriodStart":  "2025-05-01",
+                                              "Revenue":  23202779.84,
+                                              "OrderCount":  6881
+                                          },
+                                          {
+                                              "PeriodStart":  "2025-06-01",
+                                              "Revenue":  22322021.31,
+                                              "OrderCount":  6517
+                                          },
+                                          {
+                                              "PeriodStart":  "2025-07-01",
+                                              "Revenue":  22566956.69,
+                                              "OrderCount":  6679
+                                          },
+                                          {
+                                              "PeriodStart":  "2025-08-01",
+                                              "Revenue":  23500492.82,
+                                              "OrderCount":  6800
+                                          },
+                                          {
+                                              "PeriodStart":  "2025-09-01",
+                                              "Revenue":  22226808.19,
+                                              "OrderCount":  6515
+                                          },
+                                          {
+                                              "PeriodStart":  "2025-10-01",
+                                              "Revenue":  22750319.44,
+                                              "OrderCount":  6758
+                                          },
+                                          {
+                                              "PeriodStart":  "2025-11-01",
+                                              "Revenue":  22146092.52,
+                                              "OrderCount":  6538
+                                          },
+                                          {
+                                              "PeriodStart":  "2025-12-01",
+                                              "Revenue":  23205820.28,
+                                              "OrderCount":  6925
+                                          }
+                                      ],
+                             "daily-boundary":  [
+                                                    {
+                                                        "PeriodStart":  "2025-01-30",
+                                                        "Revenue":  732351.65,
+                                                        "OrderCount":  218
+                                                    },
+                                                    {
+                                                        "PeriodStart":  "2025-01-31",
+                                                        "Revenue":  781943.74,
+                                                        "OrderCount":  237
+                                                    },
+                                                    {
+                                                        "PeriodStart":  "2025-02-01",
+                                                        "Revenue":  753140.32,
+                                                        "OrderCount":  224
+                                                    },
+                                                    {
+                                                        "PeriodStart":  "2025-02-02",
+                                                        "Revenue":  697897.75,
+                                                        "OrderCount":  217
+                                                    }
+                                                ],
+                             "zero-days":  [
+                                               {
+                                                   "PeriodStart":  "2024-12-29",
+                                                   "Revenue":  0,
+                                                   "OrderCount":  0
+                                               },
+                                               {
+                                                   "PeriodStart":  "2024-12-30",
+                                                   "Revenue":  0,
+                                                   "OrderCount":  0
+                                               },
+                                               {
+                                                   "PeriodStart":  "2024-12-31",
+                                                   "Revenue":  0,
+                                                   "OrderCount":  0
+                                               },
+                                               {
+                                                   "PeriodStart":  "2025-01-01",
+                                                   "Revenue":  135459.89,
+                                                   "OrderCount":  38
+                                               },
+                                               {
+                                                   "PeriodStart":  "2025-01-02",
+                                                   "Revenue":  539369.10,
+                                                   "OrderCount":  165
+                                               }
+                                           ],
+                             "month":  [
+                                           {
+                                               "PeriodStart":  "2025-01-01",
+                                               "Revenue":  22675606.92,
+                                               "OrderCount":  6624
+                                           }
+                                       ],
+                             "partial-month":  [
+                                                   {
+                                                       "PeriodStart":  "2025-01-01",
+                                                       "Revenue":  12686090.64,
+                                                       "OrderCount":  3745
+                                                   },
+                                                   {
+                                                       "PeriodStart":  "2025-02-01",
+                                                       "Revenue":  6564221.70,
+                                                       "OrderCount":  1986
+                                                   }
+                                               ],
+                             "empty":  [
+                                           {
+                                               "PeriodStart":  "2024-11-01",
+                                               "Revenue":  0,
+                                               "OrderCount":  0
+                                           },
+                                           {
+                                               "PeriodStart":  "2024-11-02",
+                                               "Revenue":  0,
+                                               "OrderCount":  0
+                                           },
+                                           {
+                                               "PeriodStart":  "2024-11-03",
+                                               "Revenue":  0,
+                                               "OrderCount":  0
+                                           },
+                                           {
+                                               "PeriodStart":  "2024-11-04",
+                                               "Revenue":  0,
+                                               "OrderCount":  0
+                                           }
+                                       ]
+                         },
+    "Runs":  [
+                 {
+                     "Scenario":  "month",
+                     "StartDate":  "2025-01-01",
+                     "EndDate":  "2025-02-01",
+                     "Grouping":  "month",
+                     "Variant":  "live",
+                     "Round":  "warmup",
+                     "ExecutionMs":  72.542,
+                     "RowsValidated":  true,
+                     "File":  "month-live-warmup.txt"
+                 },
+                 {
+                     "Scenario":  "month",
+                     "StartDate":  "2025-01-01",
+                     "EndDate":  "2025-02-01",
+                     "Grouping":  "month",
+                     "Variant":  "materialized",
+                     "Round":  "warmup",
+                     "ExecutionMs":  0.482,
+                     "RowsValidated":  true,
+                     "File":  "month-materialized-warmup.txt"
+                 },
+                 {
+                     "Scenario":  "year",
+                     "StartDate":  "2025-01-01",
+                     "EndDate":  "2026-01-01",
+                     "Grouping":  "month",
+                     "Variant":  "live",
+                     "Round":  "warmup",
+                     "ExecutionMs":  325.748,
+                     "RowsValidated":  true,
+                     "File":  "year-live-warmup.txt"
+                 },
+                 {
+                     "Scenario":  "year",
+                     "StartDate":  "2025-01-01",
+                     "EndDate":  "2026-01-01",
+                     "Grouping":  "month",
+                     "Variant":  "materialized",
+                     "Round":  "warmup",
+                     "ExecutionMs":  0.529,
+                     "RowsValidated":  true,
+                     "File":  "year-materialized-warmup.txt"
+                 },
+                 {
+                     "Scenario":  "month",
+                     "StartDate":  "2025-01-01",
+                     "EndDate":  "2025-02-01",
+                     "Grouping":  "month",
+                     "Variant":  "live",
+                     "Round":  "run-01",
+                     "ExecutionMs":  88.229,
+                     "RowsValidated":  true,
+                     "File":  "month-live-run-01.txt"
+                 },
+                 {
+                     "Scenario":  "month",
+                     "StartDate":  "2025-01-01",
+                     "EndDate":  "2025-02-01",
+                     "Grouping":  "month",
+                     "Variant":  "materialized",
+                     "Round":  "run-01",
+                     "ExecutionMs":  0.338,
+                     "RowsValidated":  true,
+                     "File":  "month-materialized-run-01.txt"
+                 },
+                 {
+                     "Scenario":  "year",
+                     "StartDate":  "2025-01-01",
+                     "EndDate":  "2026-01-01",
+                     "Grouping":  "month",
+                     "Variant":  "live",
+                     "Round":  "run-01",
+                     "ExecutionMs":  392.174,
+                     "RowsValidated":  true,
+                     "File":  "year-live-run-01.txt"
+                 },
+                 {
+                     "Scenario":  "year",
+                     "StartDate":  "2025-01-01",
+                     "EndDate":  "2026-01-01",
+                     "Grouping":  "month",
+                     "Variant":  "materialized",
+                     "Round":  "run-01",
+                     "ExecutionMs":  0.89,
+                     "RowsValidated":  true,
+                     "File":  "year-materialized-run-01.txt"
+                 },
+                 {
+                     "Scenario":  "month",
+                     "StartDate":  "2025-01-01",
+                     "EndDate":  "2025-02-01",
+                     "Grouping":  "month",
+                     "Variant":  "materialized",
+                     "Round":  "run-02",
+                     "ExecutionMs":  0.375,
+                     "RowsValidated":  true,
+                     "File":  "month-materialized-run-02.txt"
+                 },
+                 {
+                     "Scenario":  "month",
+                     "StartDate":  "2025-01-01",
+                     "EndDate":  "2025-02-01",
+                     "Grouping":  "month",
+                     "Variant":  "live",
+                     "Round":  "run-02",
+                     "ExecutionMs":  96.121,
+                     "RowsValidated":  true,
+                     "File":  "month-live-run-02.txt"
+                 },
+                 {
+                     "Scenario":  "year",
+                     "StartDate":  "2025-01-01",
+                     "EndDate":  "2026-01-01",
+                     "Grouping":  "month",
+                     "Variant":  "materialized",
+                     "Round":  "run-02",
+                     "ExecutionMs":  0.584,
+                     "RowsValidated":  true,
+                     "File":  "year-materialized-run-02.txt"
+                 },
+                 {
+                     "Scenario":  "year",
+                     "StartDate":  "2025-01-01",
+                     "EndDate":  "2026-01-01",
+                     "Grouping":  "month",
+                     "Variant":  "live",
+                     "Round":  "run-02",
+                     "ExecutionMs":  313.875,
+                     "RowsValidated":  true,
+                     "File":  "year-live-run-02.txt"
+                 },
+                 {
+                     "Scenario":  "daily-boundary",
+                     "StartDate":  "2025-01-30",
+                     "EndDate":  "2025-02-03",
+                     "Grouping":  "day",
+                     "Variant":  "live",
+                     "Round":  "validation",
+                     "ExecutionMs":  34.491,
+                     "RowsValidated":  true,
+                     "File":  "daily-boundary-live-validation.txt"
+                 },
+                 {
+                     "Scenario":  "daily-boundary",
+                     "StartDate":  "2025-01-30",
+                     "EndDate":  "2025-02-03",
+                     "Grouping":  "day",
+                     "Variant":  "materialized",
+                     "Round":  "validation",
+                     "ExecutionMs":  0.315,
+                     "RowsValidated":  true,
+                     "File":  "daily-boundary-materialized-validation.txt"
+                 },
+                 {
+                     "Scenario":  "partial-month",
+                     "StartDate":  "2025-01-15",
+                     "EndDate":  "2025-02-10",
+                     "Grouping":  "month",
+                     "Variant":  "live",
+                     "Round":  "validation",
+                     "ExecutionMs":  69.74,
+                     "RowsValidated":  true,
+                     "File":  "partial-month-live-validation.txt"
+                 },
+                 {
+                     "Scenario":  "partial-month",
+                     "StartDate":  "2025-01-15",
+                     "EndDate":  "2025-02-10",
+                     "Grouping":  "month",
+                     "Variant":  "materialized",
+                     "Round":  "validation",
+                     "ExecutionMs":  0.212,
+                     "RowsValidated":  true,
+                     "File":  "partial-month-materialized-validation.txt"
+                 },
+                 {
+                     "Scenario":  "zero-days",
+                     "StartDate":  "2024-12-29",
+                     "EndDate":  "2025-01-03",
+                     "Grouping":  "day",
+                     "Variant":  "live",
+                     "Round":  "validation",
+                     "ExecutionMs":  3.166,
+                     "RowsValidated":  true,
+                     "File":  "zero-days-live-validation.txt"
+                 },
+                 {
+                     "Scenario":  "zero-days",
+                     "StartDate":  "2024-12-29",
+                     "EndDate":  "2025-01-03",
+                     "Grouping":  "day",
+                     "Variant":  "materialized",
+                     "Round":  "validation",
+                     "ExecutionMs":  0.357,
+                     "RowsValidated":  true,
+                     "File":  "zero-days-materialized-validation.txt"
+                 },
+                 {
+                     "Scenario":  "empty",
+                     "StartDate":  "2024-11-01",
+                     "EndDate":  "2024-11-05",
+                     "Grouping":  "day",
+                     "Variant":  "live",
+                     "Round":  "validation",
+                     "ExecutionMs":  0.369,
+                     "RowsValidated":  true,
+                     "File":  "empty-live-validation.txt"
+                 },
+                 {
+                     "Scenario":  "empty",
+                     "StartDate":  "2024-11-01",
+                     "EndDate":  "2024-11-05",
+                     "Grouping":  "day",
+                     "Variant":  "materialized",
+                     "Round":  "validation",
+                     "ExecutionMs":  0.178,
+                     "RowsValidated":  true,
+                     "File":  "empty-materialized-validation.txt"
+                 }
+             ],
+    "Summary":  [
+                    {
+                        "Scenario":  "month",
+                        "Variant":  "live",
+                        "Count":  2,
+                        "MeanMs":  92.175,
+                        "MinMs":  88.229,
+                        "MaxMs":  96.121
+                    },
+                    {
+                        "Scenario":  "month",
+                        "Variant":  "materialized",
+                        "Count":  2,
+                        "MeanMs":  0.357,
+                        "MinMs":  0.338,
+                        "MaxMs":  0.375
+                    },
+                    {
+                        "Scenario":  "year",
+                        "Variant":  "live",
+                        "Count":  2,
+                        "MeanMs":  353.024,
+                        "MinMs":  313.875,
+                        "MaxMs":  392.174
+                    },
+                    {
+                        "Scenario":  "year",
+                        "Variant":  "materialized",
+                        "Count":  2,
+                        "MeanMs":  0.737,
+                        "MinMs":  0.584,
+                        "MaxMs":  0.89
+                    }
+                ]
+}

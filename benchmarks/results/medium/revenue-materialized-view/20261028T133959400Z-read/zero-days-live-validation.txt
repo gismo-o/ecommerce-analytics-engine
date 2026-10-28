@@ -1,0 +1,69 @@
+﻿BEGIN
+DO
+SET
+ work_mem 
+----------
+ 4MB
+(1 row)
+
+ plan_cache_mode 
+-----------------
+ auto
+(1 row)
+
+         database_name         |          recorded_at          | start_date |  end_date  
+-------------------------------+-------------------------------+------------+------------
+ ecommerce_analytics_benchmark | 2026-10-28 13:40:13.681457+00 | 2024-12-29 | 2025-01-03
+(1 row)
+
+PREPARE
+                                                                                            QUERY PLAN                                                                                            
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Merge Left Join  (cost=2722.87..2731.10 rows=5 width=48) (actual time=2.768..2.799 rows=5.00 loops=1)
+   Merge Cond: (series.period_start = (date_trunc('day'::text, (order_totals.completed_at AT TIME ZONE 'Europe/Istanbul'::text))))
+   Buffers: shared hit=818 read=2
+   ->  Sort  (cost=0.12..0.13 rows=5 width=8) (actual time=0.026..0.027 rows=5.00 loops=1)
+         Sort Key: series.period_start
+         Sort Method: quicksort  Memory: 25kB
+         ->  Function Scan on generate_series series  (cost=0.01..0.06 rows=5 width=8) (actual time=0.012..0.012 rows=5.00 loops=1)
+   ->  GroupAggregate  (cost=2722.76..2728.41 rows=200 width=48) (actual time=2.739..2.768 rows=2.00 loops=1)
+         Group Key: (date_trunc('day'::text, (order_totals.completed_at AT TIME ZONE 'Europe/Istanbul'::text)))
+         Buffers: shared hit=818 read=2
+         ->  Sort  (cost=2722.76..2723.30 rows=215 width=40) (actual time=2.728..2.737 rows=203.00 loops=1)
+               Sort Key: (date_trunc('day'::text, (order_totals.completed_at AT TIME ZONE 'Europe/Istanbul'::text)))
+               Sort Method: quicksort  Memory: 31kB
+               Buffers: shared hit=818 read=2
+               ->  Subquery Scan on order_totals  (cost=2708.52..2714.43 rows=215 width=40) (actual time=2.546..2.691 rows=203.00 loops=1)
+                     Buffers: shared hit=818 read=2
+                     ->  HashAggregate  (cost=2708.52..2711.20 rows=215 width=48) (actual time=2.540..2.587 rows=203.00 loops=1)
+                           Group Key: o.order_id
+                           Batches: 1  Memory Usage: 96kB
+                           Buffers: shared hit=818 read=2
+                           ->  Nested Loop  (cost=0.84..2700.45 rows=645 width=32) (actual time=0.053..2.159 rows=584.00 loops=1)
+                                 Buffers: shared hit=818 read=2
+                                 ->  Index Only Scan using ix_orders_completed_at_completed on orders o  (cost=0.42..8.72 rows=215 width=16) (actual time=0.025..0.048 rows=203.00 loops=1)
+                                       Index Cond: ((completed_at >= '2024-12-28 21:00:00+00'::timestamp with time zone) AND (completed_at < '2025-01-02 21:00:00+00'::timestamp with time zone))
+                                       Heap Fetches: 0
+                                       Index Searches: 1
+                                       Buffers: shared hit=4
+                                 ->  Index Scan using uq_order_items_order_line on order_items oi  (cost=0.42..12.48 rows=4 width=24) (actual time=0.009..0.010 rows=2.88 loops=203)
+                                       Index Cond: (order_id = o.order_id)
+                                       Index Searches: 203
+                                       Buffers: shared hit=814 read=2
+ Planning:
+   Buffers: shared hit=276
+ Planning Time: 2.274 ms
+ Execution Time: 3.166 ms
+(35 rows)
+
+     PeriodStart     |  Revenue  | OrderCount 
+---------------------+-----------+------------
+ 2024-12-29 00:00:00 |         0 |          0
+ 2024-12-30 00:00:00 |         0 |          0
+ 2024-12-31 00:00:00 |         0 |          0
+ 2025-01-01 00:00:00 | 135459.89 |         38
+ 2025-01-02 00:00:00 | 539369.10 |        165
+(5 rows)
+
+DEALLOCATE
+ROLLBACK

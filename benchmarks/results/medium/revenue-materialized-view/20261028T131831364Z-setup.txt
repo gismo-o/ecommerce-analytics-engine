@@ -1,0 +1,21 @@
+﻿Issue: 38
+SourceCommit: ac1ad4be58b2b1ab68938bcede8d46b028fcfae5
+RecordedAtUtc: 2026-10-28T13:18:32.4513580Z
+SqlSha256: 74724D55168C6EF55B45BD2975B06BBFAB37BEA87D705BD303B18A42180D117E
+ExitCode: 0
+
+BEGIN
+DO
+CREATE MATERIALIZED VIEW
+CREATE INDEX
+COMMIT
+         database_name         |          recorded_at          | schema_name |    view_name     | is_populated | view_bytes | total_bytes 
+-------------------------------+-------------------------------+-------------+------------------+--------------+------------+-------------
+ ecommerce_analytics_benchmark | 2026-10-28 13:18:32.394312+00 | analytics   | mv_daily_revenue | f            |          0 |       16384
+(1 row)
+
+          index_name           | is_unique | is_valid |                                            index_definition                                             
+-------------------------------+-----------+----------+---------------------------------------------------------------------------------------------------------
+ ux_mv_daily_revenue_sale_date | t         | t        | CREATE UNIQUE INDEX ux_mv_daily_revenue_sale_date ON analytics.mv_daily_revenue USING btree (sale_date)
+(1 row)
+

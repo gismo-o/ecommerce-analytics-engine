@@ -1,0 +1,56 @@
+﻿BEGIN
+DO
+SET
+ work_mem 
+----------
+ 4MB
+(1 row)
+
+ plan_cache_mode 
+-----------------
+ auto
+(1 row)
+
+         database_name         |          recorded_at          | start_date |  end_date  
+-------------------------------+-------------------------------+------------+------------
+ ecommerce_analytics_benchmark | 2026-10-28 13:40:06.670144+00 | 2025-01-01 | 2025-02-01
+(1 row)
+
+PREPARE
+                                                                         QUERY PLAN                                                                          
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=10.49..10.50 rows=1 width=48) (actual time=0.194..0.196 rows=1.00 loops=1)
+   Sort Key: series.period_start
+   Sort Method: quicksort  Memory: 25kB
+   Buffers: shared hit=7
+   ->  Hash Right Join  (cost=9.35..10.48 rows=1 width=48) (actual time=0.137..0.141 rows=1.00 loops=1)
+         Hash Cond: ((date_trunc('month'::text, (daily.sale_date)::timestamp without time zone)) = series.period_start)
+         Buffers: shared hit=4
+         ->  HashAggregate  (cost=9.32..10.02 rows=31 width=48) (actual time=0.068..0.069 rows=1.00 loops=1)
+               Group Key: date_trunc('month'::text, (daily.sale_date)::timestamp without time zone)
+               Batches: 1  Memory Usage: 32kB
+               Buffers: shared hit=4
+               ->  Bitmap Heap Scan on mv_daily_revenue daily  (cost=4.47..9.09 rows=31 width=24) (actual time=0.037..0.046 rows=31.00 loops=1)
+                     Recheck Cond: ((sale_date >= '2025-01-01'::date) AND (sale_date < '2025-02-01'::date))
+                     Heap Blocks: exact=3
+                     Buffers: shared hit=4
+                     ->  Bitmap Index Scan on ux_mv_daily_revenue_sale_date  (cost=0.00..4.46 rows=31 width=0) (actual time=0.020..0.020 rows=31.00 loops=1)
+                           Index Cond: ((sale_date >= '2025-01-01'::date) AND (sale_date < '2025-02-01'::date))
+                           Index Searches: 1
+                           Buffers: shared hit=1
+         ->  Hash  (cost=0.02..0.02 rows=1 width=8) (actual time=0.025..0.025 rows=1.00 loops=1)
+               Buckets: 1024  Batches: 1  Memory Usage: 9kB
+               ->  Function Scan on generate_series series  (cost=0.01..0.02 rows=1 width=8) (actual time=0.016..0.016 rows=1.00 loops=1)
+ Planning:
+   Buffers: shared hit=142
+ Planning Time: 1.500 ms
+ Execution Time: 0.338 ms
+(26 rows)
+
+     PeriodStart     |   Revenue   | OrderCount 
+---------------------+-------------+------------
+ 2025-01-01 00:00:00 | 22675606.92 |       6624
+(1 row)
+
+DEALLOCATE
+ROLLBACK

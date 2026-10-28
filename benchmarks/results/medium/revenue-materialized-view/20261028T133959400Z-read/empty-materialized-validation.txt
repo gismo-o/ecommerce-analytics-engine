@@ -1,0 +1,55 @@
+﻿BEGIN
+DO
+SET
+ work_mem 
+----------
+ 4MB
+(1 row)
+
+ plan_cache_mode 
+-----------------
+ auto
+(1 row)
+
+         database_name         |          recorded_at          | start_date |  end_date  
+-------------------------------+-------------------------------+------------+------------
+ ecommerce_analytics_benchmark | 2026-10-28 13:40:15.077795+00 | 2024-11-01 | 2024-11-05
+(1 row)
+
+PREPARE
+                                                                                 QUERY PLAN                                                                                 
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Merge Left Join  (cost=8.27..8.35 rows=4 width=48) (actual time=0.050..0.052 rows=4.00 loops=1)
+   Merge Cond: (series.period_start = (date_trunc('day'::text, (daily.sale_date)::timestamp without time zone)))
+   Buffers: shared hit=1
+   ->  Sort  (cost=0.09..0.10 rows=4 width=8) (actual time=0.031..0.031 rows=4.00 loops=1)
+         Sort Key: series.period_start
+         Sort Method: quicksort  Memory: 25kB
+         ->  Function Scan on generate_series series  (cost=0.01..0.05 rows=4 width=8) (actual time=0.012..0.013 rows=4.00 loops=1)
+   ->  GroupAggregate  (cost=8.18..8.22 rows=1 width=48) (actual time=0.018..0.018 rows=0.00 loops=1)
+         Group Key: (date_trunc('day'::text, (daily.sale_date)::timestamp without time zone))
+         Buffers: shared hit=1
+         ->  Sort  (cost=8.18..8.19 rows=1 width=24) (actual time=0.017..0.017 rows=0.00 loops=1)
+               Sort Key: (date_trunc('day'::text, (daily.sale_date)::timestamp without time zone))
+               Sort Method: quicksort  Memory: 25kB
+               Buffers: shared hit=1
+               ->  Index Scan using ux_mv_daily_revenue_sale_date on mv_daily_revenue daily  (cost=0.15..8.17 rows=1 width=24) (actual time=0.007..0.007 rows=0.00 loops=1)
+                     Index Cond: ((sale_date >= '2024-11-01'::date) AND (sale_date < '2024-11-05'::date))
+                     Index Searches: 1
+                     Buffers: shared hit=1
+ Planning:
+   Buffers: shared hit=145
+ Planning Time: 1.235 ms
+ Execution Time: 0.178 ms
+(22 rows)
+
+     PeriodStart     | Revenue | OrderCount 
+---------------------+---------+------------
+ 2024-11-01 00:00:00 |       0 |          0
+ 2024-11-02 00:00:00 |       0 |          0
+ 2024-11-03 00:00:00 |       0 |          0
+ 2024-11-04 00:00:00 |       0 |          0
+(4 rows)
+
+DEALLOCATE
+ROLLBACK
