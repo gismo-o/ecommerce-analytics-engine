@@ -1,0 +1,8 @@
+﻿Migration işlemi başlatılıyor...
+2026-10-28 18:46:54 +03:00 [INF] Beginning database upgrade
+2026-10-28 18:46:54 +03:00 [INF] Checking whether journal table exists
+2026-10-28 18:46:55 +03:00 [INF] Fetching list of already executed scripts.
+2026-10-28 18:46:55 +03:00 [INF] Executing Database Server script 'Migrations.0004_create_revenue_summary.sql'
+2026-10-28 18:46:55 +03:00 [INF] Checking whether journal table exists
+2026-10-28 18:46:55 +03:00 [INF] Upgrade successful
+Migration işlemi başarıyla tamamlandı.

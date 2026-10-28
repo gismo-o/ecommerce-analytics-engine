@@ -1,0 +1,9 @@
+﻿{
+  "database": "ecommerce_analytics_tests",
+  "status": "Succeeded",
+  "mode": "InitialFill",
+  "snapshotVersion": 1,
+  "refreshStartedAtUtc": "2026-10-28T16:07:29.883581+00:00",
+  "refreshedAtUtc": "2026-10-28T16:07:29.931291+00:00",
+  "operationElapsedMs": 359.61
+}

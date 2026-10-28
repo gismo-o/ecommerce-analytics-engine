@@ -1,0 +1,9 @@
+﻿BEGIN
+DO
+DROP MATERIALIZED VIEW
+COMMIT
+ remaining_view 
+----------------
+ 
+(1 row)
+

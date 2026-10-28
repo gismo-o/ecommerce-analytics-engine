@@ -1,0 +1,24 @@
+﻿BEGIN
+DO
+NOTICE:  PASS: Summary storage and successful snapshot state are consistent.
+         database_name         | state_id | snapshot_version |      refresh_started_at       |         refreshed_at          | is_populated 
+-------------------------------+----------+------------------+-------------------------------+-------------------------------+--------------
+ ecommerce_analytics_benchmark |        1 |                1 | 2026-10-28 16:07:31.207419+00 | 2026-10-28 16:07:33.440644+00 | t
+(1 row)
+
+                 constraint_name                 |                                                                                                               definition                                                                                                                
+-------------------------------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ ck_revenue_summary_state_consistent             | CHECK ((((snapshot_version = 0) AND (refresh_started_at IS NULL) AND (refreshed_at IS NULL)) OR ((snapshot_version > 0) AND (refresh_started_at IS NOT NULL) AND (refreshed_at IS NOT NULL) AND (refreshed_at >= refresh_started_at))))
+ ck_revenue_summary_state_singleton              | CHECK ((state_id = 1))
+ ck_revenue_summary_state_version                | CHECK ((snapshot_version >= 0))
+ pk_revenue_summary_state                        | PRIMARY KEY (state_id)
+ revenue_summary_state_snapshot_version_not_null | NOT NULL snapshot_version
+ revenue_summary_state_state_id_not_null         | NOT NULL state_id
+(6 rows)
+
+                                                       migration_record                                                       
+------------------------------------------------------------------------------------------------------------------------------
+ {"applied": "2026-10-28T18:46:55.090428", "scriptname": "Migrations.0004_create_revenue_summary.sql", "schemaversionsid": 4}
+(1 row)
+
+ROLLBACK

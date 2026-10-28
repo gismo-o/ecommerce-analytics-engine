@@ -1,0 +1,1 @@
+﻿{"database": "ecommerce_analytics", "viewKind": null, "viewPresent": false, "migrationRecords": 0, "stateTablePresent": false}

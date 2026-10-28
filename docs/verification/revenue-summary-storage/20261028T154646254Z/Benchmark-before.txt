@@ -1,0 +1,6 @@
+﻿Migration durumu kontrol ediliyor...
+2026-10-28 18:46:53 +03:00 [INF] Checking whether journal table exists
+2026-10-28 18:46:53 +03:00 [INF] Fetching list of already executed scripts.
+Bekleyen migration sayısı: 1
+- Migrations.0004_create_revenue_summary.sql
+Kontrol tamamlandı. Migration uygulanmadı.

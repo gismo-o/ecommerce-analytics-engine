@@ -1,0 +1,12 @@
+﻿{
+    "SourceCommit":  "95f05ffd0acd6a865f40e4c7dcfa325372395838",
+    "RecordedAtUtc":  "2026-10-28T16:41:23.7095860Z",
+    "Database":  "ecommerce_analytics_tests",
+    "TestExitCode":  0,
+    "Counters":  {
+                     "Total":  4,
+                     "Passed":  4,
+                     "Failed":  0
+                 },
+    "TestSourceSha256":  "8845A106DEB4CE6A7CF0CA248F94D15EBB781BB8FF75F0BEE99564A5574545E6"
+}

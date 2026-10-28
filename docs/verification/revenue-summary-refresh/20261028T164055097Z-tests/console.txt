@@ -1,0 +1,25 @@
+﻿  Geri yüklenecek projeler belirleniyor...
+  Geri yükleme için tüm projeler güncel.
+  ECommerceAnalytics.Domain -> C:\Users\USER\ecommerce-analytics-engine\src\ECommerceAnalytics.Domain\bin\Release\net10.0\ECommerceAnalytics.Domain.dll
+  ECommerceAnalytics.Application -> C:\Users\USER\ecommerce-analytics-engine\src\ECommerceAnalytics.Application\bin\Release\net10.0\ECommerceAnalytics.Application.dll
+  ECommerceAnalytics.Infrastructure -> C:\Users\USER\ecommerce-analytics-engine\src\ECommerceAnalytics.Infrastructure\bin\Release\net10.0\ECommerceAnalytics.Infrastructure.dll
+  ECommerceAnalytics.Api -> C:\Users\USER\ecommerce-analytics-engine\src\ECommerceAnalytics.Api\bin\Release\net10.0\ECommerceAnalytics.Api.dll
+C:\Users\USER\ecommerce-analytics-engine\tests\ECommerceAnalytics.IntegrationTests\Analytics\Sales\SalesAnalyticsEdgeCaseTests.cs(234,28): warning xUnit2031: Do not use a Where clause to filter before calling Assert.Single. Use the overload of Assert.Single that accepts a filtering function. (https://xunit.net/xunit.analyzers/rules/xUnit2031) [C:\Users\USER\ecommerce-analytics-engine\tests\ECommerceAnalytics.IntegrationTests\ECommerceAnalytics.IntegrationTests.csproj]
+  ECommerceAnalytics.IntegrationTests -> C:\Users\USER\ecommerce-analytics-engine\tests\ECommerceAnalytics.IntegrationTests\bin\Release\net10.0\ECommerceAnalytics.IntegrationTests.dll
+C:\Users\USER\ecommerce-analytics-engine\tests\ECommerceAnalytics.IntegrationTests\bin\Release\net10.0\ECommerceAnalytics.IntegrationTests.dll (.NETCoreApp,Version=v10.0) için test çalıştırması
+Toplam 1 test dosyası belirtilen desenle eşleşti.
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.1.4+50e68bbb8b (64-bit .NET 10.0.13)
+[xUnit.net 00:00:01.22]   Discovering: ECommerceAnalytics.IntegrationTests
+[xUnit.net 00:00:01.35]   Discovered:  ECommerceAnalytics.IntegrationTests
+[xUnit.net 00:00:01.40]   Starting:    ECommerceAnalytics.IntegrationTests
+  Başarılı ECommerceAnalytics.IntegrationTests.Analytics.Revenue.Summary.RevenueSummaryRefresherTests.Metadata_failure_rolls_back_refreshed_rows_and_snapshot [984 ms]
+  Başarılı ECommerceAnalytics.IntegrationTests.Analytics.Revenue.Summary.RevenueSummaryRefresherTests.Caller_cancellation_rolls_back_a_blocked_refresh [164 ms]
+  Başarılı ECommerceAnalytics.IntegrationTests.Analytics.Revenue.Summary.RevenueSummaryRefresherTests.Held_refresh_lock_skips_without_advancing_snapshot [83 ms]
+[xUnit.net 00:00:07.81]   Finished:    ECommerceAnalytics.IntegrationTests
+  Başarılı ECommerceAnalytics.IntegrationTests.Analytics.Revenue.Summary.RevenueSummaryRefresherTests.Deadline_rolls_back_a_blocked_refresh [5 s]
+Sonuç Dosyası: C:\Users\USER\ecommerce-analytics-engine\docs\verification\revenue-summary-refresh\20261028T164055097Z-tests\results.trx
+
+Test Çalıştırması Başarılı.
+Toplam test sayısı: 4
+     Geçti: 4
+ Toplam süre: 9,8834 Saniye

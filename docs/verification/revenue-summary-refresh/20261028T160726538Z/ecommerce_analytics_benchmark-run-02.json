@@ -1,0 +1,9 @@
+﻿{
+  "database": "ecommerce_analytics_benchmark",
+  "status": "Succeeded",
+  "mode": "Concurrent",
+  "snapshotVersion": 2,
+  "refreshStartedAtUtc": "2026-10-28T16:07:34.615081+00:00",
+  "refreshedAtUtc": "2026-10-28T16:07:35.047333+00:00",
+  "operationElapsedMs": 813.924
+}

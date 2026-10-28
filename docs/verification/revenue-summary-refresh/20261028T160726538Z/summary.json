@@ -1,0 +1,46 @@
+﻿{
+    "SourceCommit":  "95f05ffd0acd6a865f40e4c7dcfa325372395838",
+    "RecordedAtUtc":  "2026-10-28T16:07:36.7583879Z",
+    "RunnerSha256":  "12510469B5B3B8B7862C094E3339214937268C3DBED208E12967DCDA15A5B510",
+    "StorageSqlSha256":  "0C9817CEC77388EBFA005A5E133D474F107820E3822EC5DC0009D4D86D3CB6D7",
+    "DataSqlSha256":  "0F58B2189CDA728FA11344170350E49C3FCE09D10E7114B8FE0B53A78F666317",
+    "Results":  [
+                    {
+                        "database":  "ecommerce_analytics",
+                        "status":  "Succeeded",
+                        "mode":  "InitialFill",
+                        "snapshotVersion":  1,
+                        "refreshStartedAtUtc":  "2026-10-28T16:07:27.447316+00:00",
+                        "refreshedAtUtc":  "2026-10-28T16:07:27.524198+00:00",
+                        "operationElapsedMs":  546.918
+                    },
+                    {
+                        "database":  "ecommerce_analytics_tests",
+                        "status":  "Succeeded",
+                        "mode":  "InitialFill",
+                        "snapshotVersion":  1,
+                        "refreshStartedAtUtc":  "2026-10-28T16:07:29.883581+00:00",
+                        "refreshedAtUtc":  "2026-10-28T16:07:29.931291+00:00",
+                        "operationElapsedMs":  359.61
+                    },
+                    {
+                        "database":  "ecommerce_analytics_benchmark",
+                        "status":  "Succeeded",
+                        "mode":  "InitialFill",
+                        "snapshotVersion":  1,
+                        "refreshStartedAtUtc":  "2026-10-28T16:07:31.207419+00:00",
+                        "refreshedAtUtc":  "2026-10-28T16:07:33.440644+00:00",
+                        "operationElapsedMs":  2632.694
+                    },
+                    {
+                        "database":  "ecommerce_analytics_benchmark",
+                        "status":  "Succeeded",
+                        "mode":  "Concurrent",
+                        "snapshotVersion":  2,
+                        "refreshStartedAtUtc":  "2026-10-28T16:07:34.615081+00:00",
+                        "refreshedAtUtc":  "2026-10-28T16:07:35.047333+00:00",
+                        "operationElapsedMs":  813.924
+                    }
+                ],
+    "AllChecksPassed":  true
+}
