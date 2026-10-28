@@ -1,0 +1,13 @@
+@host = http://localhost:5156
+
+### Hazır özet: geliştirme referans dönemi
+GET {{host}}/api/analytics/revenue/summary?startDate=2026-01-01&endDate=2026-04-01&interval=monthly
+Accept: application/json
+
+### Günlük sınır ve sıfır satış günleri
+GET {{host}}/api/analytics/revenue/summary?startDate=2026-01-30&endDate=2026-02-03&interval=daily
+Accept: application/json
+
+### Geçersiz tarih: HTTP 400
+GET {{host}}/api/analytics/revenue/summary?startDate=2026-02-30&endDate=2026-04-01&interval=daily
+Accept: application/problem+json

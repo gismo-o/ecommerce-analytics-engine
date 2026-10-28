@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
     <ProjectReference Include="..\ECommerceAnalytics.Application\ECommerceAnalytics.Application.csproj" />
@@ -15,5 +15,11 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="../../database/queries/revenue_summary.sql">
+      <LogicalName>RevenueSummary.Read.sql</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
 
 </Project>

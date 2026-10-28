@@ -1,6 +1,7 @@
 using ECommerceAnalytics.Api.Analytics.Customers.Cohorts;
 using ECommerceAnalytics.Api.Analytics.Customers.Rfm;
 using ECommerceAnalytics.Api.Analytics.Revenue;
+using ECommerceAnalytics.Api.Analytics.Revenue.Summary;
 using ECommerceAnalytics.Api.Analytics.Revenue.Trends;
 using ECommerceAnalytics.Api.Analytics.Sales;
 using ECommerceAnalytics.Application.Analytics.Categories;
@@ -8,6 +9,7 @@ using ECommerceAnalytics.Application.Analytics.Customers.Cohorts;
 using ECommerceAnalytics.Application.Analytics.Customers.Rfm;
 using ECommerceAnalytics.Application.Analytics.Products;
 using ECommerceAnalytics.Application.Analytics.Revenue;
+using ECommerceAnalytics.Application.Analytics.Revenue.Summary;
 using ECommerceAnalytics.Application.Analytics.Revenue.Trends;
 using ECommerceAnalytics.Application.Analytics.Sales;
 using ECommerceAnalytics.Infrastructure.Analytics.Categories;
@@ -15,8 +17,10 @@ using ECommerceAnalytics.Infrastructure.Analytics.Customers.Cohorts;
 using ECommerceAnalytics.Infrastructure.Analytics.Customers.Rfm;
 using ECommerceAnalytics.Infrastructure.Analytics.Products;
 using ECommerceAnalytics.Infrastructure.Analytics.Revenue;
+using ECommerceAnalytics.Infrastructure.Analytics.Revenue.Summary;
 using ECommerceAnalytics.Infrastructure.Analytics.Revenue.Trends;
 using ECommerceAnalytics.Infrastructure.Persistence;
+using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -37,6 +41,20 @@ builder.Services.AddSingleton<DatabaseConnectionFactory>(
 // Gelir analizi.
 builder.Services.AddScoped<IRevenueRepository, RevenueRepository>();
 builder.Services.AddScoped<IRevenueService, RevenueService>();
+
+// Materialized gelir özeti ve güncellik politikası.
+builder.Services.AddOptions<RevenueSummaryOptions>()
+    .Bind(builder.Configuration.GetSection(RevenueSummaryOptions.SectionName))
+    .Validate(options => options.MaxSnapshotAge > TimeSpan.Zero,
+        "RevenueSummary:MaxSnapshotAge pozitif olmalıdır.")
+    .ValidateOnStart();
+
+builder.Services.AddScoped<IRevenueSummaryRepository, RevenueSummaryRepository>();
+builder.Services.AddScoped<RevenueSummaryService>(services =>
+    new RevenueSummaryService(
+        services.GetRequiredService<IRevenueSummaryRepository>(),
+        services.GetRequiredService<TimeProvider>(),
+        services.GetRequiredService<IOptions<RevenueSummaryOptions>>().Value));
 
 // Gelir eğilimleri.
 builder.Services.AddScoped<
@@ -135,6 +153,9 @@ app.MapGet("/api/analytics/revenue", async (
 .Produces<RevenueResponse>(StatusCodes.Status200OK)
 .ProducesValidationProblem(StatusCodes.Status400BadRequest)
 .ProducesProblem(StatusCodes.Status500InternalServerError);
+
+// Güncellik bilgisiyle önceden hesaplanmış gelir özeti.
+app.MapRevenueSummaryEndpoints();
 
 // Kümülatif gelir ve hareketli ortalama.
 app.MapRevenueTrendEndpoints();

@@ -1,0 +1,31 @@
+﻿{
+    "SourceCommit":  "a869df8a78bfa246f2fc18b3ff426706a313a3ca",
+    "RecordedAtUtc":  "2026-10-28T17:27:12.3256877Z",
+    "Database":  "ecommerce_analytics_tests",
+    "AllChecksPassed":  true,
+    "Results":  [
+                    {
+                        "Group":  "freshness",
+                        "ExitCode":  0,
+                        "Expected":  6,
+                        "Counters":  {
+                                         "Total":  6,
+                                         "Passed":  6,
+                                         "Failed":  0
+                                     }
+                    },
+                    {
+                        "Group":  "http-and-postgresql",
+                        "ExitCode":  0,
+                        "Expected":  10,
+                        "Counters":  {
+                                         "Total":  10,
+                                         "Passed":  10,
+                                         "Failed":  0
+                                     }
+                    }
+                ],
+    "UnitTestSha256":  "7A776D975D5D247AA3248148A8FF4C58182A9F7857E6B09A919C7FC9CDCA38E6",
+    "IntegrationTestSha256":  "42E2CA79A2610FFEC1B07355808B577B806B324D1DA5F1E4C295CF5953B4D3DA",
+    "QuerySqlSha256":  "6A296FB7D4C46734A9E9308F951DDDC0DF1920FA561C04CFAFC7F641F2032A2E"
+}

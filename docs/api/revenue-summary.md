@@ -1,6 +1,6 @@
 # Gelir Özeti API Sözleşmesi
 
-Durum: Planlanan M11 uygulaması; henüz endpoint eklenmedi.
+Durum: Uygulandı; yerel HTTP ve 16 hedefli kontrol doğrulaması tamamlandı.
 
 Karar: `docs/architecture/adr/0006-revenue-summary-freshness.md`; Issue #39.
 
@@ -105,7 +105,9 @@ gider. Geçersiz parametreler snapshot sorgulanmadan önce 400 ile reddedilir.
 İstemci eskilik bilgisini gösterebilir veya canlı hesaplama için ayrı
 `/api/analytics/revenue` isteği yapabilir. Özet endpoint'i bu geçişi otomatik
 yapmaz. GET veri yenilemez; yenileme manuel runner veya etkin worker görevidir.
-Yenileme aralığı ve eskilik eşiği, gelecekteki uygulamada yapılandırmadan alınır.
+Eskilik eşiği RevenueSummary:MaxSnapshotAge ayarından alınır (varsayılan 00:15:00).
+Pozitif süre başlangıçta doğrulanır. Ortam değişkeniyle değiştirmek için
+RevenueSummary__MaxSnapshotAge kullanılabilir. Arka plan yenileme #42 kapsamındadır.
 
 Tutarlar JSON sayısı, sipariş sayıları JSON tam sayısıdır. PeriodStart sırası
 artan tarihtir. Özet metadata'sı ile periods aynı yayımlanmış sürüme ait olmalıdır.

@@ -1,0 +1,24 @@
+﻿  Geri yüklenecek projeler belirleniyor...
+  Geri yükleme için tüm projeler güncel.
+  ECommerceAnalytics.Domain -> C:\Users\USER\ecommerce-analytics-engine\src\ECommerceAnalytics.Domain\bin\Release\net10.0\ECommerceAnalytics.Domain.dll
+  ECommerceAnalytics.Application -> C:\Users\USER\ecommerce-analytics-engine\src\ECommerceAnalytics.Application\bin\Release\net10.0\ECommerceAnalytics.Application.dll
+  ECommerceAnalytics.UnitTests -> C:\Users\USER\ecommerce-analytics-engine\tests\ECommerceAnalytics.UnitTests\bin\Release\net10.0\ECommerceAnalytics.UnitTests.dll
+C:\Users\USER\ecommerce-analytics-engine\tests\ECommerceAnalytics.UnitTests\bin\Release\net10.0\ECommerceAnalytics.UnitTests.dll (.NETCoreApp,Version=v10.0) için test çalıştırması
+Toplam 1 test dosyası belirtilen desenle eşleşti.
+[xUnit.net 00:00:00.01] xUnit.net VSTest Adapter v3.1.4+50e68bbb8b (64-bit .NET 10.0.13)
+[xUnit.net 00:00:00.63]   Discovering: ECommerceAnalytics.UnitTests
+[xUnit.net 00:00:00.78]   Discovered:  ECommerceAnalytics.UnitTests
+[xUnit.net 00:00:00.83]   Starting:    ECommerceAnalytics.UnitTests
+[xUnit.net 00:00:01.05]   Finished:    ECommerceAnalytics.UnitTests
+  Başarılı ECommerceAnalytics.UnitTests.Analytics.Revenue.Summary.RevenueSummaryServiceTests.Missing_snapshot_is_distinct_from_successful_zero_periods [130 ms]
+  Başarılı ECommerceAnalytics.UnitTests.Analytics.Revenue.Summary.RevenueSummaryServiceTests.Freshness_uses_start_time_unrounded_threshold_and_nonnegative_seconds(elapsedMilliseconds: 900000, expectedSeconds: 900, expectedStale: True) [31 ms]
+  Başarılı ECommerceAnalytics.UnitTests.Analytics.Revenue.Summary.RevenueSummaryServiceTests.Freshness_uses_start_time_unrounded_threshold_and_nonnegative_seconds(elapsedMilliseconds: -1000, expectedSeconds: 0, expectedStale: False) [< 1 ms]
+  Başarılı ECommerceAnalytics.UnitTests.Analytics.Revenue.Summary.RevenueSummaryServiceTests.Freshness_uses_start_time_unrounded_threshold_and_nonnegative_seconds(elapsedMilliseconds: 900001, expectedSeconds: 900, expectedStale: True) [< 1 ms]
+  Başarılı ECommerceAnalytics.UnitTests.Analytics.Revenue.Summary.RevenueSummaryServiceTests.Freshness_uses_start_time_unrounded_threshold_and_nonnegative_seconds(elapsedMilliseconds: 0, expectedSeconds: 0, expectedStale: False) [< 1 ms]
+  Başarılı ECommerceAnalytics.UnitTests.Analytics.Revenue.Summary.RevenueSummaryServiceTests.Freshness_uses_start_time_unrounded_threshold_and_nonnegative_seconds(elapsedMilliseconds: 899999, expectedSeconds: 899, expectedStale: False) [< 1 ms]
+Sonuç Dosyası: C:\Users\USER\ecommerce-analytics-engine\docs\verification\revenue-summary-api\20261028T172644378Z-tests\freshness\results.trx
+
+Test Çalıştırması Başarılı.
+Toplam test sayısı: 6
+     Geçti: 6
+ Toplam süre: 2,5636 Saniye

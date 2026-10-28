@@ -1,0 +1,32 @@
+{
+  "startDate": "2026-01-01",
+  "endDate": "2026-04-01",
+  "interval": "monthly",
+  "timeZone": "Europe/Istanbul",
+  "currency": "TRY",
+  "dataSource": "materialized",
+  "snapshot": {
+    "version": 1,
+    "refreshStartedAtUtc": "2026-10-28T16:07:27.447316+00:00",
+    "refreshedAtUtc": "2026-10-28T16:07:27.524198+00:00",
+    "ageSeconds": 3869,
+    "isStale": true
+  },
+  "periods": [
+    {
+      "periodStart": "2026-01-01",
+      "revenue": 255,
+      "orderCount": 2
+    },
+    {
+      "periodStart": "2026-02-01",
+      "revenue": 265,
+      "orderCount": 2
+    },
+    {
+      "periodStart": "2026-03-01",
+      "revenue": 130,
+      "orderCount": 1
+    }
+  ]
+}

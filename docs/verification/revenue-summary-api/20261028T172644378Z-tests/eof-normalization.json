@@ -1,0 +1,86 @@
+﻿{
+    "Operation":  "NormalizeFinalNewlineOnly",
+    "TestSummarySha256":  "08B075DBF43FFB964C6C54115EEACB294D0798943798A8DBE02EAB787CE1AA44",
+    "Files":  [
+                  {
+                      "Path":  "database/queries/revenue_summary.sql",
+                      "BeforeSha256":  "6A296FB7D4C46734A9E9308F951DDDC0DF1920FA561C04CFAFC7F641F2032A2E",
+                      "AfterSha256":  "F4F7320D824CF22A216DA28FA26C18BDF847C6D2F4F5E00B6DE28D99AF49E477"
+                  },
+                  {
+                      "Path":  "docs/verification/revenue-summary-api/manual-summary-response.json",
+                      "BeforeSha256":  "CE0D4268DAEFBD3B86D8816D04FF2FDF9164E751E6A5ACD47C3833E1D904E3EB",
+                      "AfterSha256":  "DEA317EC7D17A24F97E511382A9E6F5D5803D64799188A4232BA21131712B70E"
+                  },
+                  {
+                      "Path":  "scripts/test-revenue-summary-api.ps1",
+                      "BeforeSha256":  "69DC2D28E8EB8C9DFF6CF8EF69881FCF4C0A20DE0821CFA5BE576AFCA6B98B39",
+                      "AfterSha256":  "9FC7636C8DFA2CD4E9F1D378C2E53FD54B11D9FA8C29309BA661558F0C9EE012"
+                  },
+                  {
+                      "Path":  "src/ECommerceAnalytics.Api/Analytics/Revenue/Summary/RevenueSummaryEndpoints.cs",
+                      "BeforeSha256":  "2525203146BD58E6AC556D6A3170BBFA0D94F23FA9C508A8E4935EF009274F94",
+                      "AfterSha256":  "24007FF77EA27754BE38621573B0C512F783DF13D10816AC78B2D8DB2696B28D"
+                  },
+                  {
+                      "Path":  "src/ECommerceAnalytics.Api/Analytics/Revenue/Summary/RevenueSummary.http",
+                      "BeforeSha256":  "737E3FB4289487B235DD2649C618790A2689F35054D026BC5990F9A3289F743E",
+                      "AfterSha256":  "7E96CA8BCE646B69483AD4685006DDF14C7305F587155C2FAB3F6795FD1F3D0B"
+                  },
+                  {
+                      "Path":  "src/ECommerceAnalytics.Api/Program.cs",
+                      "BeforeSha256":  "921DACBFFCEFD844231C66EBD515D2E1ABB524CADEF22F6B440309B87BC73446",
+                      "AfterSha256":  "087B877CD6FB25E9B5E47B1756EBBD154C6CA4BFAC4DE6F75101954F7F207C0B"
+                  },
+                  {
+                      "Path":  "src/ECommerceAnalytics.Api/appsettings.json",
+                      "BeforeSha256":  "8D931E340F7927D2D5963E9E1AB45F7F7C4B8EF7626E5D329FB059D7307BD307",
+                      "AfterSha256":  "E4B36BEC51436D06A5C59116515B0DCB904BAA12964C892FAA9515A89B01A57C"
+                  },
+                  {
+                      "Path":  "src/ECommerceAnalytics.Application/Analytics/Revenue/Summary/IRevenueSummaryRepository.cs",
+                      "BeforeSha256":  "7CDC26F9101ECEC021556D25A8366B16DF532B150C1D9A2CBA7B5D66F77E7A13",
+                      "AfterSha256":  "1FB88C8FD4A7CCF866C0DF6472E91ACB1C31A18C4073D29912158EB8907B0D9A"
+                  },
+                  {
+                      "Path":  "src/ECommerceAnalytics.Application/Analytics/Revenue/Summary/RevenueSummaryData.cs",
+                      "BeforeSha256":  "7C9E8BA8D478FB619E0E18666032896F39E5D8909B30742C07674926321FCEEF",
+                      "AfterSha256":  "F46371A6B77F474F2024ACB79F4E1FFED535188D9B60E6697015AF9BD5AB6C0B"
+                  },
+                  {
+                      "Path":  "src/ECommerceAnalytics.Application/Analytics/Revenue/Summary/RevenueSummaryOptions.cs",
+                      "BeforeSha256":  "22C5FEACD04B596E2C5157DFEBDC1E98595969EFA6F7A43CABD0363668FB95EF",
+                      "AfterSha256":  "F6A5687384A9B38E2E8B037BE2A3E71E14E617F21E7C35F50FE3EF207E9DAD6D"
+                  },
+                  {
+                      "Path":  "src/ECommerceAnalytics.Application/Analytics/Revenue/Summary/RevenueSummaryResponse.cs",
+                      "BeforeSha256":  "AF400066BD1296CA3A4509ECD4B5DA67F357A061D5D22D933A7C68514145D28E",
+                      "AfterSha256":  "A1000284EB59D48A0C569B8A1F451B1E8FD5178975DF00B410B9156F37185E88"
+                  },
+                  {
+                      "Path":  "src/ECommerceAnalytics.Application/Analytics/Revenue/Summary/RevenueSummaryService.cs",
+                      "BeforeSha256":  "D0510201386913A3FB604B8E527BAD112F14B3DE84DCA5FAA95985AF8828B6C5",
+                      "AfterSha256":  "C50D14918C07B0F08A7DA38E8ECD37DFCE879C44A821DC761872E2D709FFA118"
+                  },
+                  {
+                      "Path":  "src/ECommerceAnalytics.Infrastructure/Analytics/Revenue/Summary/RevenueSummaryRepository.cs",
+                      "BeforeSha256":  "65321D3CC2C5329A71133439D33DA427CA27B2337E2BB98C400CA99D4999C301",
+                      "AfterSha256":  "3BE6A6B084C24240F0E1DA96803B83B4893FE5D8D6D8A979ECF139D48F0C9CAC"
+                  },
+                  {
+                      "Path":  "src/ECommerceAnalytics.Infrastructure/ECommerceAnalytics.Infrastructure.csproj",
+                      "BeforeSha256":  "036E0926242DA63F5207855EF3B7E8E3B5C80F9D5006096790DED6191AE66928",
+                      "AfterSha256":  "8262DD45985E6E7682EAE383FC96BF65196887AA35F9B13312727331DE1568FF"
+                  },
+                  {
+                      "Path":  "tests/ECommerceAnalytics.IntegrationTests/Analytics/Revenue/Summary/RevenueSummaryEndpointTests.cs",
+                      "BeforeSha256":  "42E2CA79A2610FFEC1B07355808B577B806B324D1DA5F1E4C295CF5953B4D3DA",
+                      "AfterSha256":  "81C9E83D9885F35DD8AE37C8FACE0012C85BAA96F6068816F7805F5642D9DC2A"
+                  },
+                  {
+                      "Path":  "tests/ECommerceAnalytics.UnitTests/Analytics/Revenue/Summary/RevenueSummaryServiceTests.cs",
+                      "BeforeSha256":  "7A776D975D5D247AA3248148A8FF4C58182A9F7857E6B09A919C7FC9CDCA38E6",
+                      "AfterSha256":  "3BA90896FC27BFD21522A4423E921E68C3D36A60CF363FF776207C28F22C15AA"
+                  }
+              ]
+}

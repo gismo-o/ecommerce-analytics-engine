@@ -1,0 +1,119 @@
+﻿  Geri yüklenecek projeler belirleniyor...
+  Geri yükleme için tüm projeler güncel.
+  ECommerceAnalytics.Domain -> C:\Users\USER\ecommerce-analytics-engine\src\ECommerceAnalytics.Domain\bin\Release\net10.0\ECommerceAnalytics.Domain.dll
+  ECommerceAnalytics.Application -> C:\Users\USER\ecommerce-analytics-engine\src\ECommerceAnalytics.Application\bin\Release\net10.0\ECommerceAnalytics.Application.dll
+  ECommerceAnalytics.Infrastructure -> C:\Users\USER\ecommerce-analytics-engine\src\ECommerceAnalytics.Infrastructure\bin\Release\net10.0\ECommerceAnalytics.Infrastructure.dll
+  ECommerceAnalytics.Api -> C:\Users\USER\ecommerce-analytics-engine\src\ECommerceAnalytics.Api\bin\Release\net10.0\ECommerceAnalytics.Api.dll
+C:\Users\USER\ecommerce-analytics-engine\tests\ECommerceAnalytics.IntegrationTests\Analytics\Sales\SalesAnalyticsEdgeCaseTests.cs(234,28): warning xUnit2031: Do not use a Where clause to filter before calling Assert.Single. Use the overload of Assert.Single that accepts a filtering function. (https://xunit.net/xunit.analyzers/rules/xUnit2031) [C:\Users\USER\ecommerce-analytics-engine\tests\ECommerceAnalytics.IntegrationTests\ECommerceAnalytics.IntegrationTests.csproj]
+  ECommerceAnalytics.IntegrationTests -> C:\Users\USER\ecommerce-analytics-engine\tests\ECommerceAnalytics.IntegrationTests\bin\Release\net10.0\ECommerceAnalytics.IntegrationTests.dll
+C:\Users\USER\ecommerce-analytics-engine\tests\ECommerceAnalytics.IntegrationTests\bin\Release\net10.0\ECommerceAnalytics.IntegrationTests.dll (.NETCoreApp,Version=v10.0) için test çalıştırması
+Toplam 1 test dosyası belirtilen desenle eşleşti.
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.1.4+50e68bbb8b (64-bit .NET 10.0.13)
+[xUnit.net 00:00:00.34]   Discovering: ECommerceAnalytics.IntegrationTests
+[xUnit.net 00:00:00.48]   Discovered:  ECommerceAnalytics.IntegrationTests
+[xUnit.net 00:00:00.54]   Starting:    ECommerceAnalytics.IntegrationTests
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Testing
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: C:\Users\USER\ecommerce-analytics-engine\src\ECommerceAnalytics.Api
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Testing
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: C:\Users\USER\ecommerce-analytics-engine\src\ECommerceAnalytics.Api
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Testing
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: C:\Users\USER\ecommerce-analytics-engine\src\ECommerceAnalytics.Api
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Testing
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: C:\Users\USER\ecommerce-analytics-engine\src\ECommerceAnalytics.Api
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+  Başarılı ECommerceAnalytics.IntegrationTests.Analytics.Revenue.RevenueEndpointTests.Monthly_returns_expected_response [1 s]
+  Başarılı ECommerceAnalytics.IntegrationTests.Analytics.Revenue.RevenueEndpointTests.Daily_includes_zero_sales_days [102 ms]
+  Başarılı ECommerceAnalytics.IntegrationTests.Analytics.Revenue.Summary.RevenueSummaryEndpointTests.Calendar_and_date_filters_preserve_expected_periods(scenario: "zero-sales") [256 ms]
+  Başarılı ECommerceAnalytics.IntegrationTests.Analytics.Revenue.Summary.RevenueSummaryEndpointTests.Calendar_and_date_filters_preserve_expected_periods(scenario: "daily-boundary") [116 ms]
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Testing
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: C:\Users\USER\ecommerce-analytics-engine\src\ECommerceAnalytics.Api
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Testing
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: C:\Users\USER\ecommerce-analytics-engine\src\ECommerceAnalytics.Api
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Testing
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: C:\Users\USER\ecommerce-analytics-engine\src\ECommerceAnalytics.Api
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Testing
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: C:\Users\USER\ecommerce-analytics-engine\src\ECommerceAnalytics.Api
+fail: Microsoft.AspNetCore.Diagnostics.ExceptionHandlerMiddleware[1]
+      An unhandled exception has occurred while executing the request.
+      System.InvalidOperationException: SELECT private_data; Password=fake-secret
+         at ECommerceAnalytics.IntegrationTests.Analytics.Revenue.Summary.RevenueSummaryEndpointTests.ControlledRepository.GetAsync(RevenueQuery query, CancellationToken cancellationToken) in C:\Users\USER\ecommerce-analytics-engine\tests\ECommerceAnalytics.IntegrationTests\Analytics\Revenue\Summary\RevenueSummaryEndpointTests.cs:line 502
+         at ECommerceAnalytics.Application.Analytics.Revenue.Summary.RevenueSummaryService.GetAsync(RevenueQuery query, CancellationToken cancellationToken) in C:\Users\USER\ecommerce-analytics-engine\src\ECommerceAnalytics.Application\Analytics\Revenue\Summary\RevenueSummaryService.cs:line 47
+         at ECommerceAnalytics.Api.Analytics.Revenue.Summary.RevenueSummaryEndpoints.GetSummaryAsync(HttpRequest request, RevenueSummaryService service, CancellationToken cancellationToken) in C:\Users\USER\ecommerce-analytics-engine\src\ECommerceAnalytics.Api\Analytics\Revenue\Summary\RevenueSummaryEndpoints.cs:line 33
+         at Microsoft.AspNetCore.Http.RequestDelegateFactory.ExecuteTaskResult[T](Task`1 task, HttpContext httpContext)
+         at Microsoft.AspNetCore.Diagnostics.ExceptionHandlerMiddlewareImpl.<Invoke>g__Awaited|10_0(ExceptionHandlerMiddlewareImpl middleware, HttpContext context, Task task)
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Testing
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: C:\Users\USER\ecommerce-analytics-engine\src\ECommerceAnalytics.Api
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Testing
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: C:\Users\USER\ecommerce-analytics-engine\src\ECommerceAnalytics.Api
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...
+[xUnit.net 00:00:03.68]   Finished:    ECommerceAnalytics.IntegrationTests
+  Başarılı ECommerceAnalytics.IntegrationTests.Analytics.Revenue.Summary.RevenueSummaryEndpointTests.Calendar_and_date_filters_preserve_expected_periods(scenario: "partial-month") [155 ms]
+  Başarılı ECommerceAnalytics.IntegrationTests.Analytics.Revenue.Summary.RevenueSummaryEndpointTests.Invalid_query_is_rejected_before_repository_and_missing_snapshot_returns_503 [63 ms]
+  Başarılı ECommerceAnalytics.IntegrationTests.Analytics.Revenue.Summary.RevenueSummaryEndpointTests.Concurrent_refresh_exposes_complete_old_then_new_snapshot [379 ms]
+  Başarılı ECommerceAnalytics.IntegrationTests.Analytics.Revenue.Summary.RevenueSummaryEndpointTests.Unexpected_repository_errors_return_safe_http_500 [94 ms]
+  Başarılı ECommerceAnalytics.IntegrationTests.Analytics.Revenue.Summary.RevenueSummaryEndpointTests.Real_unpopulated_view_returns_503_without_querying_its_rows [188 ms]
+  Başarılı ECommerceAnalytics.IntegrationTests.Analytics.Revenue.Summary.RevenueSummaryEndpointTests.Monthly_matches_live_and_includes_snapshot_metadata [191 ms]
+Sonuç Dosyası: C:\Users\USER\ecommerce-analytics-engine\docs\verification\revenue-summary-api\20261028T172644378Z-tests\http-and-postgresql\results.trx
+
+Test Çalıştırması Başarılı.
+Toplam test sayısı: 10
+     Geçti: 10
+ Toplam süre: 5,1595 Saniye
