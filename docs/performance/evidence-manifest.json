@@ -1,0 +1,213 @@
+{
+  "Issue": 46,
+  "SourceCommit": "eff018dcdb2fb08fbc309ad683992bbc34e355aa",
+  "PreparedOn": "2026-11-05",
+  "Normalization": "Decode text as UTF-8, remove leading U+FEFF, replace CRLF with LF; preserve final newlines.",
+  "Entries": [
+    {
+      "Path": "benchmarks/results/medium/README.md",
+      "GitBlobSha": "b75a7d59f4e50cde774b100420aeb292319f1b76",
+      "NormalizedTextSha256": "66890BE22E057F84213A3166E1EDC16A4CDF8561EEA7833BA93167693B803727"
+    },
+    {
+      "Path": "benchmarks/results/medium/api-revenue/README.md",
+      "GitBlobSha": "7e10e3dbd7c47fc82814b306d3411982a29c527e",
+      "NormalizedTextSha256": "C8A232C65F7FDAFD048DBF1590D68F76AAD1554886D24175601D8264325673D9"
+    },
+    {
+      "Path": "benchmarks/results/medium/api-revenue/c1-20261026T125726914Z/results.json",
+      "GitBlobSha": "8d84aa44fde3474c749197a4a3bc7bbcfb4e8f1a",
+      "NormalizedTextSha256": "FC2D5CB44B916D6B05096DBA2B6B010A4FC6CF60887296CE5B9E4FB604E5BD19"
+    },
+    {
+      "Path": "benchmarks/results/medium/api-revenue/c1-20261026T145130304Z/results.json",
+      "GitBlobSha": "2b2896e05f0ac51eac3b6b2fa3051f675d6fd1a6",
+      "NormalizedTextSha256": "CF39A4ECAFB89844CA96DFEED529A01D40AC2007CAE0D7443D9FEF4D594B07BB"
+    },
+    {
+      "Path": "benchmarks/results/medium/api-revenue/c4-20261026T125840172Z/results.json",
+      "GitBlobSha": "1fc6c6a43123580939b8158907a5f2378dcdf0b8",
+      "NormalizedTextSha256": "0A510405746D893926CB99EF980C9F0115FAFC97CE61B8CA3742E9E8BC2595EC"
+    },
+    {
+      "Path": "benchmarks/results/medium/api-revenue/c4-20261026T145220266Z/results.json",
+      "GitBlobSha": "77658a08f80339b176937fe831d933586dec7c72",
+      "NormalizedTextSha256": "FEB39AC27C29A57B2339237F2B9B9E0E1060351776298ED416A349D50C4468D6"
+    },
+    {
+      "Path": "benchmarks/results/medium/completed-orders-partitioning/20261104T210148066Z/summary.json",
+      "GitBlobSha": "4dc02823d6acfc5b52405d9fb3ad63450fba6240",
+      "NormalizedTextSha256": "0788A80C87189F11B6FED6E73D4F4B4EA989B509F56B8D9DE2E577B41BD3D5E8"
+    },
+    {
+      "Path": "benchmarks/results/medium/database-context.txt",
+      "GitBlobSha": "15524b2265d3ba661d99a9ca3cf4a7a610c97d24",
+      "NormalizedTextSha256": "62087AA8425F1B9D39BC55A4D85834AFDCE56DD80146B92946B4AAE483845891"
+    },
+    {
+      "Path": "benchmarks/results/medium/machine-context.txt",
+      "GitBlobSha": "1f94deb08ffbbbadc884e50ed2250940dc968f52",
+      "NormalizedTextSha256": "D8B248C3C08120D0D4D1461AFD3CC20675E1C111550195524E8E0314ACE017C9"
+    },
+    {
+      "Path": "benchmarks/results/medium/monthly-revenue-run-01.txt",
+      "GitBlobSha": "5723b4df351dd39e2913860a573509cc9c1febe8",
+      "NormalizedTextSha256": "01EAE747F75966964CD11913B9BB94A68C275E0478FDCFDC8114AF70C7ED8F1D"
+    },
+    {
+      "Path": "benchmarks/results/medium/monthly-revenue-run-02.txt",
+      "GitBlobSha": "bbc6b50e354ed95936f986f8c7fdd61d85bc6bf4",
+      "NormalizedTextSha256": "780652424E269BE7AF2DD97B218826ED1581269381A2C74DBCE1ADB8F2E976AA"
+    },
+    {
+      "Path": "benchmarks/results/medium/pg-stat-statements/20261104T204356464Z-observation/counter-deltas.json",
+      "GitBlobSha": "b1b09257410f30cc0541942aa3887545f59db3c0",
+      "NormalizedTextSha256": "0B645097E1A3AF5744797CB8B0EAC92FC3D9516FCA948B53C3AAACAAC58E236B"
+    },
+    {
+      "Path": "benchmarks/results/medium/revenue-cte-planning/20261026T143202706Z/summary.json",
+      "GitBlobSha": "fbaad328e730ebcee1b8df29a0291260f9c12cbd",
+      "NormalizedTextSha256": "A7028650E21F80B0D0A2BE5C8DCEBB6EB08B1824CC08140D7C6F541CC732B239"
+    },
+    {
+      "Path": "benchmarks/results/medium/revenue-cte-planning/README.md",
+      "GitBlobSha": "e0e39fc4f3e5c2ba8f54d392bd5ae85db366156a",
+      "NormalizedTextSha256": "7D0BDAA24DDBA34917B0434188C99F33AE8BA44A457FDF5442A2090E2270B4F4"
+    },
+    {
+      "Path": "benchmarks/results/medium/revenue-date-index/README.md",
+      "GitBlobSha": "611df1e3a9de319b05a807584bce5a0746962f8e",
+      "NormalizedTextSha256": "FA81093B2B7A878B12F55CA144042C6023B441D3CCD0B12FCA223A9E1967C114"
+    },
+    {
+      "Path": "benchmarks/results/medium/revenue-date-index/after-month-run-01.txt",
+      "GitBlobSha": "3edc63b8a900db96958ef9c865687e1261fdb2ab",
+      "NormalizedTextSha256": "96BD214C1B449458760BA4E389F48480B35138596A382E63819C37BE2CAC413D"
+    },
+    {
+      "Path": "benchmarks/results/medium/revenue-date-index/after-month-run-02.txt",
+      "GitBlobSha": "576fb9ad96b67625810a0f7bb7ce6bc4f6d24624",
+      "NormalizedTextSha256": "C99ADFC003BF445E51E64F9A8910C42B01D5F466A76B0ADF8E95FF9F6395D3DE"
+    },
+    {
+      "Path": "benchmarks/results/medium/revenue-date-index/after-year-run-01.txt",
+      "GitBlobSha": "ccf7e5592be2abe29df8635cb01914f8721112bf",
+      "NormalizedTextSha256": "1F602AB530EEC7C0AA14A0B70B72BDABBBA79C1CBF721627CF76280B435F3756"
+    },
+    {
+      "Path": "benchmarks/results/medium/revenue-date-index/after-year-run-02.txt",
+      "GitBlobSha": "ab1c5f25ad2ce017317e2d9fb5f58a29627d2163",
+      "NormalizedTextSha256": "961729E57F2DC0AC10FCFA424C2677FC484513AFBF495F69E7C5C8532D19737A"
+    },
+    {
+      "Path": "benchmarks/results/medium/revenue-date-index/before-month-run-01.txt",
+      "GitBlobSha": "8bc260e7985194c6d36574a2974287f81c021054",
+      "NormalizedTextSha256": "2339AEE87E25617B54E707E308762FB557B79119DF1681DFF9C9E0F0DC4BC115"
+    },
+    {
+      "Path": "benchmarks/results/medium/revenue-date-index/before-month-run-02.txt",
+      "GitBlobSha": "4a3f91aeae3d52113d55ab977b0fe25279372fbf",
+      "NormalizedTextSha256": "940967338F682468D9C77CFC919F884CE44D7B922560354B7314A97B70752470"
+    },
+    {
+      "Path": "benchmarks/results/medium/revenue-date-index/before-year-run-01.txt",
+      "GitBlobSha": "3593ccf207de978576799822434c67e0b8cbf2e0",
+      "NormalizedTextSha256": "C3D107411977806A35ACCCB2BECB73B4966275858DB8F45C4E96A96ED334089A"
+    },
+    {
+      "Path": "benchmarks/results/medium/revenue-date-index/before-year-run-02.txt",
+      "GitBlobSha": "c1d899e5348e8e7d64923c51e090c88b627cb300",
+      "NormalizedTextSha256": "B67B82503F291B7E1A3F7090B18F2438588403D747EA885C17CA60B559761C6E"
+    },
+    {
+      "Path": "benchmarks/results/medium/revenue-date-index/buffer-comparison.md",
+      "GitBlobSha": "c34b87ada4eb6811b8fbb9f1a21f1861a1e316e7",
+      "NormalizedTextSha256": "248E0BB27B9C5D1A3E9B7851EA25B94BEC213B7D1ADB39F621A418AD9C902491"
+    },
+    {
+      "Path": "benchmarks/results/medium/revenue-materialized-view/20261028T132423930Z-refresh/summary.json",
+      "GitBlobSha": "89e4267c03b389281b3c2287d5b6d8d21793c4ee",
+      "NormalizedTextSha256": "8F253FAD54A4E78113BA3BF2A1856D5B16B5CDBE4869FF00E0F09681B2832FF7"
+    },
+    {
+      "Path": "benchmarks/results/medium/revenue-materialized-view/20261028T133959400Z-read/summary.json",
+      "GitBlobSha": "5d8ad922edb2ecc99b45e54bbd318ffb453657e6",
+      "NormalizedTextSha256": "CE34565047ACBCB601BA4C16AE122C604F00DA5B0EBA216E59466FBDD5C6BB4A"
+    },
+    {
+      "Path": "benchmarks/results/medium/revenue-materialized-view/README.md",
+      "GitBlobSha": "3de83418b00edae586da92d21894719854bdbac6",
+      "NormalizedTextSha256": "1994A28507164B86A2A263AC4158C36C18EB36EB8884D468AA3B09343128DB73"
+    },
+    {
+      "Path": "benchmarks/results/medium/work-mem-32mb-run-01.txt",
+      "GitBlobSha": "0cb3a4504042f82560f2372eae947e865a48a99e",
+      "NormalizedTextSha256": "F9F70D4DBF9042D600A1FBE87F011821D5CF6F75381A99EADCBE5D52ECE89FBA"
+    },
+    {
+      "Path": "benchmarks/results/medium/work-mem-32mb-run-02.txt",
+      "GitBlobSha": "f278ffff36e035cc1b4b95b247c0492d2f65b571",
+      "NormalizedTextSha256": "C61208EFC996AD81649B40FA2685A8E3BD381BF420A8942AD903965BAB74B862"
+    },
+    {
+      "Path": "benchmarks/results/medium/work-mem-4mb-run-01.txt",
+      "GitBlobSha": "af48b59801b26e3d4f18a291b5f1f8805a56635e",
+      "NormalizedTextSha256": "A357B2123655D294928E62154242C245C4A601CF167DDBDE8BC4DDBB3C9133F2"
+    },
+    {
+      "Path": "benchmarks/results/medium/work-mem-4mb-run-02.txt",
+      "GitBlobSha": "bea27f27512266b3bc4b99959b8a08e999452c87",
+      "NormalizedTextSha256": "066DDC8F241008446FADE3C94CD826981B86EC9B7C5924A2A2AD34F485569FBA"
+    },
+    {
+      "Path": "benchmarks/results/medium/work-mem-comparison.md",
+      "GitBlobSha": "6316777d2a0b2181286774f5ce49e6d84d19efd1",
+      "NormalizedTextSha256": "7A06AC569BC21EF44F57D378A878A59FDB8336C5B7ACF07FB121315DDAD43D2C"
+    },
+    {
+      "Path": "benchmarks/results/small/README.md",
+      "GitBlobSha": "c2e10ef98276ef1d9eab7ade8bb359c5b1286f00",
+      "NormalizedTextSha256": "596C3DA6480F62C5E2FA7BBD7587ED7333F0A5288A65D74C3DFF17589D13C899"
+    },
+    {
+      "Path": "benchmarks/results/small/monthly-revenue-run-01.txt",
+      "GitBlobSha": "06979c03df4d4519299f0683c96ed1b5d3ee0a79",
+      "NormalizedTextSha256": "7C64E76711D660F76FFBBB0E307F20F6451450F952FB1C94EFCEB0898DA9F5D8"
+    },
+    {
+      "Path": "benchmarks/results/small/monthly-revenue-run-02.txt",
+      "GitBlobSha": "1d87ceb2b3ed5b1506a7602438c285ff659b8441",
+      "NormalizedTextSha256": "652B17BAE7132A12605DE6A894E9DD6088A8A4FA2C406CC01CFD79637408A7F8"
+    },
+    {
+      "Path": "compose.yaml",
+      "GitBlobSha": "96464099acddd01e61ad347d57bbaca3b47dcf5b",
+      "NormalizedTextSha256": "C98805D3115855B397B19E6DBD0DC8AFA436972FF597FD1FFDC11A86FB972FC9"
+    },
+    {
+      "Path": "database/migrations/0003_add_completed_orders_date_index.sql",
+      "GitBlobSha": "d59c6faa012511c7e0237756c751c71e1de0300a",
+      "NormalizedTextSha256": "458367B1FF6FA1DC24E6FFF48D8ADB788BC385FFCDC2D06D1068CCB29E7C2910"
+    },
+    {
+      "Path": "database/migrations/0004_create_revenue_summary.sql",
+      "GitBlobSha": "eaed3fcf49952e2169314b3cbf1d4857674ea4ee",
+      "NormalizedTextSha256": "1DE92257D17E91D0BD3D8DC7FAD0C8C0AFD98AE1B57AD2F12BCCCB964D6CA1F7"
+    },
+    {
+      "Path": "docs/api/revenue-summary.md",
+      "GitBlobSha": "b0097b7d0033dc6052215a2aef516059d9d71a5d",
+      "NormalizedTextSha256": "A05B99462E0D319FACE0DC2800C9EFC08AE8F8A889925D5711FA32D71DDD4D65"
+    },
+    {
+      "Path": "docs/operations/revenue-summary-refresh.md",
+      "GitBlobSha": "fd4e4908eb1198c47335bf7b1c03bd7cfba3a3cd",
+      "NormalizedTextSha256": "C50FF72A5EE5178767D5C2A4D8B651204EDE370AD01F8E4646A3B6BA76A6F074"
+    },
+    {
+      "Path": "src/ECommerceAnalytics.Application/Analytics/Revenue/Summary/RevenueSummaryOptions.cs",
+      "GitBlobSha": "33145ebe946d3e0aa1e8d8886049b76418256b04",
+      "NormalizedTextSha256": "8311756200B7E9494F32C26C9467BA6597D755F8050B65B517B2FC042B068EAD"
+    }
+  ]
+}
