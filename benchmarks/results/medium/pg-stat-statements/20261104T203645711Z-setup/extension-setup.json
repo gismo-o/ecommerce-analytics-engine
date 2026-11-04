@@ -1,0 +1,10 @@
+{
+    "database":  "ecommerce_analytics_benchmark",
+    "sharedPreloadLibraries":  "pg_stat_statements",
+    "computeQueryId":  "auto",
+    "extensionVersion":  "1.12",
+    "track":  "top",
+    "trackPlanning":  "off",
+    "benchmarkStatementEntries":  5,
+    "serverStartedAt":  "2026-11-04T20:36:51.313853+00:00"
+}

@@ -1,0 +1,26 @@
+[
+    {
+        "Variant":  "live",
+        "QueryId":  "6822816337165679440",
+        "Calls":  5,
+        "ResultRows":  60,
+        "TotalExecMs":  1940.9580429999999,
+        "MeanExecMs":  388.19160859999998,
+        "SharedHits":  27189,
+        "SharedReads":  1421,
+        "TempReads":  0,
+        "TempWrites":  0
+    },
+    {
+        "Variant":  "materialized",
+        "QueryId":  "-1791979853709557857",
+        "Calls":  5,
+        "ResultRows":  60,
+        "TotalExecMs":  4.0387070000000005,
+        "MeanExecMs":  0.8077414000000001,
+        "SharedHits":  33,
+        "SharedReads":  2,
+        "TempReads":  0,
+        "TempWrites":  0
+    }
+]

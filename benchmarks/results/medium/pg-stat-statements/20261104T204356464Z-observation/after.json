@@ -1,0 +1,47 @@
+{
+    "recordedAt":  "2026-11-04T20:44:05.177756+00:00",
+    "database":  "ecommerce_analytics_benchmark",
+    "postgresVersion":  "PostgreSQL 18.6 (Debian 18.6-1.pgdg13+2) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit",
+    "serverStartedAt":  "2026-11-04T20:36:51.313853+00:00",
+    "track":  "top",
+    "trackPlanning":  "off",
+    "trackIoTiming":  "off",
+    "workMem":  "4MB",
+    "blockSizeBytes":  8192,
+    "statsInfo":  {
+                      "statsReset":  "2026-11-04T20:36:51.276225+00:00",
+                      "dealloc":  0
+                  },
+    "dataset":  {
+                    "orders":  100000,
+                    "orderItems":  300070
+                },
+    "entries":  [
+                    {
+                        "variant":  "materialized",
+                        "queryId":  "-1791979853709557857",
+                        "statsSince":  "2026-11-04T20:43:58.758782+00:00",
+                        "calls":  5,
+                        "rows":  60,
+                        "totalExecMs":  4.0387070000000005,
+                        "sharedHits":  33,
+                        "sharedReads":  2,
+                        "tempReads":  0,
+                        "tempWrites":  0,
+                        "query":  "WITH parameters AS NOT MATERIALIZED (\n    SELECT CAST(TIMESTAMP $1 AS timestamp) AS start_local, CAST(TIMESTAMP $2 AS timestamp) AS end_local\n),\nperiods AS (\n    SELECT series.period_start\n    FROM parameters p\n    CROSS JOIN LATERAL generate_series(\n        date_trunc($3, p.start_local),\n        date_trunc($4, p.end_local - INTERVAL $5),\n        CAST($6 AS interval)\n    ) AS series(period_start)\n),\nrevenue_by_period AS (\n    SELECT\n        date_trunc($7, stat44_materialized_daily_source.sale_date::timestamp) AS period_start,\n        SUM(stat44_materialized_daily_source.revenue) AS revenue,\n        SUM(stat44_materialized_daily_source.order_count)::bigint AS order_count\n    FROM analytics.mv_daily_revenue stat44_materialized_daily_source\n    CROSS JOIN parameters p\n    WHERE stat44_materialized_daily_source.sale_date \u003e= p.start_local::date\n      AND stat44_materialized_daily_source.sale_date \u003c p.end_local::date\n    GROUP BY 1\n)\nSELECT\n    p.period_start::date AS \"PeriodStart\",\n    COALESCE(r.revenue, $8::numeric) AS \"Revenue\",\n    COALESCE(r.order_count, $9::bigint) AS \"OrderCount\"\nFROM periods p\nLEFT JOIN revenue_by_period r ON r.period_start = p.period_start\nORDER BY p.period_start"
+                    },
+                    {
+                        "variant":  "live",
+                        "queryId":  "6822816337165679440",
+                        "statsSince":  "2026-11-04T20:43:57.656402+00:00",
+                        "calls":  5,
+                        "rows":  60,
+                        "totalExecMs":  1940.9580429999999,
+                        "sharedHits":  27189,
+                        "sharedReads":  1421,
+                        "tempReads":  0,
+                        "tempWrites":  0,
+                        "query":  "WITH parameters AS NOT MATERIALIZED (\n    SELECT\n        CAST(TIMESTAMP $1 AS timestamp) AS start_local,\n        CAST(TIMESTAMP $2 AS timestamp) AS end_local\n),\nperiods AS (\n    SELECT series.period_start\n    FROM parameters p\n    CROSS JOIN LATERAL generate_series(\n        date_trunc($3, p.start_local),\n        date_trunc(\n            $4,\n            p.end_local - INTERVAL $5\n        ),\n        CAST($6 AS interval)\n    ) AS series(period_start)\n),\norder_totals AS (\n    SELECT\n        stat44_live_order_source.order_id,\n        stat44_live_order_source.completed_at,\n        SUM(\n            oi.quantity * oi.unit_price - oi.discount_amount\n        ) AS revenue\n    FROM analytics.orders stat44_live_order_source\n    JOIN analytics.order_items oi\n        ON oi.order_id = stat44_live_order_source.order_id\n    CROSS JOIN parameters p\n    WHERE stat44_live_order_source.status = $7\n      AND stat44_live_order_source.completed_at \u003e= (\n          p.start_local AT TIME ZONE $8\n      )\n      AND stat44_live_order_source.completed_at \u003c (\n          p.end_local AT TIME ZONE $9\n      )\n    GROUP BY stat44_live_order_source.order_id, stat44_live_order_source.completed_at\n),\nrevenue_by_period AS (\n    SELECT\n        date_trunc(\n            $10,\n            completed_at AT TIME ZONE $11\n        ) AS period_start,\n        SUM(revenue) AS revenue,\n        COUNT(*) AS order_count\n    FROM order_totals\n    GROUP BY 1\n)\nSELECT\n    p.period_start::date AS \"PeriodStart\",\n    COALESCE(r.revenue, $12::numeric) AS \"Revenue\",\n    COALESCE(r.order_count, $13::bigint) AS \"OrderCount\"\nFROM periods p\nLEFT JOIN revenue_by_period r\n    ON r.period_start = p.period_start\nORDER BY p.period_start"
+                    }
+                ]
+}

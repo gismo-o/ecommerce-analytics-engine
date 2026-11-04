@@ -1,0 +1,109 @@
+{
+    "Issue":  44,
+    "SourceCommit":  "1c60472fa53c12ffa0b65622bd8f1a37efcc747e",
+    "RecordedAtUtc":  "2026-11-04T20:44:05.3359705Z",
+    "Database":  "ecommerce_analytics_benchmark",
+    "StartDate":  "2025-01-01",
+    "EndDate":  "2026-01-01",
+    "ExecutionsPerVariant":  5,
+    "WarmupExcluded":  false,
+    "LastSqlExitCode":  0,
+    "AllResultsValidated":  true,
+    "CallsValidated":  true,
+    "NoGlobalResetRestartOrDeallocationObserved":  true,
+    "RunSucceeded":  true,
+    "Runs":  [
+                 {
+                     "Variant":  "live",
+                     "Iteration":  1,
+                     "ExitCode":  0,
+                     "ResultRows":  12
+                 },
+                 {
+                     "Variant":  "materialized",
+                     "Iteration":  1,
+                     "ExitCode":  0,
+                     "ResultRows":  12
+                 },
+                 {
+                     "Variant":  "materialized",
+                     "Iteration":  2,
+                     "ExitCode":  0,
+                     "ResultRows":  12
+                 },
+                 {
+                     "Variant":  "live",
+                     "Iteration":  2,
+                     "ExitCode":  0,
+                     "ResultRows":  12
+                 },
+                 {
+                     "Variant":  "live",
+                     "Iteration":  3,
+                     "ExitCode":  0,
+                     "ResultRows":  12
+                 },
+                 {
+                     "Variant":  "materialized",
+                     "Iteration":  3,
+                     "ExitCode":  0,
+                     "ResultRows":  12
+                 },
+                 {
+                     "Variant":  "materialized",
+                     "Iteration":  4,
+                     "ExitCode":  0,
+                     "ResultRows":  12
+                 },
+                 {
+                     "Variant":  "live",
+                     "Iteration":  4,
+                     "ExitCode":  0,
+                     "ResultRows":  12
+                 },
+                 {
+                     "Variant":  "live",
+                     "Iteration":  5,
+                     "ExitCode":  0,
+                     "ResultRows":  12
+                 },
+                 {
+                     "Variant":  "materialized",
+                     "Iteration":  5,
+                     "ExitCode":  0,
+                     "ResultRows":  12
+                 }
+             ],
+    "CounterDeltas":  [
+                          {
+                              "Variant":  "live",
+                              "QueryId":  "6822816337165679440",
+                              "Calls":  5,
+                              "ResultRows":  60,
+                              "TotalExecMs":  1940.9580429999999,
+                              "MeanExecMs":  388.19160859999998,
+                              "SharedHits":  27189,
+                              "SharedReads":  1421,
+                              "TempReads":  0,
+                              "TempWrites":  0
+                          },
+                          {
+                              "Variant":  "materialized",
+                              "QueryId":  "-1791979853709557857",
+                              "Calls":  5,
+                              "ResultRows":  60,
+                              "TotalExecMs":  4.0387070000000005,
+                              "MeanExecMs":  0.8077414000000001,
+                              "SharedHits":  33,
+                              "SharedReads":  2,
+                              "TempReads":  0,
+                              "TempWrites":  0
+                          }
+                      ],
+    "SqlSha256":  {
+                      "live":  "55F3C03CDF46F5843B796BA3BD2179AC784B0FFE562EC504DD5BE36CD7D62953",
+                      "materialized":  "83866AF1FA4EA896E269EBE4E1FAA0B16340199F197A183C27A1A17963885B42",
+                      "snapshot":  "2079A86F461260D0FE4FDE30AB53D34CFE2A6312FD3D0C0C944AF50E08C85C29"
+                  },
+    "RunnerSha256":  "BDD1E4929933F069DD9F012E9AB9656AAA3BCF52F79A627DD5285A9502CE38FC"
+}

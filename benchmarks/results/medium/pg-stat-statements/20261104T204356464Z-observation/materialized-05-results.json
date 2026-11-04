@@ -1,0 +1,62 @@
+[
+    {
+        "PeriodStart":  "2025-01-01",
+        "Revenue":  22675606.92,
+        "OrderCount":  6624
+    },
+    {
+        "PeriodStart":  "2025-02-01",
+        "Revenue":  21206376.16,
+        "OrderCount":  6302
+    },
+    {
+        "PeriodStart":  "2025-03-01",
+        "Revenue":  23052707.18,
+        "OrderCount":  6716
+    },
+    {
+        "PeriodStart":  "2025-04-01",
+        "Revenue":  22754946.58,
+        "OrderCount":  6740
+    },
+    {
+        "PeriodStart":  "2025-05-01",
+        "Revenue":  23202779.84,
+        "OrderCount":  6881
+    },
+    {
+        "PeriodStart":  "2025-06-01",
+        "Revenue":  22322021.31,
+        "OrderCount":  6517
+    },
+    {
+        "PeriodStart":  "2025-07-01",
+        "Revenue":  22566956.69,
+        "OrderCount":  6679
+    },
+    {
+        "PeriodStart":  "2025-08-01",
+        "Revenue":  23500492.82,
+        "OrderCount":  6800
+    },
+    {
+        "PeriodStart":  "2025-09-01",
+        "Revenue":  22226808.19,
+        "OrderCount":  6515
+    },
+    {
+        "PeriodStart":  "2025-10-01",
+        "Revenue":  22750319.44,
+        "OrderCount":  6758
+    },
+    {
+        "PeriodStart":  "2025-11-01",
+        "Revenue":  22146092.52,
+        "OrderCount":  6538
+    },
+    {
+        "PeriodStart":  "2025-12-01",
+        "Revenue":  23205820.28,
+        "OrderCount":  6925
+    }
+]

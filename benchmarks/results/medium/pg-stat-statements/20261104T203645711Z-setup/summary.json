@@ -1,0 +1,16 @@
+{
+    "Issue":  44,
+    "SourceCommit":  "1c60472fa53c12ffa0b65622bd8f1a37efcc747e",
+    "RecordedAtUtc":  "2026-11-04T20:36:57.7795494Z",
+    "Database":  "ecommerce_analytics_benchmark",
+    "ComposeChanged":  true,
+    "ComposeExitCode":  0,
+    "SetupExitCode":  0,
+    "ServerRestarted":  true,
+    "OrderItemCountsUnchanged":  true,
+    "RunSucceeded":  true,
+    "SqlSha256":  "45F0D357860DCE9F107C3C4AFE3BE0276D3EC519FA61CB12FC45712EA6BE9B57",
+    "PreflightSqlSha256":  "3543A61C466CF2A2F2C872A39B3A61BA05DC15B94337A9D7CA2A879B4CC5D413",
+    "RunnerSha256":  "291C8AF911214A7AFE1DCD915C1D695DD1DC1FD5FC9CEA5BA3F934A94E45B272",
+    "ComposeSha256":  "C98805D3115855B397B19E6DBD0DC8AFA436972FF597FD1FFDC11A86FB972FC9"
+}
