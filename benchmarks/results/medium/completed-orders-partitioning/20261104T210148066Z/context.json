@@ -1,0 +1,79 @@
+{
+    "workMem":  "4MB",
+    "database":  "ecommerce_analytics_benchmark",
+    "recordedAt":  "2026-11-04T21:01:51.30549+00:00",
+    "heapStorage":  {
+                        "indexBytes":  2547712,
+                        "tableBytes":  3555328,
+                        "totalBytes":  6127616
+                    },
+    "sourceOrders":  100000,
+    "partitionRows":  [
+                          {
+                              "rows":  6624,
+                              "relation":  "benchmark_partitioning_45.orders_monthly_202501"
+                          },
+                          {
+                              "rows":  6302,
+                              "relation":  "benchmark_partitioning_45.orders_monthly_202502"
+                          },
+                          {
+                              "rows":  6716,
+                              "relation":  "benchmark_partitioning_45.orders_monthly_202503"
+                          },
+                          {
+                              "rows":  6740,
+                              "relation":  "benchmark_partitioning_45.orders_monthly_202504"
+                          },
+                          {
+                              "rows":  6881,
+                              "relation":  "benchmark_partitioning_45.orders_monthly_202505"
+                          },
+                          {
+                              "rows":  6517,
+                              "relation":  "benchmark_partitioning_45.orders_monthly_202506"
+                          },
+                          {
+                              "rows":  6679,
+                              "relation":  "benchmark_partitioning_45.orders_monthly_202507"
+                          },
+                          {
+                              "rows":  6800,
+                              "relation":  "benchmark_partitioning_45.orders_monthly_202508"
+                          },
+                          {
+                              "rows":  6515,
+                              "relation":  "benchmark_partitioning_45.orders_monthly_202509"
+                          },
+                          {
+                              "rows":  6758,
+                              "relation":  "benchmark_partitioning_45.orders_monthly_202510"
+                          },
+                          {
+                              "rows":  6538,
+                              "relation":  "benchmark_partitioning_45.orders_monthly_202511"
+                          },
+                          {
+                              "rows":  6925,
+                              "relation":  "benchmark_partitioning_45.orders_monthly_202512"
+                          },
+                          {
+                              "rows":  119,
+                              "relation":  "benchmark_partitioning_45.orders_monthly_other"
+                          }
+                      ],
+    "planCacheMode":  "force_custom_plan",
+    "trackIoTiming":  "off",
+    "setupElapsedMs":  947.393000,
+    "postgresVersion":  "PostgreSQL 18.6 (Debian 18.6-1.pgdg13+2) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit",
+    "partitionPruning":  "on",
+    "sourceOrderItems":  300070,
+    "partitionedStorage":  {
+                               "leafCount":  13,
+                               "indexBytes":  2768896,
+                               "tableBytes":  3612672,
+                               "totalBytes":  6676480
+                           },
+    "copiedCompletedOrders":  80114,
+    "sharedPreloadLibraries":  "pg_stat_statements"
+}

@@ -1,0 +1,215 @@
+[
+    {
+        "Name":  "month-heap-warmup",
+        "Scenario":  "month",
+        "Variant":  "heap",
+        "Warmup":  true,
+        "PlanningMs":  0.643,
+        "ExecutionMs":  87.867,
+        "ScannedPartitions":  [
+
+                              ],
+        "SharedHits":  3544,
+        "SharedReads":  0,
+        "TempReads":  0,
+        "TempWrites":  0
+    },
+    {
+        "Name":  "month-partitioned-warmup",
+        "Scenario":  "month",
+        "Variant":  "partitioned",
+        "Warmup":  true,
+        "PlanningMs":  0.458,
+        "ExecutionMs":  99.002,
+        "ScannedPartitions":  [
+                                  "orders_monthly_202501"
+                              ],
+        "SharedHits":  3119,
+        "SharedReads":  0,
+        "TempReads":  0,
+        "TempWrites":  0
+    },
+    {
+        "Name":  "year-heap-warmup",
+        "Scenario":  "year",
+        "Variant":  "heap",
+        "Warmup":  true,
+        "PlanningMs":  0.595,
+        "ExecutionMs":  619.922,
+        "ScannedPartitions":  [
+
+                              ],
+        "SharedHits":  4668,
+        "SharedReads":  0,
+        "TempReads":  0,
+        "TempWrites":  0
+    },
+    {
+        "Name":  "year-partitioned-warmup",
+        "Scenario":  "year",
+        "Variant":  "partitioned",
+        "Warmup":  true,
+        "PlanningMs":  1.334,
+        "ExecutionMs":  389.435,
+        "ScannedPartitions":  [
+                                  "orders_monthly_202501",
+                                  "orders_monthly_202502",
+                                  "orders_monthly_202503",
+                                  "orders_monthly_202504",
+                                  "orders_monthly_202505",
+                                  "orders_monthly_202506",
+                                  "orders_monthly_202507",
+                                  "orders_monthly_202508",
+                                  "orders_monthly_202509",
+                                  "orders_monthly_202510",
+                                  "orders_monthly_202511",
+                                  "orders_monthly_202512"
+                              ],
+        "SharedHits":  4674,
+        "SharedReads":  0,
+        "TempReads":  0,
+        "TempWrites":  0
+    },
+    {
+        "Name":  "month-heap-run-01",
+        "Scenario":  "month",
+        "Variant":  "heap",
+        "Warmup":  false,
+        "PlanningMs":  0.506,
+        "ExecutionMs":  95.533,
+        "ScannedPartitions":  [
+
+                              ],
+        "SharedHits":  3544,
+        "SharedReads":  0,
+        "TempReads":  0,
+        "TempWrites":  0
+    },
+    {
+        "Name":  "month-partitioned-run-01",
+        "Scenario":  "month",
+        "Variant":  "partitioned",
+        "Warmup":  false,
+        "PlanningMs":  0.679,
+        "ExecutionMs":  94.269,
+        "ScannedPartitions":  [
+                                  "orders_monthly_202501"
+                              ],
+        "SharedHits":  3119,
+        "SharedReads":  0,
+        "TempReads":  0,
+        "TempWrites":  0
+    },
+    {
+        "Name":  "year-heap-run-01",
+        "Scenario":  "year",
+        "Variant":  "heap",
+        "Warmup":  false,
+        "PlanningMs":  0.393,
+        "ExecutionMs":  325.239,
+        "ScannedPartitions":  [
+
+                              ],
+        "SharedHits":  4668,
+        "SharedReads":  0,
+        "TempReads":  0,
+        "TempWrites":  0
+    },
+    {
+        "Name":  "year-partitioned-run-01",
+        "Scenario":  "year",
+        "Variant":  "partitioned",
+        "Warmup":  false,
+        "PlanningMs":  2.227,
+        "ExecutionMs":  331.688,
+        "ScannedPartitions":  [
+                                  "orders_monthly_202501",
+                                  "orders_monthly_202502",
+                                  "orders_monthly_202503",
+                                  "orders_monthly_202504",
+                                  "orders_monthly_202505",
+                                  "orders_monthly_202506",
+                                  "orders_monthly_202507",
+                                  "orders_monthly_202508",
+                                  "orders_monthly_202509",
+                                  "orders_monthly_202510",
+                                  "orders_monthly_202511",
+                                  "orders_monthly_202512"
+                              ],
+        "SharedHits":  4674,
+        "SharedReads":  0,
+        "TempReads":  0,
+        "TempWrites":  0
+    },
+    {
+        "Name":  "month-partitioned-run-02",
+        "Scenario":  "month",
+        "Variant":  "partitioned",
+        "Warmup":  false,
+        "PlanningMs":  0.472,
+        "ExecutionMs":  125.905,
+        "ScannedPartitions":  [
+                                  "orders_monthly_202501"
+                              ],
+        "SharedHits":  3119,
+        "SharedReads":  0,
+        "TempReads":  0,
+        "TempWrites":  0
+    },
+    {
+        "Name":  "month-heap-run-02",
+        "Scenario":  "month",
+        "Variant":  "heap",
+        "Warmup":  false,
+        "PlanningMs":  1.113,
+        "ExecutionMs":  135.681,
+        "ScannedPartitions":  [
+
+                              ],
+        "SharedHits":  3544,
+        "SharedReads":  0,
+        "TempReads":  0,
+        "TempWrites":  0
+    },
+    {
+        "Name":  "year-partitioned-run-02",
+        "Scenario":  "year",
+        "Variant":  "partitioned",
+        "Warmup":  false,
+        "PlanningMs":  2.154,
+        "ExecutionMs":  294.324,
+        "ScannedPartitions":  [
+                                  "orders_monthly_202501",
+                                  "orders_monthly_202502",
+                                  "orders_monthly_202503",
+                                  "orders_monthly_202504",
+                                  "orders_monthly_202505",
+                                  "orders_monthly_202506",
+                                  "orders_monthly_202507",
+                                  "orders_monthly_202508",
+                                  "orders_monthly_202509",
+                                  "orders_monthly_202510",
+                                  "orders_monthly_202511",
+                                  "orders_monthly_202512"
+                              ],
+        "SharedHits":  4674,
+        "SharedReads":  0,
+        "TempReads":  0,
+        "TempWrites":  0
+    },
+    {
+        "Name":  "year-heap-run-02",
+        "Scenario":  "year",
+        "Variant":  "heap",
+        "Warmup":  false,
+        "PlanningMs":  0.978,
+        "ExecutionMs":  303.291,
+        "ScannedPartitions":  [
+
+                              ],
+        "SharedHits":  4668,
+        "SharedReads":  0,
+        "TempReads":  0,
+        "TempWrites":  0
+    }
+]

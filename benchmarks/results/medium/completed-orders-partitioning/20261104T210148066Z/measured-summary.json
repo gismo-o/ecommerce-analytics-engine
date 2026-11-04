@@ -1,0 +1,34 @@
+[
+    {
+        "Scenario":  "month",
+        "Variant":  "heap",
+        "Count":  2,
+        "MeanMs":  115.607,
+        "MinMs":  95.533,
+        "MaxMs":  135.681
+    },
+    {
+        "Scenario":  "month",
+        "Variant":  "partitioned",
+        "Count":  2,
+        "MeanMs":  110.087,
+        "MinMs":  94.269,
+        "MaxMs":  125.905
+    },
+    {
+        "Scenario":  "year",
+        "Variant":  "heap",
+        "Count":  2,
+        "MeanMs":  314.265,
+        "MinMs":  303.291,
+        "MaxMs":  325.239
+    },
+    {
+        "Scenario":  "year",
+        "Variant":  "partitioned",
+        "Count":  2,
+        "MeanMs":  313.006,
+        "MinMs":  294.324,
+        "MaxMs":  331.688
+    }
+]
