@@ -1,0 +1,6 @@
+
+NOTICE:  PASS: TOPN_01 revenue Top-1 is applied separately per category.
+NOTICE:  PASS: TOPN_02 quantity Top-1 includes valid zero-revenue sales.
+NOTICE:  PASS: TOPN_03 ties share rank; stable positions keep exactly N rows; inactive history remains.
+NOTICE:  PASS: TOPN_04 no-sales interval returns no fixture products.
+NOTICE:  PASS: TOPN_05 the excluded end-boundary sale belongs to the next local day.

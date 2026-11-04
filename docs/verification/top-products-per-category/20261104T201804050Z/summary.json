@@ -1,0 +1,27 @@
+﻿{
+    "Issue":  43,
+    "SourceCommit":  "91f9fbf1ee7fc49ef64be882ae7384fc95334a47",
+    "RecordedAtUtc":  "2026-11-04T20:18:06.4017134Z",
+    "QueryDatabase":  "ecommerce_analytics",
+    "StartDate":  "2026-01-01",
+    "EndDate":  "2026-04-01",
+    "Metric":  "revenue",
+    "TopN":  1,
+    "QueryExitCode":  0,
+    "ReturnedRows":  2,
+    "ChecksRequested":  true,
+    "ChecksDatabase":  "ecommerce_analytics_tests",
+    "ChecksExitCode":  0,
+    "ChecksPassed":  true,
+    "PassedScenarios":  [
+                            "TOPN_01",
+                            "TOPN_02",
+                            "TOPN_03",
+                            "TOPN_04",
+                            "TOPN_05"
+                        ],
+    "RunSucceeded":  true,
+    "QuerySqlSha256":  "FB024892F7ACAA82E0887FEF451F231724C1C2A69F4CFF0A5967A0AFCDCD9BC9",
+    "ChecksSqlSha256":  "FBCD3FA30D0F8F4EEAF37A6719322FAAB148FC1CB7CFA382D1002CF49971F99E",
+    "RunnerSha256":  "4E308A04DFDA2C41EA88DACC9F10A7CC039C090398CB23DFFD0F5ED8CEB964C0"
+}

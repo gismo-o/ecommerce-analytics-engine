@@ -1,0 +1,26 @@
+[
+    {
+        "category_id":  5,
+        "category_code":  "REF-CAT01",
+        "category_name":  "Elektronik",
+        "product_id":  8,
+        "sku":  "REF-P001",
+        "product_name":  "Klavye",
+        "quantity_sold":  3,
+        "revenue":  280.00,
+        "category_rank":  1,
+        "category_position":  1
+    },
+    {
+        "category_id":  6,
+        "category_code":  "REF-CAT02",
+        "category_name":  "Kırtasiye",
+        "product_id":  10,
+        "sku":  "REF-P003",
+        "product_name":  "Defter",
+        "quantity_sold":  5,
+        "revenue":  120.00,
+        "category_rank":  1,
+        "category_position":  1
+    }
+]

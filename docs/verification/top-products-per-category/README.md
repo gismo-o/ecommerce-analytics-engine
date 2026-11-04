@@ -104,3 +104,15 @@ raporu değildir. Issue #43, değişiklikler main üzerinde doğrulanana kadar a
 Teknik kaynaklar:
 - https://www.postgresql.org/docs/18/functions-window.html
 - https://www.postgresql.org/docs/18/sql-createtableas.html
+
+## Satır Sayısı Kaydı Düzeltmesi
+
+İlk çalışma dizinindeki query-results.json iki ürün içerir; ilk summary.json
+ReturnedRows=1 kaydı ise PowerShell 5.1 dizi işleme hatasıdır. İlk kayıtlar
+değiştirilmeden korunur. SQL sonuçları ve beş PASS kaydı geçerlidir.
+
+Çalıştırıcı, JSON ayrıştırmayı ve diziye dönüştürmeyi ayrı adımlarda yapacak
+şekilde düzeltildi. Kaydedilen JSON ayrıca ConvertTo-Json ile biçimlendirilir;
+böylece json_agg çıktısının satır sonu boşlukları sonuç JSON'una taşınmaz.
+Düzeltme sonrası koşunun summary.json dosyasında ReturnedRows=2 ve beş
+başarılı senaryo doğrulanmalıdır. SQL sorgusu ve fixture kaynağı değişmez.

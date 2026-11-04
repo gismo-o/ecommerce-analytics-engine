@@ -90,9 +90,12 @@ try {
         throw "Query failed. Inspect the saved query log."
     }
     $json = $queryResult.Text.Trim()
-    $rows = @(ConvertFrom-Json -InputObject $json -ErrorAction Stop)
+    $parsed = ConvertFrom-Json -InputObject $json -ErrorAction Stop
+    [object[]]$rows = @()
+    if ($null -ne $parsed) { $rows = @($parsed) }
+    $savedJson = ConvertTo-Json -InputObject $rows -Depth 6
     $returnedRows = $rows.Count
-    [IO.File]::WriteAllText((Join-Path $resultDirectory "query-results.json"), $json + "`n", $encoding)
+    [IO.File]::WriteAllText((Join-Path $resultDirectory "query-results.json"), $savedJson + "`n", $encoding)
     $rows | Format-Table category_code, sku, quantity_sold, revenue, category_rank -AutoSize | Out-Host
 
     if ($Verify) {
