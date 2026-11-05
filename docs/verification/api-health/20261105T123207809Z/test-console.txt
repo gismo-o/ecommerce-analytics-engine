@@ -1,0 +1,5 @@
+C:\Users\USER\ecommerce-analytics-engine\tests\ECommerceAnalytics.IntegrationTests\bin\Release\net10.0\ECommerceAnalytics.IntegrationTests.dll (.NETCoreApp,Version=v10.0) için test çalıştırması
+Toplam 1 test dosyası belirtilen desenle eşleşti.
+Sonuç Dosyası: C:\Users\USER\ecommerce-analytics-engine\docs\verification\api-health\20261105T123207809Z\health.trx
+
+Başarılı!  - Başarısız:     0, Başarılı:     7, Atlanan:     0, Toplam:     7, Süre: 7 s - ECommerceAnalytics.IntegrationTests.dll (net10.0)

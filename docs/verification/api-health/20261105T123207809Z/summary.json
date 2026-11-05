@@ -1,0 +1,23 @@
+{
+    "Issue":  47,
+    "SourceCommit":  "501d506f2d777e10d9264a60995630bc609ae9d7",
+    "RecordedAtUtc":  "2026-11-05T12:33:11.9048935Z",
+    "BuildExitCode":  0,
+    "TestExitCode":  0,
+    "TestCounts":  {
+                       "Total":  7,
+                       "Passed":  7,
+                       "Failed":  0,
+                       "Skipped":  0
+                   },
+    "ConnectionSource":  "local Compose, temporary process environment",
+    "RunSucceeded":  true,
+    "SourceSha256":  {
+                         "src/ECommerceAnalytics.Api/Program.cs":  "051CDA6314195E141ADF0895BBCE67BC08AFC553E67D6E58A0359A82DDB67BEE",
+                         "src/ECommerceAnalytics.Api/Health/HealthEndpoints.cs":  "40BC0EE137F5B16FA1558EF28C86C6B0D56C716A5F2C3968BC78BAC6C2439A7A",
+                         "src/ECommerceAnalytics.Api/Health/PostgreSqlReadinessCheck.cs":  "1D8FFD3475F5AAD1646BC04BF0116C930915474F8E8475289EC1DBD40C3C0E67",
+                         "tests/ECommerceAnalytics.IntegrationTests/Health/HealthEndpointTests.cs":  "0A6136BCC94E1EA515EE3DE88765B8FE00363506AF5144577D1DA1EF2D9C400F",
+                         "scripts/apply-api-health.ps1":  "8529223E2088A60DB85A8CDB67E41739BE608CBCBCB0073D51926C459704B11C",
+                         "scripts/test-api-health.ps1":  "EB4FF9DEA77B2BC4BEF3F5CFFCB5350455C82B837C0170C16BA52E482FDE9721"
+                     }
+}

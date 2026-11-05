@@ -5,6 +5,7 @@ using ECommerceAnalytics.Api.Analytics.Revenue.Summary;
 using ECommerceAnalytics.Api.Analytics.Revenue.Trends;
 using ECommerceAnalytics.Api.Analytics.Sales;
 using ECommerceAnalytics.Api.Background;
+using ECommerceAnalytics.Api.Health;
 using ECommerceAnalytics.Application.Analytics.Categories;
 using ECommerceAnalytics.Application.Analytics.Customers.Cohorts;
 using ECommerceAnalytics.Application.Analytics.Customers.Rfm;
@@ -88,6 +89,8 @@ builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
 builder.Services.AddScoped<ICohortRepository, CohortRepository>();
 builder.Services.AddScoped<CohortService>();
 
+builder.Services.AddOperationalHealthChecks();
+
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
@@ -129,6 +132,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+app.MapOperationalHealthEndpoints();
 
 // Günlük ve aylık gelir analizi.
 app.MapGet("/api/analytics/revenue", async (
