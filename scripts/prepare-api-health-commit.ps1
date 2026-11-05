@@ -101,6 +101,11 @@ try {
     }
     git add -- $paths
     if ($LASTEXITCODE -ne 0) { throw "Could not stage selected health files." }
+    # The verified TRX is deliberate evidence; the repository normally ignores *.trx.
+    git add -f -- "$logs/health.trx"
+    if ($LASTEXITCODE -ne 0) { throw "Could not stage the verified health TRX." }
+    git ls-files --error-unmatch -- "$logs/health.trx" | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "The verified TRX must be present in the Git index." }
     git diff --cached --check -- . ':(exclude)docs/verification/api-health/**/*.txt' ':(exclude)docs/verification/api-health/**/*.trx'
     if ($LASTEXITCODE -ne 0) { throw "Review staged whitespace errors." }
     git --no-pager diff --cached --stat

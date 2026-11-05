@@ -1,0 +1,169 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="10f6dde7-fe98-4e96-8eb4-64b4caafc9f2" name="USER@DESKTOP-H8MDS1T 2026-11-05 15:33:03" runUser="DESKTOP-H8MDS1T\USER" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-11-05T15:33:03.5989739+03:00" queuing="2026-11-05T15:33:03.5989750+03:00" start="2026-11-05T15:32:56.9361912+03:00" finish="2026-11-05T15:33:09.7348473+03:00" />
+  <TestSettings name="default" id="10465470-a421-4aff-97b6-3bb8df534944">
+    <Deployment runDeploymentRoot="USER_DESKTOP-H8MDS1T_2026-11-05_15_33_03" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="3489df7b-ce9d-41fe-a50d-94ad806d8be2" testId="dbb7d6d8-073b-17e3-8504-c9ccbf9962dc" testName="ECommerceAnalytics.IntegrationTests.Health.HealthEndpointTests.Liveness_does_not_run_database_checks(environment: &quot;Testing&quot;)" computerName="DESKTOP-H8MDS1T" duration="00:00:00.1353655" startTime="2026-11-05T15:33:03.5555132+03:00" endTime="2026-11-05T15:33:03.6425281+03:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="3489df7b-ce9d-41fe-a50d-94ad806d8be2" />
+    <UnitTestResult executionId="17477eec-9ddd-4668-b4f6-adfb8b6eff97" testId="1e637427-2f17-ea2c-2874-96979ba31913" testName="ECommerceAnalytics.IntegrationTests.Health.HealthEndpointTests.Liveness_does_not_run_database_checks(environment: &quot;Production&quot;)" computerName="DESKTOP-H8MDS1T" duration="00:00:00.0416205" startTime="2026-11-05T15:33:03.7273777+03:00" endTime="2026-11-05T15:33:03.7687351+03:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="17477eec-9ddd-4668-b4f6-adfb8b6eff97" />
+    <UnitTestResult executionId="902001f2-698f-40fc-a89f-8611cf234821" testId="d51aa1e1-4bac-82c9-6d76-07d3d6bcd8df" testName="ECommerceAnalytics.IntegrationTests.Health.HealthEndpointTests.Readiness_returns_healthy_for_real_postgresql" computerName="DESKTOP-H8MDS1T" duration="00:00:00.3153142" startTime="2026-11-05T15:33:09.3047676+03:00" endTime="2026-11-05T15:33:09.6201612+03:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="902001f2-698f-40fc-a89f-8611cf234821" />
+    <UnitTestResult executionId="3b2b39b6-2e5c-4ede-8822-2c11ae9b7eef" testId="7dee6e8c-4de2-a3ec-a7ec-2c39c28525a0" testName="ECommerceAnalytics.IntegrationTests.Health.HealthEndpointTests.Readiness_timeout_cancels_the_check_and_returns_503" computerName="DESKTOP-H8MDS1T" duration="00:00:05.0940950" startTime="2026-11-05T15:33:03.7694893+03:00" endTime="2026-11-05T15:33:08.8645337+03:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="3b2b39b6-2e5c-4ede-8822-2c11ae9b7eef" />
+    <UnitTestResult executionId="87967f85-1ffb-4811-b0ba-c969c7550cc2" testId="360685db-b8ab-6f3d-773c-ed180b7497a9" testName="ECommerceAnalytics.IntegrationTests.Health.HealthEndpointTests.Missing_database_returns_safe_503_while_liveness_stays_healthy" computerName="DESKTOP-H8MDS1T" duration="00:00:00.4385416" startTime="2026-11-05T15:33:08.8661134+03:00" endTime="2026-11-05T15:33:09.3040280+03:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="87967f85-1ffb-4811-b0ba-c969c7550cc2" />
+    <UnitTestResult executionId="b7636160-88e6-46f3-9736-806290d79748" testId="8a6198d3-30a8-1676-f80f-c7c0cd9c2b95" testName="ECommerceAnalytics.IntegrationTests.Health.HealthEndpointTests.Liveness_does_not_run_database_checks(environment: &quot;Development&quot;)" computerName="DESKTOP-H8MDS1T" duration="00:00:00.0835398" startTime="2026-11-05T15:33:03.6450764+03:00" endTime="2026-11-05T15:33:03.7266250+03:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="b7636160-88e6-46f3-9736-806290d79748" />
+    <UnitTestResult executionId="ee8d1156-61f2-46dc-a94a-c1128630f891" testId="072424ba-2bc1-26f2-f425-1e2a42d47fdb" testName="ECommerceAnalytics.IntegrationTests.Health.HealthEndpointTests.Degraded_check_returns_503_without_details" computerName="DESKTOP-H8MDS1T" duration="00:00:01.6527946" startTime="2026-11-05T15:33:01.8855655+03:00" endTime="2026-11-05T15:33:03.5023375+03:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="ee8d1156-61f2-46dc-a94a-c1128630f891" />
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="ECommerceAnalytics.IntegrationTests.Health.HealthEndpointTests.Readiness_timeout_cancels_the_check_and_returns_503" storage="c:\users\user\ecommerce-analytics-engine\tests\ecommerceanalytics.integrationtests\bin\release\net10.0\ecommerceanalytics.integrationtests.dll" id="7dee6e8c-4de2-a3ec-a7ec-2c39c28525a0">
+      <Execution id="3b2b39b6-2e5c-4ede-8822-2c11ae9b7eef" />
+      <TestMethod codeBase="C:\Users\USER\ecommerce-analytics-engine\tests\ECommerceAnalytics.IntegrationTests\bin\Release\net10.0\ECommerceAnalytics.IntegrationTests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="ECommerceAnalytics.IntegrationTests.Health.HealthEndpointTests" name="Readiness_timeout_cancels_the_check_and_returns_503" />
+    </UnitTest>
+    <UnitTest name="ECommerceAnalytics.IntegrationTests.Health.HealthEndpointTests.Liveness_does_not_run_database_checks(environment: &quot;Production&quot;)" storage="c:\users\user\ecommerce-analytics-engine\tests\ecommerceanalytics.integrationtests\bin\release\net10.0\ecommerceanalytics.integrationtests.dll" id="1e637427-2f17-ea2c-2874-96979ba31913">
+      <Execution id="17477eec-9ddd-4668-b4f6-adfb8b6eff97" />
+      <TestMethod codeBase="C:\Users\USER\ecommerce-analytics-engine\tests\ECommerceAnalytics.IntegrationTests\bin\Release\net10.0\ECommerceAnalytics.IntegrationTests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="ECommerceAnalytics.IntegrationTests.Health.HealthEndpointTests" name="Liveness_does_not_run_database_checks" />
+    </UnitTest>
+    <UnitTest name="ECommerceAnalytics.IntegrationTests.Health.HealthEndpointTests.Liveness_does_not_run_database_checks(environment: &quot;Testing&quot;)" storage="c:\users\user\ecommerce-analytics-engine\tests\ecommerceanalytics.integrationtests\bin\release\net10.0\ecommerceanalytics.integrationtests.dll" id="dbb7d6d8-073b-17e3-8504-c9ccbf9962dc">
+      <Execution id="3489df7b-ce9d-41fe-a50d-94ad806d8be2" />
+      <TestMethod codeBase="C:\Users\USER\ecommerce-analytics-engine\tests\ECommerceAnalytics.IntegrationTests\bin\Release\net10.0\ECommerceAnalytics.IntegrationTests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="ECommerceAnalytics.IntegrationTests.Health.HealthEndpointTests" name="Liveness_does_not_run_database_checks" />
+    </UnitTest>
+    <UnitTest name="ECommerceAnalytics.IntegrationTests.Health.HealthEndpointTests.Missing_database_returns_safe_503_while_liveness_stays_healthy" storage="c:\users\user\ecommerce-analytics-engine\tests\ecommerceanalytics.integrationtests\bin\release\net10.0\ecommerceanalytics.integrationtests.dll" id="360685db-b8ab-6f3d-773c-ed180b7497a9">
+      <Execution id="87967f85-1ffb-4811-b0ba-c969c7550cc2" />
+      <TestMethod codeBase="C:\Users\USER\ecommerce-analytics-engine\tests\ECommerceAnalytics.IntegrationTests\bin\Release\net10.0\ECommerceAnalytics.IntegrationTests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="ECommerceAnalytics.IntegrationTests.Health.HealthEndpointTests" name="Missing_database_returns_safe_503_while_liveness_stays_healthy" />
+    </UnitTest>
+    <UnitTest name="ECommerceAnalytics.IntegrationTests.Health.HealthEndpointTests.Readiness_returns_healthy_for_real_postgresql" storage="c:\users\user\ecommerce-analytics-engine\tests\ecommerceanalytics.integrationtests\bin\release\net10.0\ecommerceanalytics.integrationtests.dll" id="d51aa1e1-4bac-82c9-6d76-07d3d6bcd8df">
+      <Execution id="902001f2-698f-40fc-a89f-8611cf234821" />
+      <TestMethod codeBase="C:\Users\USER\ecommerce-analytics-engine\tests\ECommerceAnalytics.IntegrationTests\bin\Release\net10.0\ECommerceAnalytics.IntegrationTests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="ECommerceAnalytics.IntegrationTests.Health.HealthEndpointTests" name="Readiness_returns_healthy_for_real_postgresql" />
+    </UnitTest>
+    <UnitTest name="ECommerceAnalytics.IntegrationTests.Health.HealthEndpointTests.Degraded_check_returns_503_without_details" storage="c:\users\user\ecommerce-analytics-engine\tests\ecommerceanalytics.integrationtests\bin\release\net10.0\ecommerceanalytics.integrationtests.dll" id="072424ba-2bc1-26f2-f425-1e2a42d47fdb">
+      <Execution id="ee8d1156-61f2-46dc-a94a-c1128630f891" />
+      <TestMethod codeBase="C:\Users\USER\ecommerce-analytics-engine\tests\ECommerceAnalytics.IntegrationTests\bin\Release\net10.0\ECommerceAnalytics.IntegrationTests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="ECommerceAnalytics.IntegrationTests.Health.HealthEndpointTests" name="Degraded_check_returns_503_without_details" />
+    </UnitTest>
+    <UnitTest name="ECommerceAnalytics.IntegrationTests.Health.HealthEndpointTests.Liveness_does_not_run_database_checks(environment: &quot;Development&quot;)" storage="c:\users\user\ecommerce-analytics-engine\tests\ecommerceanalytics.integrationtests\bin\release\net10.0\ecommerceanalytics.integrationtests.dll" id="8a6198d3-30a8-1676-f80f-c7c0cd9c2b95">
+      <Execution id="b7636160-88e6-46f3-9736-806290d79748" />
+      <TestMethod codeBase="C:\Users\USER\ecommerce-analytics-engine\tests\ECommerceAnalytics.IntegrationTests\bin\Release\net10.0\ECommerceAnalytics.IntegrationTests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="ECommerceAnalytics.IntegrationTests.Health.HealthEndpointTests" name="Liveness_does_not_run_database_checks" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="dbb7d6d8-073b-17e3-8504-c9ccbf9962dc" executionId="3489df7b-ce9d-41fe-a50d-94ad806d8be2" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="1e637427-2f17-ea2c-2874-96979ba31913" executionId="17477eec-9ddd-4668-b4f6-adfb8b6eff97" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="d51aa1e1-4bac-82c9-6d76-07d3d6bcd8df" executionId="902001f2-698f-40fc-a89f-8611cf234821" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="7dee6e8c-4de2-a3ec-a7ec-2c39c28525a0" executionId="3b2b39b6-2e5c-4ede-8822-2c11ae9b7eef" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="360685db-b8ab-6f3d-773c-ed180b7497a9" executionId="87967f85-1ffb-4811-b0ba-c969c7550cc2" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="8a6198d3-30a8-1676-f80f-c7c0cd9c2b95" executionId="b7636160-88e6-46f3-9736-806290d79748" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="072424ba-2bc1-26f2-f425-1e2a42d47fdb" executionId="ee8d1156-61f2-46dc-a94a-c1128630f891" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Bir Listede Olmayan Sonuçlar" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="Yüklenen Tüm Sonuçlar" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Completed">
+    <Counters total="7" executed="7" passed="7" failed="0" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.01] xUnit.net VSTest Adapter v3.1.4+50e68bbb8b (64-bit .NET 10.0.13)&#xD;
+[xUnit.net 00:00:01.98]   Discovering: ECommerceAnalytics.IntegrationTests&#xD;
+[xUnit.net 00:00:02.16]   Discovered:  ECommerceAnalytics.IntegrationTests&#xD;
+[xUnit.net 00:00:02.23]   Starting:    ECommerceAnalytics.IntegrationTests&#xD;
+info: ECommerceAnalytics.Api.Background.RevenueSummaryRefreshWorker[6200]&#xD;
+      Revenue summary worker Disabled. Reason: RefreshDisabled.&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application started. Press Ctrl+C to shut down.&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Hosting environment: Production&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Content root path: C:\Users\USER\ecommerce-analytics-engine\src\ECommerceAnalytics.Api&#xD;
+warn: Microsoft.Extensions.Diagnostics.HealthChecks.DefaultHealthCheckService[103]&#xD;
+      Health check postgresql with status Degraded completed after 1.6043ms with message 'private-health-detail'&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application is shutting down...&#xD;
+info: ECommerceAnalytics.Api.Background.RevenueSummaryRefreshWorker[6200]&#xD;
+      Revenue summary worker Disabled. Reason: TestingEnvironment.&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application started. Press Ctrl+C to shut down.&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Hosting environment: Testing&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Content root path: C:\Users\USER\ecommerce-analytics-engine\src\ECommerceAnalytics.Api&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application is shutting down...&#xD;
+info: ECommerceAnalytics.Api.Background.RevenueSummaryRefreshWorker[6200]&#xD;
+      Revenue summary worker Disabled. Reason: RefreshDisabled.&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application started. Press Ctrl+C to shut down.&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Hosting environment: Development&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Content root path: C:\Users\USER\ecommerce-analytics-engine\src\ECommerceAnalytics.Api&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application is shutting down...&#xD;
+info: ECommerceAnalytics.Api.Background.RevenueSummaryRefreshWorker[6200]&#xD;
+      Revenue summary worker Disabled. Reason: RefreshDisabled.&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application started. Press Ctrl+C to shut down.&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Hosting environment: Production&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Content root path: C:\Users\USER\ecommerce-analytics-engine\src\ECommerceAnalytics.Api&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application is shutting down...&#xD;
+info: ECommerceAnalytics.Api.Background.RevenueSummaryRefreshWorker[6200]&#xD;
+      Revenue summary worker Disabled. Reason: TestingEnvironment.&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application started. Press Ctrl+C to shut down.&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Hosting environment: Testing&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Content root path: C:\Users\USER\ecommerce-analytics-engine\src\ECommerceAnalytics.Api&#xD;
+fail: Microsoft.Extensions.Diagnostics.HealthChecks.DefaultHealthCheckService[104]&#xD;
+      Health check postgresql threw an unhandled exception after 5010.008ms&#xD;
+      System.Threading.Tasks.TaskCanceledException: A task was canceled.&#xD;
+         at ECommerceAnalytics.IntegrationTests.Health.HealthEndpointTests.&lt;&gt;c__DisplayClass4_0.&lt;&lt;Readiness_timeout_cancels_the_check_and_returns_503&gt;b__0&gt;d.MoveNext() in C:\Users\USER\ecommerce-analytics-engine\tests\ECommerceAnalytics.IntegrationTests\Health\HealthEndpointTests.cs:line 95&#xD;
+      --- End of stack trace from previous location ---&#xD;
+         at Microsoft.Extensions.Diagnostics.HealthChecks.DefaultHealthCheckService.RunCheckAsync(HealthCheckRegistration registration, CancellationToken cancellationToken)&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application is shutting down...&#xD;
+info: ECommerceAnalytics.Api.Background.RevenueSummaryRefreshWorker[6200]&#xD;
+      Revenue summary worker Disabled. Reason: TestingEnvironment.&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application started. Press Ctrl+C to shut down.&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Hosting environment: Testing&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Content root path: C:\Users\USER\ecommerce-analytics-engine\src\ECommerceAnalytics.Api&#xD;
+fail: Microsoft.Extensions.Diagnostics.HealthChecks.DefaultHealthCheckService[104]&#xD;
+      Health check postgresql threw an unhandled exception after 210.6848ms&#xD;
+      Npgsql.PostgresException (0x80004005): 3D000: database "health_missing_0e7a5909d0434481b1ba598d0ce00ef0" does not exist&#xD;
+         at Npgsql.Internal.NpgsqlConnector.ReadMessageLong(Boolean async, DataRowLoadingMode dataRowLoadingMode, Boolean readingNotifications, Boolean isReadingPrependedMessage)&#xD;
+         at System.Runtime.CompilerServices.PoolingAsyncValueTaskMethodBuilder`1.StateMachineBox`1.System.Threading.Tasks.Sources.IValueTaskSource&lt;TResult&gt;.GetResult(Int16 token)&#xD;
+         at Npgsql.Internal.NpgsqlConnector.&lt;Open&gt;g__OpenCore|209_0(NpgsqlConnector conn, String username, SslMode sslMode, GssEncryptionMode gssEncMode, NpgsqlTimeout timeout, Boolean async, CancellationToken cancellationToken)&#xD;
+         at Npgsql.Internal.NpgsqlConnector.Open(NpgsqlTimeout timeout, Boolean async, CancellationToken cancellationToken)&#xD;
+         at Npgsql.PoolingDataSource.OpenNewConnector(NpgsqlConnection conn, NpgsqlTimeout timeout, Boolean async, CancellationToken cancellationToken)&#xD;
+         at Npgsql.PoolingDataSource.&lt;Get&gt;g__RentAsync|33_0(NpgsqlConnection conn, NpgsqlTimeout timeout, Boolean async, CancellationToken cancellationToken)&#xD;
+         at Npgsql.NpgsqlConnection.&lt;Open&gt;g__OpenAsync|42_0(Boolean async, CancellationToken cancellationToken)&#xD;
+         at Npgsql.NpgsqlDataSource.OpenConnectionAsync(CancellationToken cancellationToken)&#xD;
+         at Npgsql.NpgsqlDataSource.OpenConnectionAsync(CancellationToken cancellationToken)&#xD;
+         at ECommerceAnalytics.Api.Health.PostgreSqlReadinessCheck.CheckHealthAsync(HealthCheckContext context, CancellationToken cancellationToken) in C:\Users\USER\ecommerce-analytics-engine\src\ECommerceAnalytics.Api\Health\PostgreSqlReadinessCheck.cs:line 13&#xD;
+         at Microsoft.Extensions.Diagnostics.HealthChecks.DefaultHealthCheckService.RunCheckAsync(HealthCheckRegistration registration, CancellationToken cancellationToken)&#xD;
+        Exception data:&#xD;
+          Severity: FATAL&#xD;
+          SqlState: 3D000&#xD;
+          MessageText: database "health_missing_0e7a5909d0434481b1ba598d0ce00ef0" does not exist&#xD;
+          File: postinit.c&#xD;
+          Line: 1014&#xD;
+          Routine: InitPostgres&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application is shutting down...&#xD;
+info: ECommerceAnalytics.Api.Background.RevenueSummaryRefreshWorker[6200]&#xD;
+      Revenue summary worker Disabled. Reason: TestingEnvironment.&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application started. Press Ctrl+C to shut down.&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Hosting environment: Testing&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Content root path: C:\Users\USER\ecommerce-analytics-engine\src\ECommerceAnalytics.Api&#xD;
+info: Microsoft.Hosting.Lifetime[0]&#xD;
+      Application is shutting down...&#xD;
+[xUnit.net 00:00:10.09]   Finished:    ECommerceAnalytics.IntegrationTests&#xD;
+</StdOut>
+    </Output>
+  </ResultSummary>
+</TestRun>

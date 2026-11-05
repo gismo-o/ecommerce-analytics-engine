@@ -73,3 +73,14 @@ Yalnızca health kaynakları, yardımcı betikler, rehberler ve seçili koşu st
 hariç tutulur. C#/PowerShell/Markdown/JSON dosyaları normal kontrole tabidir.
 Sorgu veya test tekrar çalıştırılmaz. Commit/main incelemesi bitene kadar #47 açık kalır.
 M13 ataması GitHub üzerinden doğrulanmıştır.
+
+## Retaining TRX Evidence
+
+Repository'nin standart `*.trx` ignore kuralı nedeniyle ilk kaynak commit'i
+012fdc5 içine yerel olarak doğrulanmış health.trx eklenmemiştir. Build/test konsolu
+ve summary.json o commit'te 7/7 başarıyı kaydeder; orijinal TRX yerelde bulunur.
+
+Hazırlık betiği artık yedi sonucu doğruladıktan sonra yalnızca seçili koşunun
+health.trx dosyasını `git add -f -- <exact-path>` ile açıkça ekler ve Git index'te
+bulunduğunu kontrol eder. Genel ignore kuralı korunur; diğer TRX'ler zorla eklenmez.
+Bu düzeltme test veya probe çalıştırmaz ve orijinal TRX içeriğini değiştirmez.
