@@ -81,6 +81,32 @@ The Docker image follows the existing postgres:18 tag; actual versions are
 recorded. Existing tests are verified by hosted CI. No benchmark is rerun and
 no billion-row or production-readiness capability is claimed.
 
+## Retain the Reviewed Successful Run
+
+The run reviewed in #50 completed successfully at
+2026-11-05T16:22:00.9055321Z for candidate
+bff5d35427164aa0bdfd0b530538b3666cee2e5d.
+
+After pulling the finalization files on release/v1.0.0, run:
+
+```powershell
+.\scripts\prepare-v1-release-evidence.ps1
+```
+
+This reads the existing local run and its copied preparation evidence, checks the
+eight native results, ten HTTP results and fourteen preparation steps, and
+compares installation inputs against the checked candidate. It does not rerun
+the clean check, tests or SQL.
+
+Only an evidence ZIP and release-review.json are staged. The ZIP preserves raw
+Windows log/SQL bytes so Git line-ending conversion does not change the originals.
+Every ZIP entry is compared with the original file's SHA-256 before staging.
+The raw run folder remains local/untracked; do not stage it with git add .
+No .env or fresh-clone credentials are added to the evidence.
+
+If a run, source input or recorded timestamp differs from the reviewed result,
+the helper stops for inspection instead of inventing a successful record.
+
 ## Release Order
 
 1. Confirm this candidate's normal CI, including release-script syntax, passed.
@@ -92,4 +118,4 @@ no billion-row or production-readiness capability is claimed.
    commit and publish the GitHub release using the finalized notes.
 6. Check the tag target/release URL, close #50 and close M13.
 
-The draft notes and this guide do not assert that those final steps are complete.
+These notes and this guide do not assert that the final tag/publication steps are complete.

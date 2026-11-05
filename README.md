@@ -156,4 +156,6 @@ belirtilir. Dashboard'un genel bakışı canlı gelir/trend API'lerini kullanır
 - [Summary sözleşmesi](docs/api/revenue-summary.md) · [Yenileme işlemleri](docs/operations/revenue-summary-refresh.md)
 - [Health/readiness](docs/operations/api-health.md) · [Test/CI](docs/operations/test-and-ci.md)
 - [Performans sonuçları](docs/performance/final-performance-report.md)
+- [v1.0.0 sürüm notları](docs/releases/v1.0.0.md) · [Changelog](CHANGELOG.md)
+- [Temiz kurulum / sürüm kontrolü](docs/operations/release-check.md)
 - [v1 tamamlama planı](docs/roadmap/v1-completion-plan.md)

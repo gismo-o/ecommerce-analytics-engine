@@ -1,51 +1,52 @@
 # v1.0 Completion Plan
 
 Updated: 2026-11-05 (Europe/Istanbul).
-Verified baseline: main `9f22a5bb42e87b09c671cc22b4fdceeec9f462d5`.
+Verified main baseline: 63fd4389062ddc9de34bec5646206f0177c7397e.
+Clean-install candidate: bff5d35427164aa0bdfd0b530538b3666cee2e5d.
 
-## Completed Scope
+## Completed Packages
 
-Gelir, ürün/kategori, RFM, cohort ve trend API'leri; Blazor Dashboard; DbUp
-migration'ları; referans/benchmark veri üretimi ve ölçüm araçları mevcut.
-Summary storage/refresher/API/worker (#39–#42) tamamlandı. SQL optimizasyon
-deneyleri ve nihai performans raporu (#43–#46) tamamlandı; M12 kapalıdır.
-
-| Paket | Issue | Doğrulanan durum |
+| Package | Issue | Verified status |
 | --- | --- | --- |
-| SQL/performance finalization | #43–#46 | Main üzerinde; M12 tamamlandı |
-| Liveness/PostgreSQL readiness | #47 | Main üzerinde; kapalı |
-| Test hazırlığı ve CI | #48 | Main üzerinde; yerel ve Ubuntu CI başarılı; kapalı |
+| SQL/performance finalization | #43–#46 | Main; M12 closed |
+| Liveness/PostgreSQL readiness | #47 | Main; closed |
+| Reproducible test preparation and CI | #48 | Main; Windows and Ubuntu verification; closed |
+| Documentation and Dashboard demo | #49 | Main; four real pages/five PNGs and bounded cohort CSS correction; closed |
 
-[Main CI çalışması](https://github.com/gismo-o/ecommerce-analytics-engine/actions/runs/42044209199)
-55 unit / 221 integration testini sıfır hata/skip ile tamamladı. SQL kontrolleri,
-fixture hazırlığı/temizliği, artifact yükleme ve container cleanup başarılıdır.
-[CI kayıtları](../verification/ci/README.md) kalıcı ham kanıtları içerir.
+Main [CI run 42054161336](https://github.com/gismo-o/ecommerce-analytics-engine/actions/runs/42054161336)
+passed 55 unit and 221 integration tests with zero failures/skips.
+The clean-install candidate's
+[CI run 42057666817](https://github.com/gismo-o/ecommerce-analytics-engine/actions/runs/42057666817)
+also passed the existing suites and release-script syntax validation.
 
-## Remaining v1 Packages
+## Final Package — #50
 
-M13 — Operational Readiness, GitHub milestone #14 içinde kalan işler:
+M13 — Operational Readiness (GitHub milestone #14) contains the last package:
+clean-install evidence, release documentation and the v1.0.0 tag/release.
 
-| Paket | Sınır | Tamamlanma kanıtı |
-| --- | --- | --- |
-| #49 — Documentation and Dashboard demo | Güncel README, kurulum/test/demo rehberi; kapsam/mimari tutarlılığı; dört gerçek Dashboard görüntüsü | Bağlantı/komut kontrolü, gerçek yerel demo, commit/main |
-| Final release package | Sınırlı temiz kurulum kontrolü, bilinen sınırlamalar, v1.0.0 etiket/sürüm açıklaması | Tekrarlanabilir kurulum/demo, yeşil CI ve yayımlanmış v1.0.0 |
+The real isolated clean check succeeded at 2026-11-05T16:22:00.9055321Z:
+fresh pinned clone, 14-step preparation, dev seed/refresh, eight zero-exit native
+commands, ten HTTP 200 checks and successful cleanup. Existing project volumes
+were not targeted or deleted. No full .NET suite was repeated manually.
 
-Final release issue'su #49 sonrasında açılacak; henüz atanmış bir issue numarası
-veya yayımlanmış sürüm varmış gibi gösterilmez. M13 bu iki paket tamamlandığında kapanır.
+Remaining work is bounded to retaining that evidence, verifying the final
+main/CI, publishing the tag/release and closing #50/M13.
+The successful check is not rerun for documentation/evidence changes while its
+application/database/SDK/installation inputs are unchanged. A change to those
+inputs requires review before reusing its result.
 
-## Scope Decisions
+[Release notes](../releases/v1.0.0.md),
+[verification procedure](../operations/release-check.md) and
+[retained evidence](../verification/v1-release/) describe the exact scope.
+A tag/release is not claimed published until verified in #50.
 
-Yeni analitik feature, tekrar benchmark kampanyası veya partition migration
-kapanışa eklenmez. Partitioning ve work_mem sonuçları, kazanç gösterilmeyen
-deneyler olarak raporda korunur. SaaS/multi-tenant dönüşümü, mağaza entegrasyonları,
-authentication ve yeni ürün özellikleri v1 sonrasında ayrı planlanır.
+## Finish Line and Scope
 
-## Finish Line
+v1.0 completes when the reviewed main commit has its verified v1.0.0 tag and
+GitHub release, evidence is retained, and #50/M13 are closed.
+No further analytics feature, benchmark campaign or partition migration is added.
+SaaS/tenant isolation, store integrations, authentication and new product features
+belong to a separate post-v1 plan.
 
-v1.0 tamamlanma ölçütü: mevcut analitikler/Dashboard çalışır; kurulum ve test
-hazırlığı tekrarlanabilir; CI başarılıdır; rehber, gerçek demo görüntüleri ve
-bilinen sınırlamalar hazırdır; v1.0.0 etiketi ve sürüm açıklaması yayımlanmıştır.
-
-Önceki 12–20 saat tahmini #46 sonrası tüm paketleri kapsıyordu; kalan her adım
-için yeniden başlayan bir süre değildir. Şu anda kalan kapsam, yukarıdaki iki
-pakettir. Belirli teslim tarihi garantisi verilmez; kapsam yeni ürün işleriyle genişletilmez.
+The earlier 12–20 hour estimate covered all packages after #46; it does not
+restart for each remaining step. Current work is the final release package only.
