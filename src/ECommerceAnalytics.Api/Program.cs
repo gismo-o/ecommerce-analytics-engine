@@ -25,6 +25,9 @@ using ECommerceAnalytics.Infrastructure.Persistence;
 using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddScoped<ECommerceAnalytics.Infrastructure.Retail.PublicRetailRepository>();
+builder.Services.AddCors(options => options.AddPolicy("RetailMobilePreview", policy =>
+    policy.WithOrigins("http://localhost:8081", "http://127.0.0.1:8081").WithMethods("GET")));
 
 var connectionString =
     builder.Configuration.GetConnectionString("AnalyticsDb");
@@ -132,8 +135,10 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseCors();
 
 app.MapOperationalHealthEndpoints();
+ECommerceAnalytics.Api.Retail.PublicRetailEndpoints.MapPublicRetailEndpoints(app);
 
 // Günlük ve aylık gelir analizi.
 app.MapGet("/api/analytics/revenue", async (

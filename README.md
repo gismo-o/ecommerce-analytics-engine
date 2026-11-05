@@ -159,3 +159,12 @@ belirtilir. Dashboard'un genel bakışı canlı gelir/trend API'lerini kullanır
 - [v1.0.0 sürüm notları](docs/releases/v1.0.0.md) · [Changelog](CHANGELOG.md)
 - [Temiz kurulum / sürüm kontrolü](docs/operations/release-check.md)
 - [v1 tamamlama planı](docs/roadmap/v1-completion-plan.md)
+
+## Gerçek Veri ve Mobil Uygulama Genişlemesi
+
+Issue #51 kapsamında UCI Online Retail'in 541.909 satırlık gerçek tarihsel verisi,
+ayrı GBP `retail` şeması ve React Native/Expo mobil istemci eklenir.
+[Mobil kurulum ve kapsam](mobile/ECommerceAnalytics.Mobile/README.md),
+[veri kaynağı ve hesaplama kuralları](docs/database/online-retail.md).
+Mobil istemci dahil edilen gerçek-veri raporlarıyla başlayabilir; .NET API bağlantısı
+isteğe bağlıdır. Fiziksel cihaz kontrolü ve imzalı uygulama yayını ayrı adımlardır.

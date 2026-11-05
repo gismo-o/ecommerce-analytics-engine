@@ -1,0 +1,1597 @@
+import React, { useEffect, useMemo, useState } from "react";
+import {
+  ActivityIndicator,
+  Linking,
+  Modal,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  useWindowDimensions,
+} from "react-native";
+import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import { StatusBar } from "expo-status-bar";
+import { LinearGradient } from "expo-linear-gradient";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import Svg, {
+  Circle,
+  Defs,
+  LinearGradient as SvgGradient,
+  Line,
+  Path,
+  Stop,
+} from "react-native-svg";
+import snapshots from "./src/data/snapshots.json";
+import type { Customer, Dataset, Manifest, Product, Report } from "./src/types";
+import {
+  count,
+  loadRemote,
+  money,
+  monthName,
+  normalizeApiUrl,
+  segmentNames,
+} from "./src/data";
+
+const bundled = snapshots as unknown as Dataset;
+const C = {
+  ink: "#14233C",
+  muted: "#718198",
+  teal: "#087F72",
+  mint: "#DFF4EC",
+  blue: "#4A6CF7",
+  bg: "#F4F7FB",
+  line: "#E8EDF4",
+  white: "#FFFFFF",
+  amber: "#A86723",
+  amberBg: "#FFF3E3",
+};
+type IconName = React.ComponentProps<typeof Ionicons>["name"];
+type Tab = "overview" | "products" | "customers" | "source";
+const tabs: { key: Tab; label: string; icon: IconName }[] = [
+  { key: "overview", label: "Genel bakış", icon: "grid-outline" },
+  { key: "products", label: "Ürünler", icon: "cube-outline" },
+  { key: "customers", label: "Müşteriler", icon: "people-outline" },
+  { key: "source", label: "Veri", icon: "layers-outline" },
+];
+
+function Icon({
+  name,
+  color = C.ink,
+  size = 20,
+}: {
+  name: IconName;
+  color?: string;
+  size?: number;
+}) {
+  return <Ionicons name={name} size={size} color={color} />;
+}
+function Pill({
+  children,
+  dark = false,
+}: {
+  children: React.ReactNode;
+  dark?: boolean;
+}) {
+  return (
+    <View style={[s.pill, dark && { backgroundColor: "#FFFFFF19" }]}>
+      <Text style={[s.pillText, dark && { color: "#B7F5DE" }]}>{children}</Text>
+    </View>
+  );
+}
+function SectionTitle({ title, detail }: { title: string; detail?: string }) {
+  return (
+    <View style={s.sectionTitle}>
+      <Text style={s.h2}>{title}</Text>
+      {detail && <Text style={s.caption}>{detail}</Text>}
+    </View>
+  );
+}
+function Empty({ text }: { text: string }) {
+  return (
+    <View style={s.empty}>
+      <Icon name="search-outline" color={C.muted} size={30} />
+      <Text style={s.body}>{text}</Text>
+    </View>
+  );
+}
+
+function Trend({ report }: { report: Report }) {
+  const { width } = useWindowDimensions();
+  const chartWidth = Math.min(width, 480) - 84;
+  const h = 142;
+  const [selected, setSelected] = useState<number | null>(null);
+  useEffect(() => setSelected(null), [report.period]);
+  const values = report.daily.map((d) => d.netSales);
+  const min = Math.min(0, ...values),
+    max = Math.max(1, ...values);
+  const point = (i: number) => ({
+    x: (i / Math.max(1, values.length - 1)) * chartWidth,
+    y: 10 + ((max - values[i]) / Math.max(1, max - min)) * (h - 20),
+  });
+  const line = values
+    .map(
+      (_, i) =>
+        `${i ? "L" : "M"}${point(i).x.toFixed(2)},${point(i).y.toFixed(2)}`,
+    )
+    .join(" ");
+  const zero = 10 + (max / (max - min)) * (h - 20);
+  const area = `${line} L${chartWidth},${zero} L0,${zero} Z`;
+  const active = selected === null ? null : report.daily[selected];
+  return (
+    <View style={s.card}>
+      <SectionTitle title="Satış eğilimi" detail="Net satış · GBP" />
+      <View style={s.chartTop}>
+        <View>
+          <Text style={s.caption}>
+            {active
+              ? active.date.split("-").reverse().join(".")
+              : "Günlük değişim"}
+          </Text>
+          <Text style={s.chartValue}>
+            {active
+              ? money(active.netSales)
+              : money(report.summary.netSales, true)}
+          </Text>
+        </View>
+        <View style={s.legend}>
+          <View style={s.dot} />
+          <Text style={s.caption}>Net satış</Text>
+        </View>
+      </View>
+      <View
+        onTouchStart={(e) =>
+          setSelected(
+            Math.max(
+              0,
+              Math.min(
+                values.length - 1,
+                Math.round(
+                  (e.nativeEvent.locationX / chartWidth) * (values.length - 1),
+                ),
+              ),
+            ),
+          )
+        }
+        onTouchMove={(e) =>
+          setSelected(
+            Math.max(
+              0,
+              Math.min(
+                values.length - 1,
+                Math.round(
+                  (e.nativeEvent.locationX / chartWidth) * (values.length - 1),
+                ),
+              ),
+            ),
+          )
+        }
+        accessibilityLabel="Günlük net satış grafiği. Bir güne dokunarak değerini görüntüleyin."
+      >
+        <Svg width={chartWidth} height={h}>
+          <Defs>
+            <SvgGradient id="fill" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor="#19AE8C" stopOpacity="0.25" />
+              <Stop offset="1" stopColor="#19AE8C" stopOpacity="0.01" />
+            </SvgGradient>
+          </Defs>
+          {[20, 76, 132].map((y) => (
+            <Line
+              key={y}
+              x1="0"
+              x2={chartWidth}
+              y1={y}
+              y2={y}
+              stroke={C.line}
+              strokeDasharray="4 5"
+            />
+          ))}
+          <Path d={area} fill="url(#fill)" />
+          <Path
+            d={line}
+            stroke="#0C9B80"
+            strokeWidth={2}
+            fill="none"
+            strokeLinejoin="round"
+          />
+          {selected !== null && (
+            <>
+              <Line
+                x1={point(selected).x}
+                x2={point(selected).x}
+                y1="0"
+                y2={h}
+                stroke="#B8C6D6"
+                strokeDasharray="3 4"
+              />
+              <Circle
+                cx={point(selected).x}
+                cy={point(selected).y}
+                r="4"
+                fill={C.teal}
+                stroke="white"
+                strokeWidth="2"
+              />
+            </>
+          )}
+        </Svg>
+      </View>
+      <View style={s.chartAxis}>
+        <Text style={s.caption}>
+          {report.daily[0]?.date.split("-").reverse().join(".")}
+        </Text>
+        <Text style={s.caption}>
+          {report.daily.at(-1)?.date.split("-").reverse().join(".")}
+        </Text>
+      </View>
+      <Text style={s.footnote}>
+        Bir güne dokunarak net satışını görebilirsin.
+      </Text>
+    </View>
+  );
+}
+
+function Overview({
+  report,
+  onProducts,
+}: {
+  report: Report;
+  onProducts: () => void;
+}) {
+  const m = report.summary;
+  return (
+    <>
+      <LinearGradient
+        colors={["#152F43", "#103E45"]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={s.hero}
+      >
+        <View style={s.rowBetween}>
+          <Text style={s.heroCaption}>NET ÜRÜN SATIŞI</Text>
+          <View style={s.heroIcon}>
+            <Icon name="analytics-outline" color="#82E6C9" size={23} />
+          </View>
+        </View>
+        <Text style={s.heroValue} adjustsFontSizeToFit numberOfLines={1}>
+          {money(m.netSales)}
+        </Text>
+        <Text style={s.heroSub}>Brüt satış − iptal/kredi notları</Text>
+        <View style={s.heroDivider} />
+        <View style={s.rowBetween}>
+          <View>
+            <Text style={s.heroSmall}>Brüt satış</Text>
+            <Text style={s.heroDetail}>{money(m.grossSales, true)}</Text>
+          </View>
+          <View>
+            <Text style={s.heroSmall}>İptal/kredi notları</Text>
+            <Text style={s.heroDetail}>{money(m.credits, true)}</Text>
+          </View>
+          <Pill dark>GBP</Pill>
+        </View>
+      </LinearGradient>
+      <View style={s.kpiGrid}>
+        {[
+          {
+            label: "Satış faturası",
+            value: count(m.invoiceCount),
+            icon: "receipt-outline" as IconName,
+            tint: "#EDF1FF",
+            color: C.blue,
+          },
+          {
+            label: "Bilinen müşteri",
+            value: count(m.customerCount),
+            icon: "people-outline" as IconName,
+            tint: C.mint,
+            color: C.teal,
+          },
+          {
+            label: "Satılan ürün adedi",
+            value: count(m.unitsSold),
+            icon: "bag-handle-outline" as IconName,
+            tint: "#FFF3E6",
+            color: "#BD7B2F",
+          },
+          {
+            label: "Ortalama fatura",
+            value: money(m.averageInvoice),
+            icon: "wallet-outline" as IconName,
+            tint: "#F0EDFC",
+            color: "#8164C8",
+          },
+        ].map((k) => (
+          <View style={s.kpi} key={k.label}>
+            <View style={[s.kpiIcon, { backgroundColor: k.tint }]}>
+              <Icon name={k.icon} color={k.color} size={19} />
+            </View>
+            <Text style={s.kpiValue} numberOfLines={1} adjustsFontSizeToFit>
+              {k.value}
+            </Text>
+            <Text style={s.caption}>{k.label}</Text>
+          </View>
+        ))}
+      </View>
+      <Trend report={report} />
+      <View style={s.insight}>
+        <View style={s.insightIcon}>
+          <Icon name="information-circle-outline" color={C.teal} />
+        </View>
+        <View style={s.flex}>
+          <Text style={s.insightTitle}>Rakamların arkasında</Text>
+          <Text style={s.insightText}>
+            İptal/kredi notları brüt satışın %
+            {m.creditRate.toLocaleString("tr-TR")}’i. Net satış, kâr anlamına
+            gelmez.
+          </Text>
+        </View>
+      </View>
+      <View style={s.card}>
+        <View style={s.rowBetween}>
+          <Text style={s.h2}>Öne çıkan ürünler</Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Tüm ürünleri göster"
+            onPress={onProducts}
+          >
+            <Text style={s.textLink}>
+              Tümünü gör <Ionicons name="arrow-forward" size={13} />
+            </Text>
+          </Pressable>
+        </View>
+        {report.products.slice(0, 3).map((p, i) => (
+          <View style={s.miniProduct} key={p.sku}>
+            <View
+              style={[
+                s.productIcon,
+                { backgroundColor: ["#E8F3F0", "#F0ECFA", "#FFF1E6"][i] },
+              ]}
+            >
+              <Icon
+                name="cube-outline"
+                size={20}
+                color={i === 1 ? "#8A70BF" : C.teal}
+              />
+            </View>
+            <View style={s.flex}>
+              <Text style={s.productName} numberOfLines={1}>
+                {p.name}
+              </Text>
+              <Text style={s.caption}>
+                {count(p.unitsSold)} adet · {p.sku}
+              </Text>
+            </View>
+            <Text style={s.listValue}>{money(p.netSales, true)}</Text>
+          </View>
+        ))}
+      </View>
+      <View style={s.card}>
+        <SectionTitle title="Satışların coğrafyası" detail="Net satış" />
+        {report.countries.slice(0, 5).map((c, i) => (
+          <View key={c.name} style={s.countryRow}>
+            <View style={s.rowBetween}>
+              <Text style={s.body}>{c.name}</Text>
+              <Text style={s.listValue}>{money(c.netSales, true)}</Text>
+            </View>
+            <View style={s.barTrack}>
+              <View
+                style={[
+                  s.barFill,
+                  {
+                    width: `${(Math.max(0, c.netSales) / Math.max(1, report.countries[0]?.netSales)) * 100}%`,
+                    backgroundColor: i ? "#98CFC1" : C.teal,
+                  },
+                ]}
+              />
+            </View>
+          </View>
+        ))}
+      </View>
+    </>
+  );
+}
+
+function ProductList({
+  report,
+  onSelect,
+}: {
+  report: Report;
+  onSelect: (p: Product) => void;
+}) {
+  const [search, setSearch] = useState("");
+  const [metric, setMetric] = useState<"netSales" | "unitsSold">("netSales");
+  const items = useMemo(
+    () =>
+      report.products
+        .filter((p) =>
+          `${p.name} ${p.sku}`
+            .toLocaleLowerCase("tr")
+            .includes(search.toLocaleLowerCase("tr")),
+        )
+        .sort((a, b) => b[metric] - a[metric] || a.sku.localeCompare(b.sku)),
+    [report, search, metric],
+  );
+  return (
+    <>
+      <View style={s.search}>
+        <Icon name="search-outline" color={C.muted} />
+        <TextInput
+          style={s.searchInput}
+          placeholder="Ürün adı veya kodu ara"
+          placeholderTextColor={C.muted}
+          value={search}
+          onChangeText={setSearch}
+          accessibilityLabel="İlk 100 ürün içinde ara"
+        />
+      </View>
+      <View style={s.switchRow}>
+        {(["netSales", "unitsSold"] as const).map((key) => (
+          <Pressable
+            key={key}
+            style={[s.switchButton, metric === key && s.switchActive]}
+            onPress={() => setMetric(key)}
+          >
+            <Text style={[s.switchText, metric === key && s.switchTextActive]}>
+              {key === "netSales" ? "Net satışa göre" : "Adede göre"}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+      <Text style={s.subtle}>
+        Net satışa göre ilk 100 ürün içinde {items.length} sonuç
+      </Text>
+      <View style={s.card}>
+        {items.length === 0 ? (
+          <Empty text="Aramana uygun ürün bulunamadı." />
+        ) : (
+          items.map((p, i) => (
+            <Pressable
+              key={p.sku}
+              style={s.productRow}
+              onPress={() => onSelect(p)}
+              accessibilityRole="button"
+              accessibilityLabel={`${p.name}, ${money(p.netSales)}`}
+            >
+              <Text style={s.rank}>{String(i + 1).padStart(2, "0")}</Text>
+              <View style={s.flex}>
+                <Text style={s.productName} numberOfLines={2}>
+                  {p.name}
+                </Text>
+                <Text style={s.caption}>
+                  {p.sku} · {count(p.unitsSold)} adet
+                </Text>
+              </View>
+              <View style={s.alignEnd}>
+                <Text style={s.listValue}>{money(p.netSales, true)}</Text>
+                <Icon name="chevron-forward" size={15} color="#A8B3C2" />
+              </View>
+            </Pressable>
+          ))
+        )}
+      </View>
+    </>
+  );
+}
+
+function Customers({
+  report,
+  onSelect,
+}: {
+  report: Report;
+  onSelect: (c: Customer) => void;
+}) {
+  const [view, setView] = useState<"rfm" | "cohorts">("rfm");
+  const [segment, setSegment] = useState("all");
+  const customers = report.customers.filter(
+    (c) => segment === "all" || c.segment === segment,
+  );
+  return (
+    <>
+      <View style={s.switchRow}>
+        {(["rfm", "cohorts"] as const).map((key) => (
+          <Pressable
+            key={key}
+            onPress={() => setView(key)}
+            style={[s.switchButton, view === key && s.switchActive]}
+          >
+            <Text style={[s.switchText, view === key && s.switchTextActive]}>
+              {key === "rfm" ? "Müşteri özeti" : "Geri dönüş"}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+      {view === "rfm" ? (
+        <>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={s.filterChips}
+          >
+            <Pressable
+              onPress={() => setSegment("all")}
+              style={[s.filterChip, segment === "all" && s.filterSelected]}
+            >
+              <Text
+                style={[s.chipText, segment === "all" && { color: "white" }]}
+              >
+                Tümü
+              </Text>
+            </Pressable>
+            {report.segments.map((g) => (
+              <Pressable
+                key={g.key}
+                onPress={() => setSegment(g.key)}
+                style={[s.filterChip, segment === g.key && s.filterSelected]}
+              >
+                <Text
+                  style={[s.chipText, segment === g.key && { color: "white" }]}
+                >
+                  {segmentNames[g.key]} · {count(g.count)}
+                </Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+          <Text style={s.subtle}>
+            Gruplar tüm döneme ait müşterileri, liste net satışta ilk 100 kişiyi
+            kapsar.
+          </Text>
+          <View style={s.card}>
+            {customers.length === 0 ? (
+              <Empty text="Bu grupta listelenecek müşteri bulunamadı." />
+            ) : (
+              customers.map((c) => (
+                <Pressable
+                  key={c.id}
+                  style={s.customerRow}
+                  onPress={() => onSelect(c)}
+                  accessibilityRole="button"
+                >
+                  <View style={s.avatar}>
+                    <Text style={s.avatarText}>{c.id.slice(-2)}</Text>
+                  </View>
+                  <View style={s.flex}>
+                    <Text style={s.productName}>Müşteri #{c.id}</Text>
+                    <Text style={s.caption}>
+                      {c.frequency} fatura · {c.recencyDays} gün önce
+                    </Text>
+                  </View>
+                  <View style={s.alignEnd}>
+                    <Text style={s.listValue}>{money(c.netSales, true)}</Text>
+                    <Text
+                      style={[
+                        s.segment,
+                        c.segment === "at_risk" && { color: C.amber },
+                      ]}
+                    >
+                      {segmentNames[c.segment]}
+                    </Text>
+                  </View>
+                </Pressable>
+              ))
+            )}
+          </View>
+          <View style={s.note}>
+            <Text style={s.noteTitle}>Müşterileri nasıl grupluyoruz?</Text>
+            <Text style={s.noteText}>
+              Sadık: en az 3 fatura, son alışveriş en fazla 60 gün önce. Yeni:
+              tek fatura, en fazla 30 gün önce. Riskte: 90 günden uzun süredir
+              alışveriş yok. Gün farkı seçili dönem bitişine göredir.
+            </Text>
+          </View>
+        </>
+      ) : (
+        <>
+          <View style={s.card}>
+            <SectionTitle title="Müşteri geri dönüşü" detail="İlk 6 ay" />
+            <Text style={s.subtle}>
+              Aynı ay ilk alışverişini yapan müşterilerin sonraki aylarda tekrar
+              alışveriş yapma oranı.
+            </Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator>
+              <View>
+                <View style={s.heatRow}>
+                  <Text style={s.heatLabel}>İlk alışveriş</Text>
+                  {Array.from({ length: 6 }, (_, i) => (
+                    <Text key={i} style={s.heatHead}>
+                      Ay {i}
+                    </Text>
+                  ))}
+                </View>
+                {report.cohorts.map((c) => (
+                  <View key={c.month} style={s.heatRow}>
+                    <View style={s.heatLabel}>
+                      <Text style={s.heatMonth}>{monthName(c.month)}</Text>
+                      <Text style={s.caption}>{count(c.size)} kişi</Text>
+                    </View>
+                    {c.cells.map((cell, i) => (
+                      <View
+                        key={i}
+                        style={[
+                          s.heatCell,
+                          {
+                            backgroundColor:
+                              cell === null
+                                ? "#F1F4F8"
+                                : cell.rate > 50
+                                  ? "#087F72"
+                                  : cell.rate > 20
+                                    ? "#9FD9C8"
+                                    : cell.rate > 0
+                                      ? "#DEF0E9"
+                                      : "#F1F4F8",
+                          },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            s.heatValue,
+                            cell && cell.rate > 50 ? { color: "white" } : {},
+                          ]}
+                        >
+                          {cell === null ? "—" : `%${Math.round(cell.rate)}`}
+                        </Text>
+                      </View>
+                    ))}
+                  </View>
+                ))}
+              </View>
+            </ScrollView>
+            <Text style={s.footnote}>
+              — Gözlemlenmedi. %0: dönem gözlemlendi, geri dönüş yok. Son ay
+              kısmi olabilir.
+            </Text>
+          </View>
+        </>
+      )}
+    </>
+  );
+}
+
+function Source({
+  manifest,
+  api,
+  onConnect,
+}: {
+  manifest: Manifest;
+  api: string;
+  onConnect: (url: string) => void;
+}) {
+  const [draft, setDraft] = useState(api);
+  const [validation, setValidation] = useState("");
+  const classifications: Record<string, string> = {
+    sale: "Satış kalemleri",
+    credit: "İptal/kredi notu kalemleri",
+    duplicate: "Birebir tekrarlar",
+    non_merchandise: "Kargo, ücret ve diğer hareketler",
+    non_revenue: "Gelir dışı / eksik açıklama",
+    adjustment: "Diğer düzeltmeler",
+  };
+  return (
+    <>
+      <View style={s.sourceHero}>
+        <View style={s.verifiedIcon}>
+          <Icon name="checkmark-circle" color={C.teal} size={34} />
+        </View>
+        <Text style={s.sourceTitle}>Gerçek kayıtlar. Açık kaynak.</Text>
+        <Text style={s.sourceText}>
+          Birleşik Krallık’taki bir çevrim içi mağazanın 2010–2011 satış arşivi.
+        </Text>
+        <Pill>UCI ONLINE RETAIL</Pill>
+      </View>
+      <View style={s.card}>
+        <SectionTitle title="Verinin kapsamı" />
+        {[
+          ["Kaynak satırı", count(manifest.sourceRows)],
+          ["Para birimi", "GBP · İngiliz sterlini"],
+          ["Dönem", "01.12.2010 – 09.12.2011"],
+          ["Eksik müşteri kodu", count(manifest.missingCustomerRows)],
+          ["Birebir tekrar", count(manifest.exactDuplicateRows)],
+        ].map(([k, v]) => (
+          <View style={s.dataRow} key={k}>
+            <Text style={s.body}>{k}</Text>
+            <Text style={s.dataValue}>{v}</Text>
+          </View>
+        ))}
+      </View>
+      <View style={s.card}>
+        <SectionTitle title="Kayıtlar nasıl ele alındı?" />
+        {Object.entries(manifest.classifications).map(([k, v]) => (
+          <View key={k} style={s.dataRow}>
+            <Text style={[s.body, s.flex]}>{classifications[k] ?? k}</Text>
+            <Text style={s.dataValue}>{count(v)}</Text>
+          </View>
+        ))}
+        <Text style={s.footnote}>
+          Ham kayıtlar korunur. Tekrarlar, ücretler ve gelir dışı hareketler
+          satış göstergelerine katılmaz. Müşteri kodu eksik satışlar gelirde
+          kalır; müşteri ve geri dönüş analizlerine girmez.
+        </Text>
+      </View>
+      <View style={s.note}>
+        <Text style={s.noteTitle}>Bu bir tarihsel veri arşivi</Text>
+        <Text style={s.noteText}>
+          Veri 9 Aralık 2011’de biter. Aralık 2011 tam ay değildir. Kaynak saat
+          dilimi belirtilmediği için tarihleri dönüştürmüyoruz. Satış tutarı kâr
+          değildir; maliyet bilgisi yoktur.
+        </Text>
+      </View>
+      <View style={s.card}>
+        <SectionTitle title="Bağlantı" />
+        <View style={s.connectionState}>
+          <View style={[s.dot, { backgroundColor: api ? C.blue : C.teal }]} />
+          <Text style={s.body}>
+            {api
+              ? "Kendi .NET API bağlantın"
+              : "Uygulamaya dahil tarihsel veri"}
+          </Text>
+        </View>
+        <Text style={s.subtle}>
+          Dahil edilen raporlar gerçek dosyadan hesaplandı; internet olmadan
+          açılır. Kendi backend’ine bağlanmak için adresini yaz.
+        </Text>
+        <TextInput
+          value={draft}
+          onChangeText={setDraft}
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="url"
+          placeholder="http://192.168.1.10:5156"
+          placeholderTextColor={C.muted}
+          style={s.apiInput}
+          accessibilityLabel="Backend API adresi"
+        />
+        {validation ? <Text style={s.errorText}>{validation}</Text> : null}
+        <Pressable
+          style={s.primaryButton}
+          onPress={() => {
+            try {
+              onConnect(normalizeApiUrl(draft));
+              setValidation("");
+            } catch (e) {
+              setValidation((e as Error).message);
+            }
+          }}
+        >
+          <Text style={s.primaryButtonText}>API’ye bağlan</Text>
+          <Icon name="arrow-forward" color="white" size={18} />
+        </Pressable>
+        {api ? (
+          <Pressable
+            onPress={() => {
+              onConnect("");
+              setDraft("");
+            }}
+            style={s.secondaryButton}
+          >
+            <Text style={s.textLink}>Dahil edilen veriye dön</Text>
+          </Pressable>
+        ) : null}
+      </View>
+      <Pressable
+        style={s.card}
+        onPress={() => Linking.openURL(manifest.sourceUrl)}
+        accessibilityRole="link"
+      >
+        <View style={s.rowBetween}>
+          <View style={s.flex}>
+            <Text style={s.h2}>Kaynağı incele</Text>
+            <Text style={s.subtle}>Chen, D. (2015) · UCI · CC BY 4.0</Text>
+          </View>
+          <Icon name="open-outline" color={C.teal} />
+        </View>
+      </Pressable>
+    </>
+  );
+}
+
+function Main() {
+  const [tab, setTab] = useState<Tab>("overview");
+  const [period, setPeriod] = useState("all");
+  const [api, setApi] = useState(process.env.EXPO_PUBLIC_RETAIL_API_URL ?? "");
+  const [manifest, setManifest] = useState(bundled.metadata);
+  const [report, setReport] = useState(bundled.reports.all);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [refresh, setRefresh] = useState(0);
+  const [periodModal, setPeriodModal] = useState(false);
+  const [detail, setDetail] = useState<Product | Customer | null>(null);
+  useEffect(() => {
+    if (!api) {
+      setManifest(bundled.metadata);
+      setReport(bundled.reports[period]);
+      setError("");
+      setLoading(false);
+      return;
+    }
+    let active = true;
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      controller.abort();
+      if (active) {
+        setError(
+          "Bağlantı zaman aşımına uğradı. API adresini ve aynı Wi-Fi ağında olduğunu kontrol et.",
+        );
+        setLoading(false);
+      }
+    }, 10000);
+    setLoading(true);
+    setError("");
+    Promise.resolve()
+      .then(() => loadRemote(normalizeApiUrl(api), period, controller.signal))
+      .then((result) => {
+        if (active && !controller.signal.aborted) {
+          setManifest(result.manifest);
+          setReport(result.report);
+        }
+      })
+      .catch((e) => {
+        if (active && !controller.signal.aborted)
+          setError((e as Error).message);
+      })
+      .finally(() => {
+        clearTimeout(timer);
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [api, period, refresh]);
+  const title = {
+    overview: "Satış özeti",
+    products: "Ürün performansı",
+    customers: "Müşteriyi anla",
+    source: "Verinin hikâyesi",
+  }[tab];
+  const periods = Object.keys(bundled.reports).sort((a, b) =>
+    a === "all" ? -1 : b === "all" ? 1 : b.localeCompare(a),
+  );
+  const product = detail && "sku" in detail ? detail : null;
+  const customer = detail && "id" in detail ? detail : null;
+  return (
+    <SafeAreaView style={s.safe} edges={["top", "bottom"]}>
+      <StatusBar style="dark" />
+      <View style={s.app}>
+        <View style={s.header}>
+          <View style={s.brand}>
+            <View style={s.logo}>
+              <Icon name="analytics" color="white" size={22} />
+            </View>
+            <View>
+              <Text style={s.brandName}>Commerce</Text>
+              <Text style={s.brandSub}>ANALYTICS</Text>
+            </View>
+          </View>
+          <Pill>{api ? "API MODU" : "TARİHSEL VERİ"}</Pill>
+        </View>
+        <ScrollView
+          key={tab}
+          style={s.scroll}
+          contentContainerStyle={s.content}
+          showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={loading && !error}
+              onRefresh={() => setRefresh((r) => r + 1)}
+              tintColor={C.teal}
+            />
+          }
+        >
+          <Text style={s.eyebrow}>MAĞAZANIN BÜYÜK RESMİ</Text>
+          <Text style={s.title}>{title}</Text>
+          <Text style={s.subtitle}>
+            {tab === "source"
+              ? "Kaynak, hesaplama kuralları ve bağlantı."
+              : "Satışlarını, ürünlerini ve müşterilerini keşfet."}
+          </Text>
+          {tab !== "source" && (
+            <Pressable
+              onPress={() => setPeriodModal(true)}
+              style={s.periodPicker}
+              accessibilityRole="button"
+              accessibilityLabel="Rapor dönemini değiştir"
+            >
+              <View style={s.periodIcon}>
+                <Icon name="calendar-outline" color={C.teal} size={18} />
+              </View>
+              <View style={s.flex}>
+                <Text style={s.periodLabel}>
+                  {period === "all" ? "Tüm dönem" : monthName(period)}
+                </Text>
+                <Text style={s.caption}>
+                  {period === "all"
+                    ? "Aralık 2010 – Aralık 2011"
+                    : period === "2011-12"
+                      ? "1–9 Aralık · kısmi ay"
+                      : "Aylık satış raporu"}
+                </Text>
+              </View>
+              <Icon name="chevron-down" color={C.muted} size={17} />
+            </Pressable>
+          )}
+          {error && tab !== "source" ? (
+            <View style={s.card}>
+              <Icon name="cloud-offline-outline" color={C.amber} size={30} />
+              <Text style={s.h2}>Veriye ulaşılamadı</Text>
+              <Text style={s.body}>{error}</Text>
+              <Pressable
+                style={s.primaryButton}
+                onPress={() => setRefresh((r) => r + 1)}
+              >
+                <Text style={s.primaryButtonText}>Tekrar dene</Text>
+              </Pressable>
+              <Pressable
+                style={s.secondaryButton}
+                onPress={() => setTab("source")}
+              >
+                <Text style={s.textLink}>Bağlantı ayarlarını aç</Text>
+              </Pressable>
+            </View>
+          ) : loading && tab !== "source" ? (
+            <View style={s.empty}>
+              <ActivityIndicator size="large" color={C.teal} />
+              <Text style={s.body}>Rapor alınıyor…</Text>
+            </View>
+          ) : (
+            <>
+              {tab === "overview" && (
+                <Overview
+                  report={report}
+                  onProducts={() => setTab("products")}
+                />
+              )}
+              {tab === "products" && (
+                <ProductList report={report} onSelect={setDetail} />
+              )}
+              {tab === "customers" && (
+                <Customers report={report} onSelect={setDetail} />
+              )}
+              {tab === "source" && (
+                <Source
+                  manifest={manifest}
+                  api={api}
+                  onConnect={(url) => {
+                    setApi(url);
+                    setError("");
+                  }}
+                />
+              )}
+            </>
+          )}
+          <Text style={s.footer}>UCI Online Retail · 2010–2011 · GBP</Text>
+        </ScrollView>
+        <View style={s.bottomNav}>
+          {tabs.map((t) => (
+            <Pressable
+              key={t.key}
+              onPress={() => setTab(t.key)}
+              style={s.navItem}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: tab === t.key }}
+              accessibilityLabel={t.label}
+            >
+              <View style={[s.navIcon, tab === t.key && s.navIconActive]}>
+                <Icon
+                  name={t.icon}
+                  size={22}
+                  color={tab === t.key ? C.teal : "#8C9AAE"}
+                />
+              </View>
+              <Text
+                style={[
+                  s.navLabel,
+                  tab === t.key && { color: C.teal, fontWeight: "700" },
+                ]}
+              >
+                {t.label}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+        <Modal
+          transparent
+          visible={periodModal}
+          animationType="slide"
+          onRequestClose={() => setPeriodModal(false)}
+        >
+          <View style={s.backdrop}>
+            <Pressable
+              style={s.backdropTouch}
+              onPress={() => setPeriodModal(false)}
+              accessibilityLabel="Dönem seçiciyi kapat"
+            />
+            <View style={s.sheet}>
+              <View style={s.sheetHandle} />
+              <View style={s.rowBetween}>
+                <Text style={s.h2}>Dönem seç</Text>
+                <Pressable
+                  onPress={() => setPeriodModal(false)}
+                  accessibilityLabel="Kapat"
+                >
+                  <Icon name="close" />
+                </Pressable>
+              </View>
+              <Text style={s.subtle}>Kaynakta bulunan tarihsel dönemler</Text>
+              <ScrollView style={{ maxHeight: 380 }}>
+                {periods.map((p) => (
+                  <Pressable
+                    style={s.periodOption}
+                    key={p}
+                    onPress={() => {
+                      setPeriod(p);
+                      setPeriodModal(false);
+                    }}
+                  >
+                    <Text
+                      style={[
+                        s.body,
+                        period === p && { color: C.teal, fontWeight: "700" },
+                      ]}
+                    >
+                      {p === "all" ? "Tüm dönem" : monthName(p)}
+                      {p === "2011-12" ? " · kısmi" : ""}
+                    </Text>
+                    {period === p && (
+                      <Icon name="checkmark-circle" color={C.teal} />
+                    )}
+                  </Pressable>
+                ))}
+              </ScrollView>
+            </View>
+          </View>
+        </Modal>
+        <Modal
+          transparent
+          visible={!!detail}
+          animationType="slide"
+          onRequestClose={() => setDetail(null)}
+        >
+          <View style={s.backdrop}>
+            <Pressable
+              style={s.backdropTouch}
+              onPress={() => setDetail(null)}
+              accessibilityLabel="Ayrıntıyı kapat"
+            />
+            <View style={s.sheet}>
+              <View style={s.sheetHandle} />
+              <View style={s.rowBetween}>
+                <Pill>{product ? "ÜRÜN DETAYI" : "MÜŞTERİ DETAYI"}</Pill>
+                <Pressable
+                  onPress={() => setDetail(null)}
+                  accessibilityLabel="Kapat"
+                >
+                  <Icon name="close" />
+                </Pressable>
+              </View>
+              <Text style={s.detailTitle}>
+                {product?.name ?? `Müşteri #${customer?.id}`}
+              </Text>
+              <Text style={s.subtle}>{product?.sku ?? customer?.country}</Text>
+              <Text style={s.detailValue}>{money(detail?.netSales ?? 0)}</Text>
+              <Text style={s.caption}>Seçili dönemde net ürün satışı</Text>
+              {product && (
+                <>
+                  <View style={s.dataRow}>
+                    <Text style={s.body}>Satılan adet</Text>
+                    <Text style={s.dataValue}>{count(product.unitsSold)}</Text>
+                  </View>
+                  <View style={s.dataRow}>
+                    <Text style={s.body}>İptal/kredi notu adedi</Text>
+                    <Text style={s.dataValue}>
+                      {count(product.creditedUnits)}
+                    </Text>
+                  </View>
+                </>
+              )}
+              {customer && (
+                <>
+                  <View style={s.dataRow}>
+                    <Text style={s.body}>Satış faturası</Text>
+                    <Text style={s.dataValue}>{customer.frequency}</Text>
+                  </View>
+                  <View style={s.dataRow}>
+                    <Text style={s.body}>Son alışverişten geçen gün</Text>
+                    <Text style={s.dataValue}>{customer.recencyDays}</Text>
+                  </View>
+                  <View style={s.dataRow}>
+                    <Text style={s.body}>Grup</Text>
+                    <Text style={s.dataValue}>
+                      {segmentNames[customer.segment]}
+                    </Text>
+                  </View>
+                </>
+              )}
+              <Pressable
+                style={s.primaryButton}
+                onPress={() => setDetail(null)}
+              >
+                <Text style={s.primaryButtonText}>Tamam</Text>
+              </Pressable>
+            </View>
+          </View>
+        </Modal>
+      </View>
+    </SafeAreaView>
+  );
+}
+
+export default function App() {
+  return (
+    <SafeAreaProvider>
+      <Main />
+    </SafeAreaProvider>
+  );
+}
+
+const s = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: C.bg },
+  app: {
+    flex: 1,
+    width: "100%",
+    maxWidth: 480,
+    alignSelf: "center",
+    backgroundColor: C.bg,
+  },
+  flex: { flex: 1 },
+  alignEnd: { alignItems: "flex-end" },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 24,
+    paddingTop: 14,
+    paddingBottom: 18,
+  },
+  brand: { flexDirection: "row", gap: 10, alignItems: "center" },
+  logo: {
+    width: 38,
+    height: 38,
+    backgroundColor: C.teal,
+    borderRadius: 13,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  brandName: {
+    fontSize: 17,
+    fontWeight: "800",
+    color: C.ink,
+    letterSpacing: -0.4,
+  },
+  brandSub: {
+    fontSize: 8,
+    color: C.muted,
+    fontWeight: "700",
+    letterSpacing: 2.1,
+    marginTop: 1,
+  },
+  pill: {
+    backgroundColor: C.mint,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderRadius: 8,
+    alignSelf: "flex-start",
+  },
+  pillText: {
+    fontSize: 9,
+    letterSpacing: 0.9,
+    fontWeight: "800",
+    color: C.teal,
+  },
+  scroll: { flex: 1 },
+  content: { paddingHorizontal: 22, paddingTop: 8, paddingBottom: 20, gap: 16 },
+  eyebrow: {
+    fontSize: 9,
+    letterSpacing: 2,
+    fontWeight: "700",
+    color: C.teal,
+    marginTop: 4,
+  },
+  title: {
+    fontSize: 31,
+    fontWeight: "800",
+    color: C.ink,
+    letterSpacing: -0.9,
+    marginTop: -6,
+  },
+  subtitle: { fontSize: 12, color: C.muted, lineHeight: 19, marginTop: -10 },
+  periodPicker: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: C.white,
+    borderWidth: 1,
+    borderColor: C.line,
+    borderRadius: 15,
+    padding: 12,
+    gap: 11,
+    marginTop: 2,
+  },
+  periodIcon: { padding: 10, backgroundColor: "#EDF7F3", borderRadius: 10 },
+  periodLabel: {
+    color: C.ink,
+    fontWeight: "700",
+    fontSize: 13,
+    marginBottom: 3,
+  },
+  caption: { color: C.muted, fontSize: 10, lineHeight: 16 },
+  hero: { borderRadius: 23, padding: 23, gap: 9 },
+  rowBetween: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 10,
+  },
+  heroCaption: {
+    color: "#95B8BF",
+    fontSize: 10,
+    letterSpacing: 1.6,
+    fontWeight: "700",
+  },
+  heroIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 12,
+    backgroundColor: "#FFFFFF0E",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  heroValue: {
+    color: "#FFF",
+    fontSize: 37,
+    letterSpacing: -1.3,
+    fontWeight: "700",
+    marginTop: -3,
+  },
+  heroSub: { color: "#9CBEBC", fontSize: 10 },
+  heroDivider: { height: 1, backgroundColor: "#FFFFFF18", marginVertical: 8 },
+  heroSmall: { color: "#9EBFBC", fontSize: 9 },
+  heroDetail: {
+    color: "#ECFAF6",
+    fontSize: 15,
+    fontWeight: "700",
+    marginTop: 5,
+  },
+  kpiGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+  kpi: {
+    width: "48%",
+    flexGrow: 1,
+    backgroundColor: "white",
+    borderRadius: 17,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: C.line,
+    gap: 8,
+  },
+  kpiIcon: {
+    width: 33,
+    height: 33,
+    borderRadius: 11,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  kpiValue: {
+    color: C.ink,
+    fontSize: 23,
+    fontWeight: "700",
+    letterSpacing: -0.7,
+    marginTop: 2,
+  },
+  card: {
+    backgroundColor: "white",
+    borderRadius: 19,
+    padding: 19,
+    borderWidth: 1,
+    borderColor: C.line,
+    gap: 10,
+  },
+  sectionTitle: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 4,
+    gap: 8,
+  },
+  h2: { color: C.ink, fontSize: 15, fontWeight: "700", letterSpacing: -0.25 },
+  body: { fontSize: 12, color: "#53647B", lineHeight: 20 },
+  subtle: { fontSize: 11, color: C.muted, lineHeight: 18 },
+  chartTop: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 4,
+  },
+  chartValue: {
+    fontSize: 22,
+    color: C.ink,
+    fontWeight: "700",
+    marginTop: 3,
+    letterSpacing: -0.6,
+  },
+  legend: { flexDirection: "row", alignItems: "center", gap: 5 },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: C.teal },
+  chartAxis: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginTop: -4,
+  },
+  footnote: { fontSize: 10, color: C.muted, lineHeight: 17, marginTop: 5 },
+  insight: {
+    flexDirection: "row",
+    gap: 12,
+    padding: 16,
+    borderRadius: 15,
+    backgroundColor: "#E7F3ED",
+  },
+  insightIcon: { marginTop: 1 },
+  insightTitle: {
+    fontSize: 12,
+    color: "#24675B",
+    fontWeight: "700",
+    marginBottom: 4,
+  },
+  insightText: { fontSize: 11, color: "#4A766B", lineHeight: 18 },
+  miniProduct: {
+    flexDirection: "row",
+    gap: 10,
+    alignItems: "center",
+    borderTopWidth: 1,
+    borderTopColor: "#F0F3F8",
+    paddingTop: 12,
+    marginTop: 1,
+  },
+  productIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  productName: {
+    fontSize: 11,
+    color: C.ink,
+    fontWeight: "600",
+    lineHeight: 17,
+    marginBottom: 3,
+  },
+  listValue: { color: C.ink, fontSize: 12, fontWeight: "700" },
+  textLink: { color: C.teal, fontSize: 11, fontWeight: "700" },
+  countryRow: { gap: 7, marginBottom: 5 },
+  barTrack: { height: 5, borderRadius: 5, backgroundColor: "#F1F5F6" },
+  barFill: { height: 5, borderRadius: 5 },
+  search: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingHorizontal: 14,
+    height: 48,
+    borderRadius: 13,
+    borderWidth: 1,
+    borderColor: C.line,
+    backgroundColor: "white",
+  },
+  searchInput: {
+    flex: 1,
+    color: C.ink,
+    fontSize: 12,
+    height: "100%",
+    outlineWidth: 0,
+  },
+  switchRow: {
+    flexDirection: "row",
+    backgroundColor: "#E8EDF4",
+    padding: 4,
+    borderRadius: 12,
+    gap: 3,
+  },
+  switchButton: {
+    flex: 1,
+    paddingVertical: 10,
+    alignItems: "center",
+    borderRadius: 9,
+  },
+  switchActive: { backgroundColor: "white" },
+  switchText: { fontSize: 11, color: C.muted, fontWeight: "600" },
+  switchTextActive: { color: C.ink, fontWeight: "700" },
+  productRow: {
+    flexDirection: "row",
+    gap: 10,
+    paddingVertical: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: "#F0F3F8",
+    alignItems: "center",
+  },
+  rank: { color: "#ABB7C6", fontSize: 11, fontWeight: "700", width: 20 },
+  filterChips: { gap: 7, paddingVertical: 2 },
+  filterChip: {
+    borderRadius: 18,
+    paddingHorizontal: 13,
+    paddingVertical: 9,
+    borderWidth: 1,
+    borderColor: C.line,
+    backgroundColor: "white",
+  },
+  filterSelected: { backgroundColor: C.teal, borderColor: C.teal },
+  chipText: { fontSize: 11, color: C.muted, fontWeight: "600" },
+  customerRow: {
+    flexDirection: "row",
+    gap: 11,
+    alignItems: "center",
+    paddingVertical: 13,
+    borderBottomWidth: 1,
+    borderBottomColor: "#F0F3F8",
+  },
+  avatar: {
+    width: 36,
+    height: 36,
+    borderRadius: 13,
+    backgroundColor: "#EBF2F7",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  avatarText: { fontSize: 12, color: "#55748D", fontWeight: "700" },
+  segment: { fontSize: 9, color: C.teal, marginTop: 4, fontWeight: "600" },
+  note: { backgroundColor: "#EDF1F7", padding: 17, borderRadius: 15, gap: 7 },
+  noteTitle: { color: "#425874", fontSize: 12, fontWeight: "700" },
+  noteText: { color: "#718198", fontSize: 11, lineHeight: 19 },
+  heatRow: {
+    flexDirection: "row",
+    gap: 5,
+    marginVertical: 3,
+    alignItems: "center",
+  },
+  heatLabel: { width: 112 },
+  heatMonth: { fontSize: 10, color: C.ink, fontWeight: "600", marginBottom: 3 },
+  heatHead: { width: 48, textAlign: "center", color: C.muted, fontSize: 10 },
+  heatCell: {
+    width: 48,
+    height: 43,
+    borderRadius: 7,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  heatValue: { fontSize: 11, color: "#267264", fontWeight: "700" },
+  sourceHero: {
+    alignItems: "center",
+    paddingVertical: 20,
+    paddingHorizontal: 8,
+    gap: 12,
+  },
+  verifiedIcon: {
+    width: 66,
+    height: 66,
+    borderRadius: 24,
+    backgroundColor: C.mint,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  sourceTitle: {
+    fontSize: 21,
+    fontWeight: "700",
+    color: C.ink,
+    letterSpacing: -0.6,
+    textAlign: "center",
+  },
+  sourceText: {
+    fontSize: 12,
+    color: C.muted,
+    lineHeight: 20,
+    textAlign: "center",
+    maxWidth: 280,
+  },
+  dataRow: {
+    flexDirection: "row",
+    gap: 12,
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingVertical: 9,
+    borderBottomWidth: 1,
+    borderBottomColor: "#F1F4F8",
+  },
+  dataValue: {
+    color: C.ink,
+    fontSize: 11,
+    fontWeight: "600",
+    textAlign: "right",
+  },
+  connectionState: { flexDirection: "row", gap: 8, alignItems: "center" },
+  apiInput: {
+    backgroundColor: C.bg,
+    borderWidth: 1,
+    borderColor: C.line,
+    borderRadius: 10,
+    height: 44,
+    paddingHorizontal: 12,
+    fontSize: 12,
+    color: C.ink,
+    marginTop: 6,
+  },
+  errorText: { fontSize: 11, color: "#B45637", lineHeight: 18 },
+  primaryButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 9,
+    borderRadius: 12,
+    backgroundColor: C.teal,
+    padding: 14,
+    marginTop: 9,
+  },
+  primaryButtonText: { color: "white", fontSize: 12, fontWeight: "700" },
+  secondaryButton: { alignItems: "center", padding: 10, marginTop: 3 },
+  empty: { paddingVertical: 35, gap: 12, alignItems: "center" },
+  footer: {
+    textAlign: "center",
+    fontSize: 9,
+    color: "#96A4B6",
+    marginTop: 7,
+    marginBottom: 10,
+  },
+  bottomNav: {
+    backgroundColor: "white",
+    borderTopWidth: 1,
+    borderTopColor: C.line,
+    flexDirection: "row",
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+  },
+  navItem: { flex: 1, alignItems: "center", paddingVertical: 2, gap: 4 },
+  navIcon: {
+    width: 42,
+    height: 31,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 10,
+  },
+  navIconActive: { backgroundColor: "#E5F4EE" },
+  navLabel: { fontSize: 9, color: "#8C9AAE" },
+  backdrop: {
+    flex: 1,
+    backgroundColor: "#0E1C37AA",
+    justifyContent: "flex-end",
+    alignItems: "center",
+  },
+  backdropTouch: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0 },
+  sheet: {
+    width: "100%",
+    maxWidth: 480,
+    backgroundColor: "white",
+    padding: 25,
+    paddingBottom: 36,
+    borderTopLeftRadius: 27,
+    borderTopRightRadius: 27,
+    gap: 12,
+  },
+  sheetHandle: {
+    width: 35,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: "#DDE3EC",
+    alignSelf: "center",
+    marginTop: -12,
+    marginBottom: 8,
+  },
+  periodOption: {
+    paddingVertical: 15,
+    borderBottomWidth: 1,
+    borderBottomColor: C.line,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  detailTitle: {
+    color: C.ink,
+    fontSize: 22,
+    fontWeight: "700",
+    lineHeight: 30,
+    marginTop: 8,
+  },
+  detailValue: {
+    color: C.teal,
+    fontSize: 33,
+    fontWeight: "700",
+    marginTop: 10,
+    letterSpacing: -0.8,
+  },
+});

@@ -1,0 +1,19 @@
+{
+  "expo": {
+    "name": "Commerce Analytics",
+    "slug": "commerce-analytics-mobile",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#F4F7FB",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.ecommerceanalytics.mobile"
+    },
+    "android": {
+      "package": "com.ecommerceanalytics.mobile",
+      "edgeToEdgeEnabled": true
+    },
+    "web": { "name": "Commerce Analytics", "bundler": "metro" }
+  }
+}

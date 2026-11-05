@@ -1,0 +1,34 @@
+{
+  "succeeded": true,
+  "postgresVersion": "18.6",
+  "sourceRows": 541909,
+  "classifiedRows": {
+    "sale": 522540,
+    "credit": 8668,
+    "duplicate": 5268,
+    "non_revenue": 2512,
+    "non_merchandise": 2921
+  },
+  "independentlyReconciledReports": 14,
+  "idempotent": true,
+  "httpChecks": {
+    "/health/live": 200,
+    "/health/ready": 200,
+    "/api/retail/manifest": 200,
+    "/api/retail/reports/all": 200,
+    "/api/retail/reports/2011-12": 200,
+    "/api/retail/reports/invalid": 400,
+    "/api/retail/reports/2026-01": 404
+  },
+  "summary": {
+    "credits": 475901.16,
+    "netSales": 9771318.16,
+    "unitsSold": 5561387,
+    "creditRate": 4.64,
+    "grossSales": 10247219.32,
+    "invoiceCount": 19773,
+    "customerCount": 4334,
+    "averageInvoice": 518.24,
+    "anonymousSaleLines": 131387
+  }
+}

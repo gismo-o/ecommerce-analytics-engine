@@ -1,0 +1,139 @@
+{
+  "sourceRows": 541909,
+  "classifications": {
+    "sale": 522540,
+    "credit": 8668,
+    "duplicate": 5268,
+    "non_merchandise": 2921,
+    "non_revenue": 2512
+  },
+  "eligibleRows": 531208,
+  "reports": {
+    "all": {
+      "grossSales": 10247219.32,
+      "credits": 475901.16,
+      "netSales": 9771318.16,
+      "invoiceCount": 19773,
+      "customerCount": 4334,
+      "unitsSold": 5561387,
+      "anonymousSaleLines": 131387
+    },
+    "2010-12": {
+      "grossSales": 775638.36,
+      "credits": 17547.86,
+      "netSales": 758090.5,
+      "invoiceCount": 1550,
+      "customerCount": 884,
+      "unitsSold": 357529,
+      "anonymousSaleLines": 15257
+    },
+    "2011-01": {
+      "grossSales": 670380.24,
+      "credits": 91525.05,
+      "netSales": 578855.19,
+      "invoiceCount": 1081,
+      "customerCount": 739,
+      "unitsSold": 386738,
+      "anonymousSaleLines": 13006
+    },
+    "2011-02": {
+      "grossSales": 507799.87,
+      "credits": 8335.52,
+      "netSales": 499464.35,
+      "invoiceCount": 1093,
+      "customerCount": 757,
+      "unitsSold": 282627,
+      "anonymousSaleLines": 7111
+    },
+    "2011-03": {
+      "grossSales": 689833.51,
+      "credits": 10504.3,
+      "netSales": 679329.21,
+      "invoiceCount": 1440,
+      "customerCount": 973,
+      "unitsSold": 376182,
+      "anonymousSaleLines": 8551
+    },
+    "2011-04": {
+      "grossSales": 515377.99,
+      "credits": 33316.06,
+      "netSales": 482061.93,
+      "invoiceCount": 1235,
+      "customerCount": 853,
+      "unitsSold": 307651,
+      "anonymousSaleLines": 6397
+    },
+    "2011-05": {
+      "grossSales": 739953.0,
+      "credits": 8948.23,
+      "netSales": 731004.77,
+      "invoiceCount": 1668,
+      "customerCount": 1054,
+      "unitsSold": 394653,
+      "anonymousSaleLines": 7772
+    },
+    "2011-06": {
+      "grossSales": 737558.98,
+      "credits": 13713.84,
+      "netSales": 723845.14,
+      "invoiceCount": 1525,
+      "customerCount": 990,
+      "unitsSold": 388124,
+      "anonymousSaleLines": 8692
+    },
+    "2011-07": {
+      "grossSales": 688219.34,
+      "credits": 11407.26,
+      "netSales": 676812.08,
+      "invoiceCount": 1452,
+      "customerCount": 946,
+      "unitsSold": 399291,
+      "anonymousSaleLines": 11719
+    },
+    "2011-08": {
+      "grossSales": 724216.5,
+      "credits": 22926.57,
+      "netSales": 701289.93,
+      "invoiceCount": 1339,
+      "customerCount": 933,
+      "unitsSold": 420695,
+      "anonymousSaleLines": 7424
+    },
+    "2011-09": {
+      "grossSales": 1028320.38,
+      "credits": 16980.64,
+      "netSales": 1011339.74,
+      "invoiceCount": 1818,
+      "customerCount": 1259,
+      "unitsSold": 568701,
+      "anonymousSaleLines": 9185
+    },
+    "2011-10": {
+      "grossSales": 1103314.25,
+      "credits": 41613.03,
+      "netSales": 1061701.22,
+      "invoiceCount": 2005,
+      "customerCount": 1361,
+      "unitsSold": 619597,
+      "anonymousSaleLines": 9695
+    },
+    "2011-11": {
+      "grossSales": 1452115.98,
+      "credits": 24991.44,
+      "netSales": 1427124.54,
+      "invoiceCount": 2751,
+      "customerCount": 1660,
+      "unitsSold": 746952,
+      "anonymousSaleLines": 18789
+    },
+    "2011-12": {
+      "grossSales": 614490.92,
+      "credits": 174091.36,
+      "netSales": 440399.56,
+      "invoiceCount": 816,
+      "customerCount": 614,
+      "unitsSold": 312647,
+      "anonymousSaleLines": 7789
+    }
+  }
+}
