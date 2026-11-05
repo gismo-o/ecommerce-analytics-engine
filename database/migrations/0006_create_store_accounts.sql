@@ -1,10 +1,11 @@
 -- Identity model generated with AccountDbContext / EF Core 10; applied only through DbUp.
-DO $EF$
+-- Untagged dollar quoting is intentional for compatibility with DbUp substitution.
+DO $$
 BEGIN
     IF NOT EXISTS(SELECT 1 FROM pg_namespace WHERE nspname = 'accounts') THEN
         CREATE SCHEMA accounts;
     END IF;
-END $EF$;
+END $$;
 
 
 CREATE TABLE accounts."AspNetRoles" (

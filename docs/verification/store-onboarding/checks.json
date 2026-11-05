@@ -37,7 +37,7 @@
     "README.md": "cc017ea990015155ee0e8a16601f95ca1a57aeaade8df8f3858783e5ca5f7af3",
     "database/imports/sales-template.csv": "b2c5a796a690687de371a99222e062440fff16b14060aaabda32c815a6dd9976",
     "database/imports/sample-store-sales.csv": "34bdc5050fedf4cd0868f9fe2f7e40cd0de0f1665d8cb8f5f512e388d5612aa4",
-    "database/migrations/0006_create_store_accounts.sql": "7136803787ae56825a17fd76264d16f60273266bb4f8ddbccd1d9804e0334245",
+    "database/migrations/0006_create_store_accounts.sql": "c1adf4fd548aca4dd2d24a99b3357eb08d32848677f9f81a025f2ae60ee33bd5",
     "database/setup/0004_store_runtime_permissions.sql": "f161db1b2fb7d3fcfe6144e828058ef41d1b34a9a1a2a32b4c202cc6247c28d3",
     "docs/operations/store-onboarding.md": "053956e005225250cdbea55f39e7f1f1510d28b008b22e287e82d942bcf1b1f8",
     "mobile/ECommerceAnalytics.Mobile/App.tsx": "5f6def80e7b824ce7ed799f020e9ec4d9cffaf9ab06d600865cbfa1b58f57b54",
@@ -72,5 +72,10 @@
     "tests/ECommerceAnalytics.IntegrationTests/Stores/StoreSecurityTests.cs": "4f9bab1d5e1ffcee808e95c0b7957bcf8ea3c0f27a12d3f1391d344e88a1d284",
     "tests/ECommerceAnalytics.UnitTests/ECommerceAnalytics.UnitTests.csproj": "b5adaad28980dabf85d9e12fe81c5d9fecab61bfea1ce44332a8cd3f87a1da41",
     "tests/ECommerceAnalytics.UnitTests/Stores/StoreImportTests.cs": "c1e06fc9eee467dbe578f8b8398d5c91cd14f3521112d8afea92b2355f61dd96"
+  },
+  "migrationDelimiterFix": {
+    "recordedAtUtc": "2026-11-05T23:28:17.571414+00:00",
+    "reason": "DbUp treats the EF-generated named dollar tag as a substitution variable. Use untagged PostgreSQL dollar quoting.",
+    "verification": "pending hosted DbUp migration apply/check and full suites"
   }
 }
