@@ -1,0 +1,131 @@
+{
+  "Issue": 48,
+  "SourceCommit": "8b371022baa57fd89e2aec3dc0d43077d2506681",
+  "RecordedAtUtc": "2026-11-05T14:11:04.1383478Z",
+  "Mode": "full",
+  "Database": "ecommerce_analytics_tests",
+  "ConnectionSource": "local Compose; connection strings omitted",
+  "RunSucceeded": true,
+  "Steps": [
+    {
+      "Name": "dotnet-info",
+      "ExitCode": 0,
+      "ElapsedMs": 579
+    },
+    {
+      "Name": "compose-version",
+      "ExitCode": 0,
+      "ElapsedMs": 62
+    },
+    {
+      "Name": "restore",
+      "ExitCode": 0,
+      "ElapsedMs": 6422
+    },
+    {
+      "Name": "build",
+      "ExitCode": 0,
+      "ElapsedMs": 18879
+    },
+    {
+      "Name": "provision",
+      "ExitCode": 0,
+      "ElapsedMs": 379
+    },
+    {
+      "Name": "migrations-apply",
+      "ExitCode": 0,
+      "ElapsedMs": 2262
+    },
+    {
+      "Name": "migrations-check",
+      "ExitCode": 0,
+      "ElapsedMs": 1553
+    },
+    {
+      "Name": "seed",
+      "ExitCode": 0,
+      "ElapsedMs": 262
+    },
+    {
+      "Name": "fixture-before",
+      "ExitCode": 0,
+      "ElapsedMs": 348
+    },
+    {
+      "Name": "sql-core",
+      "ExitCode": 0,
+      "ElapsedMs": 292
+    },
+    {
+      "Name": "sql-reference",
+      "ExitCode": 0,
+      "ElapsedMs": 364
+    },
+    {
+      "Name": "sql-topn",
+      "ExitCode": 0,
+      "ElapsedMs": 420
+    },
+    {
+      "Name": "summary-refresh",
+      "ExitCode": 0,
+      "ElapsedMs": 1616
+    },
+    {
+      "Name": "summary-verify",
+      "ExitCode": 0,
+      "ElapsedMs": 238
+    },
+    {
+      "Name": "unit-test",
+      "ExitCode": 0,
+      "ElapsedMs": 3206
+    },
+    {
+      "Name": "integration-test",
+      "ExitCode": 0,
+      "ElapsedMs": 25729
+    },
+    {
+      "Name": "fixture-after",
+      "ExitCode": 0,
+      "ElapsedMs": 156
+    }
+  ],
+  "TestCounts": {
+    "unit": {
+      "Total": 55,
+      "Passed": 55,
+      "Failed": 0,
+      "Skipped": 0
+    },
+    "integration": {
+      "Total": 221,
+      "Passed": 221,
+      "Failed": 0,
+      "Skipped": 0
+    }
+  },
+  "SourceSha256": {
+    ".github/workflows/ci.yml": "67E1C97884F5E3EF88ACCF9D8A044777503E03122E617D93E1033317D66D1F49",
+    "compose.yaml": "C98805D3115855B397B19E6DBD0DC8AFA436972FF597FD1FFDC11A86FB972FC9",
+    "database/migrations/0001_create_analytics_schema.sql": "9BB13B06F16B09B6D32E619897370023B4B49E50B95D6F7FFE8D244CD46DB22B",
+    "database/migrations/0002_create_core_tables.sql": "2B3BDAA26C3DC82DBD301DD37C03B7F95FB24B620D4FF6CB75356AF73A1F6B4E",
+    "database/migrations/0003_add_completed_orders_date_index.sql": "458367B1FF6FA1DC24E6FFF48D8ADB788BC385FFCDC2D06D1068CCB29E7C2910",
+    "database/migrations/0004_create_revenue_summary.sql": "1DE92257D17E91D0BD3D8DC7FAD0C8C0AFD98AE1B57AD2F12BCCCB964D6CA1F7",
+    "database/queries/revenue_summary.sql": "F4F7320D824CF22A216DA28FA26C18BDF847C6D2F4F5E00B6DE28D99AF49E477",
+    "database/queries/top_products_per_category.sql": "FB024892F7ACAA82E0887FEF451F231724C1C2A69F4CFF0A5967A0AFCDCD9BC9",
+    "database/seeds/0001_reference_dataset.sql": "B6F60DD0DA02F3CC7B2325B407BA9B18CA7F96DFA9B419E131FAA828DD59CFF3",
+    "database/setup/0001_create_test_database.sql": "7D28B5891887369E077ADACE40DD6D7DC5A0D08EBC8D1212039DDCF0BB7D5D85",
+    "database/setup/0002_verify_test_fixture.sql": "BA5A855C6D5C0B845021D775BD083BFC6BB5007B89E4142925F04A346D165D28",
+    "database/setup/0003_verify_test_summary.sql": "8C4D0B9FA43E63309D45263BEF11FF885F4EC7FCDBCAFB8411780BAAAF32C95F",
+    "database/tests/0002_core_tables_checks.sql": "21446CAA8238D6BE0D3BFB3C1A655061B2C38A5C47736B40ABCEFDA057683E7A",
+    "database/tests/0003_reference_dataset_checks.sql": "A8FDD49E820E3F5CD15A63947538C643A4D4CCD3401E589A7C23C22C85E53009",
+    "database/tests/0004_top_products_per_category_checks.sql": "FBCD3FA30D0F8F4EEAF37A6719322FAAB148FC1CB7CFA382D1002CF49971F99E",
+    "ECommerceAnalytics.slnx": "FB15FC3D69F837D23D4FF0E22F9B7EA1CBD802AF130D9C690030FF0FB761B486",
+    "global.json": "EA832B7DB9570FB51750EC78EE59F5980F6C7A3B49D7E681FEA6AA3533DE794B",
+    "scripts/verify-project.ps1": "6670D4F93CD8BEC323DAFC4DDC88873B1D1E69E637C1F9602B6ED932849513E4",
+    "tests/ECommerceAnalytics.IntegrationTests/AssemblyInfo.cs": "C20800DB68FB5D70592E1DC975647507A7B0C3681D3306D65B76E051ED358110"
+  }
+}

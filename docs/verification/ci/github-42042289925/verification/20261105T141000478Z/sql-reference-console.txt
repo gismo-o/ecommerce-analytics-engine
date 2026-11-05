@@ -1,0 +1,12 @@
+NOTICE:  PASS: Referans kayit sayilari dogru.
+NOTICE:  PASS: 5 tamamlanmis siparis, 14 adet, 650 TRY.
+NOTICE:  PASS: Pending/cancelled siparisler gelir disinda.
+NOTICE:  PASS: Gunluk gelir, adet ve siparis sayilari dogru.
+NOTICE:  PASS: Aylik gelir, adet ve siparis sayilari dogru.
+NOTICE:  PASS: Ay sinirindaki siparis subat ayina dahil edildi.
+NOTICE:  PASS: Urun gelirleri, adetleri ve DENSE_RANK sonuclari dogru.
+NOTICE:  PASS: Kategori gelirleri ve adetleri dogru.
+NOTICE:  PASS: Pasif urunun gecmis satislari analize dahil.
+NOTICE:  PASS: RFM recency, frequency ve monetary degerleri dogru.
+NOTICE:  PASS: Cohort boyutlari, aktif musteriler ve retention dogru.
+NOTICE:  PASS: Sifir satisli gunler, kumulatif gelir ve hareketli ortalama dogru.

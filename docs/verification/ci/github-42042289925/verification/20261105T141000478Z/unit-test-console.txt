@@ -1,0 +1,5 @@
+Test run for /home/runner/work/ecommerce-analytics-engine/ecommerce-analytics-engine/tests/ECommerceAnalytics.UnitTests/bin/Release/net10.0/ECommerceAnalytics.UnitTests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+Results File: /home/runner/work/ecommerce-analytics-engine/ecommerce-analytics-engine/artifacts/verification/20261105T141000478Z/unit/unit.trx
+
+Passed!  - Failed:     0, Passed:    55, Skipped:     0, Total:    55, Duration: 169 ms - ECommerceAnalytics.UnitTests.dll (net10.0)

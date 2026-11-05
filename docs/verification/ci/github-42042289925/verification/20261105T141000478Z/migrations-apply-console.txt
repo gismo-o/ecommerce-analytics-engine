@@ -1,0 +1,13 @@
+Migration işlemi başlatılıyor...
+2026-11-05 14:10:29 +00:00 [INF] Beginning database upgrade
+2026-11-05 14:10:29 +00:00 [INF] Checking whether journal table exists
+2026-11-05 14:10:29 +00:00 [INF] Journal table does not exist
+2026-11-05 14:10:29 +00:00 [INF] Executing Database Server script 'Migrations.0001_create_analytics_schema.sql'
+2026-11-05 14:10:29 +00:00 [INF] Checking whether journal table exists
+2026-11-05 14:10:29 +00:00 [INF] Creating the "public"."schema_versions" table
+2026-11-05 14:10:29 +00:00 [INF] The "public"."schema_versions" table has been created
+2026-11-05 14:10:29 +00:00 [INF] Executing Database Server script 'Migrations.0002_create_core_tables.sql'
+2026-11-05 14:10:29 +00:00 [INF] Executing Database Server script 'Migrations.0003_add_completed_orders_date_index.sql'
+2026-11-05 14:10:29 +00:00 [INF] Executing Database Server script 'Migrations.0004_create_revenue_summary.sql'
+2026-11-05 14:10:29 +00:00 [INF] Upgrade successful
+Migration işlemi başarıyla tamamlandı.

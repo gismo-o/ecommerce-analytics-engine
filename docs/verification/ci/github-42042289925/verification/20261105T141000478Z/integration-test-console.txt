@@ -1,0 +1,5 @@
+Test run for /home/runner/work/ecommerce-analytics-engine/ecommerce-analytics-engine/tests/ECommerceAnalytics.IntegrationTests/bin/Release/net10.0/ECommerceAnalytics.IntegrationTests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+Results File: /home/runner/work/ecommerce-analytics-engine/ecommerce-analytics-engine/artifacts/verification/20261105T141000478Z/integration/integration.trx
+
+Passed!  - Failed:     0, Passed:   221, Skipped:     0, Total:   221, Duration: 22 s - ECommerceAnalytics.IntegrationTests.dll (net10.0)

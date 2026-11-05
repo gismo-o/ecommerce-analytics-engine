@@ -1,0 +1,4 @@
+Migration durumu kontrol ediliyor...
+2026-11-05 14:10:31 +00:00 [INF] Checking whether journal table exists
+2026-11-05 14:10:31 +00:00 [INF] Fetching list of already executed scripts.
+Migration durumu güncel. Bekleyen migration bulunamadı.

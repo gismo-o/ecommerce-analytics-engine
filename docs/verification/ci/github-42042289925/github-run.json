@@ -1,0 +1,127 @@
+{
+  "Issue": 48,
+  "Milestone": "M13 - Operational Readiness",
+  "RunId": 42042289925,
+  "RunAttempt": 1,
+  "RunUrl": "https://github.com/gismo-o/ecommerce-analytics-engine/actions/runs/42042289925",
+  "HeadSha": "8b371022baa57fd89e2aec3dc0d43077d2506681",
+  "Branch": "ci/reproducible-tests",
+  "Event": "push",
+  "Status": "completed",
+  "Conclusion": "success",
+  "CreatedAtUtc": "2026-11-05T14:09:35Z",
+  "CompletedAtUtc": "2026-11-05T14:11:09Z",
+  "Jobs": [
+    {
+      "id": 127295931196,
+      "name": "Build, SQL, Unit and Integration",
+      "status": "completed",
+      "conclusion": "success",
+      "run_id": 42042289925,
+      "logs_url": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1
+        },
+        {
+          "name": "Checkout source",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2
+        },
+        {
+          "name": "Install .NET SDK",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3
+        },
+        {
+          "name": "Start disposable PostgreSQL",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4
+        },
+        {
+          "name": "Verify project",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5
+        },
+        {
+          "name": "Collect PostgreSQL log",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6
+        },
+        {
+          "name": "Upload verification evidence",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7
+        },
+        {
+          "name": "Stop disposable PostgreSQL",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 8
+        },
+        {
+          "name": "Post Install .NET SDK",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 15
+        },
+        {
+          "name": "Post Checkout source",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 16
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 17
+        }
+      ]
+    }
+  ],
+  "Artifact": {
+    "Id": 13423136050,
+    "Name": "verification-42042289925-1",
+    "SizeBytes": 85591,
+    "Sha256": "dc1121b1fc5ce3ce9856fd03dceca62e7133a0dce22ddf4a24fcac5b439f26cf",
+    "OriginalExpiresAtUtc": "2026-11-12T14:11:04Z",
+    "Url": "https://github.com/gismo-o/ecommerce-analytics-engine/actions/runs/42042289925/artifacts/13423136050"
+  },
+  "Verification": {
+    "ArtifactDigestMatched": true,
+    "OriginalTrxParsed": true,
+    "UnitPassed": 55,
+    "IntegrationPassed": 221,
+    "Failed": 0,
+    "Skipped": 0,
+    "PipelineSteps": 17,
+    "EveryStepExitCodeZero": true,
+    "FinalFixture": {
+      "Customers": 4,
+      "Categories": 2,
+      "Products": 4,
+      "Orders": 7,
+      "OrderItems": 11,
+      "CompletedOrders": 5,
+      "QuantitySold": 14,
+      "Revenue": 650
+    }
+  },
+  "ToolVersions": {
+    "DotnetSdk": "10.0.403",
+    "DotnetRuntime": "10.0.14",
+    "Postgres": "18.6",
+    "DockerCompose": "v2.38.2",
+    "RunnerOS": "Ubuntu 24.04.5"
+  }
+}

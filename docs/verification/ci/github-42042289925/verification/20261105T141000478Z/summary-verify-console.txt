@@ -1,0 +1,1 @@
+{"revenue": 650.00, "database": "ecommerce_analytics_tests", "orderCount": 5, "snapshotVersion": 1}

@@ -1,0 +1,18 @@
+NOTICE:  PASS: Geçerli kayıtlar oluşturuldu.
+NOTICE:  PASS: Yinelenen müşteri kodu reddedildi.
+NOTICE:  PASS: Boş müşteri kodu reddedildi.
+NOTICE:  PASS: Negatif fiyat reddedildi.
+NOTICE:  PASS: Tutarsız tamamlanma zamanı reddedildi.
+NOTICE:  PASS: Sıfır adet reddedildi.
+NOTICE:  PASS: Aşırı indirim reddedildi.
+NOTICE:  PASS: Geçersiz ürün bağlantısı reddedildi.
+NOTICE:  PASS: Siparişte kullanılan ürünün silinmesi engellendi.
+NOTICE:  PASS: Güncel fiyat değişti; geçmiş satış geliri 180 TRY kaldı.
+NOTICE:  PASS: Yinelenen kalem numarasi reddedildi.
+NOTICE:  PASS: Gecersiz siparis durumu reddedildi.
+NOTICE:  PASS: Desteklenmeyen para birimi reddedildi.
+NOTICE:  PASS: Erken tamamlanma zamani reddedildi.
+NOTICE:  PASS: Pending siparisin tamamlanma zamani reddedildi.
+NOTICE:  PASS: Sifir kalem numarasi reddedildi.
+NOTICE:  PASS: Negatif birim fiyat reddedildi.
+NOTICE:  PASS: Negatif indirim reddedildi.

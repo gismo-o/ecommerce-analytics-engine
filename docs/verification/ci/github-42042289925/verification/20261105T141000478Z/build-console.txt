@@ -1,0 +1,20 @@
+  ECommerceAnalytics.Domain -> /home/runner/work/ecommerce-analytics-engine/ecommerce-analytics-engine/src/ECommerceAnalytics.Domain/bin/Release/net10.0/ECommerceAnalytics.Domain.dll
+  ECommerceAnalytics.Application -> /home/runner/work/ecommerce-analytics-engine/ecommerce-analytics-engine/src/ECommerceAnalytics.Application/bin/Release/net10.0/ECommerceAnalytics.Application.dll
+  ECommerceAnalytics.Migrations -> /home/runner/work/ecommerce-analytics-engine/ecommerce-analytics-engine/src/ECommerceAnalytics.Migrations/bin/Release/net10.0/ECommerceAnalytics.Migrations.dll
+  ECommerceAnalytics.UnitTests -> /home/runner/work/ecommerce-analytics-engine/ecommerce-analytics-engine/tests/ECommerceAnalytics.UnitTests/bin/Release/net10.0/ECommerceAnalytics.UnitTests.dll
+  ECommerceAnalytics.ApiBenchmark -> /home/runner/work/ecommerce-analytics-engine/ecommerce-analytics-engine/tools/ECommerceAnalytics.ApiBenchmark/bin/Release/net10.0/ECommerceAnalytics.ApiBenchmark.dll
+  ECommerceAnalytics.Dashboard -> /home/runner/work/ecommerce-analytics-engine/ecommerce-analytics-engine/src/ECommerceAnalytics.Dashboard/bin/Release/net10.0/ECommerceAnalytics.Dashboard.dll
+  ECommerceAnalytics.DataGenerator -> /home/runner/work/ecommerce-analytics-engine/ecommerce-analytics-engine/tools/ECommerceAnalytics.DataGenerator/bin/Release/net10.0/ECommerceAnalytics.DataGenerator.dll
+  ECommerceAnalytics.Infrastructure -> /home/runner/work/ecommerce-analytics-engine/ecommerce-analytics-engine/src/ECommerceAnalytics.Infrastructure/bin/Release/net10.0/ECommerceAnalytics.Infrastructure.dll
+  ECommerceAnalytics.RevenueSummaryRefresh -> /home/runner/work/ecommerce-analytics-engine/ecommerce-analytics-engine/tools/ECommerceAnalytics.RevenueSummaryRefresh/bin/Release/net10.0/ECommerceAnalytics.RevenueSummaryRefresh.dll
+  ECommerceAnalytics.Api -> /home/runner/work/ecommerce-analytics-engine/ecommerce-analytics-engine/src/ECommerceAnalytics.Api/bin/Release/net10.0/ECommerceAnalytics.Api.dll
+/home/runner/work/ecommerce-analytics-engine/ecommerce-analytics-engine/tests/ECommerceAnalytics.IntegrationTests/Analytics/Sales/SalesAnalyticsEdgeCaseTests.cs(234,28): warning xUnit2031: Do not use a Where clause to filter before calling Assert.Single. Use the overload of Assert.Single that accepts a filtering function. (https://xunit.net/xunit.analyzers/rules/xUnit2031) [/home/runner/work/ecommerce-analytics-engine/ecommerce-analytics-engine/tests/ECommerceAnalytics.IntegrationTests/ECommerceAnalytics.IntegrationTests.csproj]
+  ECommerceAnalytics.IntegrationTests -> /home/runner/work/ecommerce-analytics-engine/ecommerce-analytics-engine/tests/ECommerceAnalytics.IntegrationTests/bin/Release/net10.0/ECommerceAnalytics.IntegrationTests.dll
+
+Build succeeded.
+
+/home/runner/work/ecommerce-analytics-engine/ecommerce-analytics-engine/tests/ECommerceAnalytics.IntegrationTests/Analytics/Sales/SalesAnalyticsEdgeCaseTests.cs(234,28): warning xUnit2031: Do not use a Where clause to filter before calling Assert.Single. Use the overload of Assert.Single that accepts a filtering function. (https://xunit.net/xunit.analyzers/rules/xUnit2031) [/home/runner/work/ecommerce-analytics-engine/ecommerce-analytics-engine/tests/ECommerceAnalytics.IntegrationTests/ECommerceAnalytics.IntegrationTests.csproj]
+    1 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:18.48
