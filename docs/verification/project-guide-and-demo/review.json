@@ -1,0 +1,330 @@
+{
+  "Issue": 49,
+  "Milestone": "M13 - Operational Readiness",
+  "ReviewedOn": "2026-11-05",
+  "SourceBaseline": "9f22a5bb42e87b09c671cc22b4fdceeec9f462d5",
+  "CommitStatus": "pending",
+  "ScreenshotPagesObserved": 4,
+  "OriginalPngCount": 5,
+  "Screenshots": [
+    {
+      "File": "docs/demo/screenshots/overview.png",
+      "OriginalAttachment": "image(20261105-144502).png",
+      "Width": 1920,
+      "Height": 918,
+      "Sha256": "3e521f07c44bed41935330609e196b0a2feb031a8476c203da4110c6ecb92426"
+    },
+    {
+      "File": "docs/demo/screenshots/overview-detail.png",
+      "OriginalAttachment": "image(20261105-144443).png",
+      "Width": 1920,
+      "Height": 927,
+      "Sha256": "090b02ef95ca9f5f7bf16fca983c71e70ca48d76ff90e9d41e95838ce33f4ace"
+    },
+    {
+      "File": "docs/demo/screenshots/products.png",
+      "OriginalAttachment": "image(20261105-144837).png",
+      "Width": 1895,
+      "Height": 927,
+      "Sha256": "e10ae4962900c41379254e56a77c1cf76547a79db2dc8be8993c3545ecb7550d"
+    },
+    {
+      "File": "docs/demo/screenshots/customers.png",
+      "OriginalAttachment": "image(20261105-145219).png",
+      "Width": 1896,
+      "Height": 920,
+      "Sha256": "6c7f9a0bd0aa44042fbd6331cc7cb17d355bc856cf0d11a5526d4b72718cba62"
+    },
+    {
+      "File": "docs/demo/screenshots/cohorts.png",
+      "OriginalAttachment": "image(20261105-150501).png",
+      "Width": 1887,
+      "Height": 917,
+      "Sha256": "cbeacd91a75c33518e917c22da472dea40abe1a3660fe00c12971c4a73ee23e4"
+    }
+  ],
+  "ObservedDemo": {
+    "Period": {
+      "StartInclusive": "2026-01-01",
+      "EndExclusive": "2026-04-01"
+    },
+    "Overview": {
+      "RevenueTRY": 650,
+      "CompletedOrders": 5,
+      "AverageOrderTRY": 130
+    },
+    "ProductRevenueTRY": {
+      "REF-P001": 280,
+      "REF-P002": 150,
+      "REF-P003": 120,
+      "REF-P004": 100
+    },
+    "CategoryRevenueTRY": {
+      "REF-CAT01": 430,
+      "REF-CAT02": 220
+    },
+    "Rfm": {
+      "REF-C001": {
+        "Recency": 59,
+        "Frequency": 2,
+        "MonetaryTRY": 375,
+        "Code": "422"
+      },
+      "REF-C002": {
+        "Recency": 27,
+        "Frequency": 2,
+        "MonetaryTRY": 180,
+        "Code": "522"
+      },
+      "REF-C003": {
+        "Recency": 45,
+        "Frequency": 1,
+        "MonetaryTRY": 95,
+        "Code": "411"
+      }
+    },
+    "Cohort": {
+      "January": {
+        "Customers": 2,
+        "RetentionPercent": [
+          100,
+          50,
+          50
+        ]
+      },
+      "February": {
+        "Customers": 1,
+        "RetentionPercent": [
+          100,
+          0,
+          null
+        ]
+      }
+    },
+    "DesktopCohortDuplicateCardsFixed": true
+  },
+  "StaticReview": {
+    "RelativeMarkdownLinksChecked": 47,
+    "LinkTargets": [
+      {
+        "document": "README.md",
+        "target": "docs/getting-started.md"
+      },
+      {
+        "document": "README.md",
+        "target": "docs/demo.md"
+      },
+      {
+        "document": "README.md",
+        "target": "docs/demo/screenshots/README.md"
+      },
+      {
+        "document": "README.md",
+        "target": "docs/demo/screenshots/products.png"
+      },
+      {
+        "document": "README.md",
+        "target": "docs/demo/screenshots/customers.png"
+      },
+      {
+        "document": "README.md",
+        "target": "docs/demo/screenshots/cohorts.png"
+      },
+      {
+        "document": "README.md",
+        "target": "docs/demo/screenshots/overview.png"
+      },
+      {
+        "document": "README.md",
+        "target": "docs/operations/test-and-ci.md"
+      },
+      {
+        "document": "README.md",
+        "target": "docs/verification/ci/README.md"
+      },
+      {
+        "document": "README.md",
+        "target": "docs/performance/final-performance-report.md"
+      },
+      {
+        "document": "README.md",
+        "target": "docs/getting-started.md"
+      },
+      {
+        "document": "README.md",
+        "target": "docs/demo.md"
+      },
+      {
+        "document": "README.md",
+        "target": "docs/requirements.md"
+      },
+      {
+        "document": "README.md",
+        "target": "docs/architecture/overview.md"
+      },
+      {
+        "document": "README.md",
+        "target": "docs/tr/architecture-guide.md"
+      },
+      {
+        "document": "README.md",
+        "target": "docs/architecture/adr/"
+      },
+      {
+        "document": "README.md",
+        "target": "docs/database/data-model.md"
+      },
+      {
+        "document": "README.md",
+        "target": "docs/database/reference-dataset.md"
+      },
+      {
+        "document": "README.md",
+        "target": "docs/api/revenue-analytics.md"
+      },
+      {
+        "document": "README.md",
+        "target": "docs/api/product-category-analytics.md"
+      },
+      {
+        "document": "README.md",
+        "target": "docs/api/customer-rfm-analytics.md"
+      },
+      {
+        "document": "README.md",
+        "target": "docs/api/customer-cohort-analytics.md"
+      },
+      {
+        "document": "README.md",
+        "target": "docs/api/revenue-summary.md"
+      },
+      {
+        "document": "README.md",
+        "target": "docs/operations/revenue-summary-refresh.md"
+      },
+      {
+        "document": "README.md",
+        "target": "docs/operations/api-health.md"
+      },
+      {
+        "document": "README.md",
+        "target": "docs/operations/test-and-ci.md"
+      },
+      {
+        "document": "README.md",
+        "target": "docs/performance/final-performance-report.md"
+      },
+      {
+        "document": "README.md",
+        "target": "docs/roadmap/v1-completion-plan.md"
+      },
+      {
+        "document": "docs/requirements.md",
+        "target": "api/"
+      },
+      {
+        "document": "docs/requirements.md",
+        "target": "database/data-model.md"
+      },
+      {
+        "document": "docs/requirements.md",
+        "target": "database/reference-dataset.md"
+      },
+      {
+        "document": "docs/requirements.md",
+        "target": "performance/final-performance-report.md"
+      },
+      {
+        "document": "docs/getting-started.md",
+        "target": "operations/test-and-ci.md"
+      },
+      {
+        "document": "docs/demo.md",
+        "target": "getting-started.md"
+      },
+      {
+        "document": "docs/demo.md",
+        "target": "database/reference-dataset.md"
+      },
+      {
+        "document": "docs/demo.md",
+        "target": "demo/screenshots/README.md"
+      },
+      {
+        "document": "docs/architecture/overview.md",
+        "target": "../performance/final-performance-report.md"
+      },
+      {
+        "document": "docs/architecture/overview.md",
+        "target": "adr/"
+      },
+      {
+        "document": "docs/architecture/overview.md",
+        "target": "../requirements.md"
+      },
+      {
+        "document": "docs/architecture/overview.md",
+        "target": "../getting-started.md"
+      },
+      {
+        "document": "docs/roadmap/v1-completion-plan.md",
+        "target": "../verification/ci/README.md"
+      },
+      {
+        "document": "docs/demo/screenshots/README.md",
+        "target": "../../demo.md"
+      },
+      {
+        "document": "docs/demo/screenshots/README.md",
+        "target": "overview.png"
+      },
+      {
+        "document": "docs/demo/screenshots/README.md",
+        "target": "overview-detail.png"
+      },
+      {
+        "document": "docs/demo/screenshots/README.md",
+        "target": "products.png"
+      },
+      {
+        "document": "docs/demo/screenshots/README.md",
+        "target": "customers.png"
+      },
+      {
+        "document": "docs/demo/screenshots/README.md",
+        "target": "cohorts.png"
+      }
+    ],
+    "ApiHttpPort": 5156,
+    "DashboardHttpPort": 5080,
+    "CohortBreakpointPx": 650,
+    "MobileCardsHiddenByDefault": true,
+    "OnlyOneCohortMediaBlock": true
+  },
+  "VerificationLimits": [
+    "Screenshots are user-provided observations of the real local demo, not a fresh-install reproduction.",
+    "The post-fix cohort desktop capture was reviewed. The narrow breakpoint was checked in source; no new mobile runtime capture is claimed.",
+    "The Dashboard build was requested after the CSS change and a corrected running page was supplied; no separate native exit-code log was supplied for that build.",
+    "The local connection helper uses the same Compose parsing pattern as the verified CI command; this record does not independently prove every fresh-install/setup command.",
+    "No manual full test suite or benchmark was repeated for this package. Normal branch CI and main verification remain required.",
+    "The final v1 release package still owns the bounded clean-install check and release/tag metadata."
+  ],
+  "PackageSha256": {
+    "README.md": "08051b7993a674c87018c4c354bff194e88a45964f7ba1cea1dab57e04348e5d",
+    "docs/architecture/overview.md": "6dd18eefc855b9cca4331bf0f51864c2cbea49b8dce1ed2940b2ee2d92d17d7e",
+    "docs/demo/screenshots/README.md": "4485f3bdb5c6c8980e61819a3ed5aabe187d018a1f84f8ec837b0dd4734401cd",
+    "docs/demo/screenshots/cohorts.png": "cbeacd91a75c33518e917c22da472dea40abe1a3660fe00c12971c4a73ee23e4",
+    "docs/demo/screenshots/customers.png": "6c7f9a0bd0aa44042fbd6331cc7cb17d355bc856cf0d11a5526d4b72718cba62",
+    "docs/demo/screenshots/overview-detail.png": "090b02ef95ca9f5f7bf16fca983c71e70ca48d76ff90e9d41e95838ce33f4ace",
+    "docs/demo/screenshots/overview.png": "3e521f07c44bed41935330609e196b0a2feb031a8476c203da4110c6ecb92426",
+    "docs/demo/screenshots/products.png": "e10ae4962900c41379254e56a77c1cf76547a79db2dc8be8993c3545ecb7550d",
+    "docs/demo.md": "d29f87bf05ba4ee6aa10d0ddb0b5d18e57ae13e29823226bf9bf0c15506b9288",
+    "docs/getting-started.md": "5ea811f05f5b432a40e1b018e34a66e80c30fd7598f852f156f0ee9d6b55bcb8",
+    "docs/requirements.md": "c0187475bf589444b15cc94df170d254de0d039c2498a61364e1c9f0d7bae926",
+    "docs/roadmap/v1-completion-plan.md": "e1bf2cb45a4e275fd74144479150c66dfc7d50287db47cf3d7922147ab109f34",
+    "scripts/prepare-project-guide-commit.ps1": "1a71510faa740fa42916421d96474206e867e476056f9a74b310762feeade9c6",
+    "scripts/set-local-dev-connection.ps1": "5c1322be52ee10cebfe204c5c4405f8f4a85c3b1c8520f633eeaee81cd51e138",
+    "src/ECommerceAnalytics.Dashboard/Components/Pages/Cohorts.razor.css": "6287195f50e85271d9893adb286a66dd722c4384336f31bde0184e8f5250bbbd"
+  },
+  "HashScope": "All delivered source/docs/PNG files except this review record itself."
+}

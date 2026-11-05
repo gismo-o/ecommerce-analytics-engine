@@ -293,6 +293,10 @@ td {
     border: 0;
 }
 
+.mobile-cohorts {
+    display: none;
+}
+
 @media (max-width: 650px) {
     .summary-grid {
         grid-template-columns: 1fr;
@@ -312,13 +316,6 @@ td {
     h1 {
         font-size: 25px;
     }
-
-
-    .mobile-cohorts {
-    display: none;
-}
-
-@media (max-width: 650px) {
     .results-panel .table-scroll {
         display: none;
     }
@@ -411,5 +408,4 @@ td {
         gap: 10px 14px;
         line-height: 1.6;
     }
-}
 }

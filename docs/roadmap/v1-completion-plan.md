@@ -1,60 +1,51 @@
 # v1.0 Completion Plan
 
 Updated: 2026-11-05 (Europe/Istanbul).
-Current evidence baseline: main eff018dcdb2fb08fbc309ad683992bbc34e355aa.
+Verified baseline: main `9f22a5bb42e87b09c671cc22b4fdceeec9f462d5`.
 
 ## Completed Scope
 
-Gelir, ürün/kategori, RFM, cohort ve trend API'leri; Blazor Dashboard; referans ve
-benchmark veri üretimi; DbUp migration'ları; hedefli işlevsel kontroller mevcut.
-Revenue summary storage/refresher/API/worker (#39–#42) tamamlandı. Worker'ın yerel
-gözleminde sürüm 2'den 3'e ilerlerken 650 TRY / 5 sipariş korunmuştu; bu geliştirme
-referans verisidir ve benchmark sayılarıyla karıştırılmaz.
+Gelir, ürün/kategori, RFM, cohort ve trend API'leri; Blazor Dashboard; DbUp
+migration'ları; referans/benchmark veri üretimi ve ölçüm araçları mevcut.
+Summary storage/refresher/API/worker (#39–#42) tamamlandı. SQL optimizasyon
+deneyleri ve nihai performans raporu (#43–#46) tamamlandı; M12 kapalıdır.
 
-M12 — SQL & Performance Finalization (GitHub milestone #13):
-
-| Issue | Deliverable | Status |
+| Paket | Issue | Doğrulanan durum |
 | --- | --- | --- |
-| #43 | Top-N products per category | Main üzerinde doğrulandı; kapalı |
-| #44 | pg_stat_statements setup/observation | Main üzerinde doğrulandı; kapalı |
-| #45 | Bounded range-partitioning experiment | Main üzerinde doğrulandı; kapalı |
-| #46 | Consolidated performance report | Rapor hazır; commit/main doğrulaması beklenir |
+| SQL/performance finalization | #43–#46 | Main üzerinde; M12 tamamlandı |
+| Liveness/PostgreSQL readiness | #47 | Main üzerinde; kapalı |
+| Test hazırlığı ve CI | #48 | Main üzerinde; yerel ve Ubuntu CI başarılı; kapalı |
 
-[Performance report](../performance/final-performance-report.md), eski benchmark
-kayıtlarını ve sonraki uygulama kararlarını birlikte açıklar. M12'nin iş kapsamı
-#46 main'e alındığında tamamlanır. GitHub milestone'unun açık/kapalı UI durumu,
-issue'ların tamamlanmasından ayrı olarak kontrol edilir.
+[Main CI çalışması](https://github.com/gismo-o/ecommerce-analytics-engine/actions/runs/42044209199)
+55 unit / 221 integration testini sıfır hata/skip ile tamamladı. SQL kontrolleri,
+fixture hazırlığı/temizliği, artifact yükleme ve container cleanup başarılıdır.
+[CI kayıtları](../verification/ci/README.md) kalıcı ham kanıtları içerir.
 
-## Remaining Packages
+## Remaining v1 Packages
 
-| Package | Bounded work | Completion evidence |
+M13 — Operational Readiness, GitHub milestone #14 içinde kalan işler:
+
+| Paket | Sınır | Tamamlanma kanıtı |
 | --- | --- | --- |
-| SQL closure | #46 raporu, evidence manifest ve main doğrulaması | Referans/hash kontrolleri, commit; yeni benchmark gerekmez |
-| Health and readiness | API canlılık ve PostgreSQL hazır olma endpoint'leri | Başarılı/başarısız DB durumlarında gerekli hedefli kontroller |
-| Reproducible tests and CI | Test DB oluşturma, migration/seed hazırlığı; GitHub Actions build/unit/PostgreSQL kontrolleri | Temiz ortamda yeşil CI ve belgelenmiş yerel komut |
-| Documentation and demo | README, gerçek kapsam, kurulum/çalıştırma/test rehberi, demo ekran görüntüleri | Yeni kullanıcının adımları takip edebilmesi; requirements Dashboard kapsamının güncellenmesi |
-| v1.0.0 release | Temiz kurulum kontrolü, bilinen sınırlamalar, sürüm etiketi ve açıklaması | Tekrarlanabilir demo, yeşil CI ve yayımlanmış v1.0.0 |
+| #49 — Documentation and Dashboard demo | Güncel README, kurulum/test/demo rehberi; kapsam/mimari tutarlılığı; dört gerçek Dashboard görüntüsü | Bağlantı/komut kontrolü, gerçek yerel demo, commit/main |
+| Final release package | Sınırlı temiz kurulum kontrolü, bilinen sınırlamalar, v1.0.0 etiket/sürüm açıklaması | Tekrarlanabilir kurulum/demo, yeşil CI ve yayımlanmış v1.0.0 |
 
-#46 sonrası görevler sırayla açılacaktır; bu tablo onların GitHub issue/milestone
-olarak şimdiden oluşturulduğunu iddia etmez. İlk sonraki teknik paket health/readiness'tir.
+Final release issue'su #49 sonrasında açılacak; henüz atanmış bir issue numarası
+veya yayımlanmış sürüm varmış gibi gösterilmez. M13 bu iki paket tamamlandığında kapanır.
 
 ## Scope Decisions
 
-Partitioning deneyi tamamlandı; iki koşuluk örneklem kararlı hız kazancı göstermedi.
-Uygulama orders şeması için partition migration yapılmayacak. Deney kopyaları geri
-alındı. Yeni genel optimizasyon veya tekrar benchmark kampanyası kapanışa eklenmez.
-Mevcut testler CI'a taşınır; yeni davranışın gerektirdiği kontrollerle sınırlı ilerlenir.
+Yeni analitik feature, tekrar benchmark kampanyası veya partition migration
+kapanışa eklenmez. Partitioning ve work_mem sonuçları, kazanç gösterilmeyen
+deneyler olarak raporda korunur. SaaS/multi-tenant dönüşümü, mağaza entegrasyonları,
+authentication ve yeni ürün özellikleri v1 sonrasında ayrı planlanır.
 
-SaaS/multi-tenant dönüşümü, mağaza entegrasyonları ve yeni ürün özellikleri v1.0
-kapanışından sonraki ayrı planın konusudur.
+## Finish Line
 
-## Finish Line and Estimate
+v1.0 tamamlanma ölçütü: mevcut analitikler/Dashboard çalışır; kurulum ve test
+hazırlığı tekrarlanabilir; CI başarılıdır; rehber, gerçek demo görüntüleri ve
+bilinen sınırlamalar hazırdır; v1.0.0 etiketi ve sürüm açıklaması yayımlanmıştır.
 
-v1.0 tamamlanma ölçütü: temel analitikler ve Dashboard çalışır; temiz kurulum ve
-test hazırlığı tekrarlanabilir; gerekli CI başarılıdır; rehber/demo ve bilinen
-sınırlamalar hazırdır; v1.0.0 etiketi ve sürüm açıklaması yayımlanmıştır.
-
-5 Kasım'da kalan paketler için paylaşılan planlama tahmini 12–20 saatti;
-günde 3 saat ayrılırsa yaklaşık 4–7 çalışma günü. #46 bu bütçenin içindedir.
-Bu bir teslim tarihi garantisi değildir; kurulum/CI sorunları süreyi etkileyebilir.
-Kapsam yukarıdaki kapanış paketleriyle sabit tutulur.
+Önceki 12–20 saat tahmini #46 sonrası tüm paketleri kapsıyordu; kalan her adım
+için yeniden başlayan bir süre değildir. Şu anda kalan kapsam, yukarıdaki iki
+pakettir. Belirli teslim tarihi garantisi verilmez; kapsam yeni ürün işleriyle genişletilmez.

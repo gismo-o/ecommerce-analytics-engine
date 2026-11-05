@@ -1,203 +1,154 @@
-# E-Commerce Analytics & High-Performance Backend Engine
+# E-Commerce Analytics Engine — v1 Requirements
 
-## 1. Project Overview
+Updated: 2026-11-05. Implemented baseline: main
+`9f22a5bb42e87b09c671cc22b4fdceeec9f462d5`; documentation/demo finalization is #49.
+This document defines the existing v1 behavior and its release boundaries.
 
-The E-Commerce Analytics & High-Performance Backend Engine is a backend-focused portfolio project designed to analyze large-scale e-commerce datasets using PostgreSQL and ASP.NET Core.
+## 1. Purpose
 
-The system will provide analytical REST API endpoints and demonstrate advanced SQL techniques, database optimization strategies, and reproducible performance benchmarking.
+A backend-focused portfolio application for correct e-commerce analytics,
+explicit PostgreSQL query control and measured optimization decisions.
+A Blazor Interactive Server Dashboard presents the implemented API results.
+The project demonstrates reproducible SQL/API experiments; it does not claim
+validated billion-row throughput, commercial SaaS readiness or real-store data.
 
-The project prioritizes analytical correctness, maintainability, and measurable performance improvements over traditional CRUD functionality.
-
-## 2. Business Objectives
-
-The primary objectives are to:
-
-- Analyze revenue and sales performance over time.
-- Identify top-performing products and categories.
-- Understand customer purchasing behavior.
-- Segment customers based on RFM metrics.
-- Analyze customer retention using cohort analysis.
-- Evaluate database performance under different dataset sizes.
-- Compare baseline SQL queries with optimized implementations.
-
-## 3. Technology Stack
+## 2. Technology and Structure
 
 | Component | Technology |
-|---|---|
-| Backend | C# / ASP.NET Core Web API |
-| Framework | .NET 10 LTS |
-| Database | PostgreSQL 18 |
-| Data Access | Dapper + Npgsql |
-| Database Migrations | DbUp |
-| Containerization | Docker Compose |
-| Testing | xUnit |
-| CI | GitHub Actions |
-| Performance Analysis | EXPLAIN ANALYZE, pg_stat_statements |
+| --- | --- |
+| API and application | C#, ASP.NET Core, .NET 10 |
+| Dashboard | Blazor Web App, Interactive Server |
+| Database | PostgreSQL 18, local Docker Compose |
+| Data access | Dapper and Npgsql; shared connection pool |
+| Migrations | Separate DbUp console runner; embedded SQL |
+| Verification | xUnit unit/integration tests and transactional SQL checks |
+| CI | GitHub Actions on Ubuntu; same PowerShell pipeline as local |
+| Analysis tools | EXPLAIN (ANALYZE, BUFFERS), pg_stat_statements, API benchmark CLI |
+
+## 3. Analytical Rules
+
+- Include completed orders in sales analytics; exclude pending/cancelled orders.
+- Use historical order-item prices and discounts, not the product's current price.
+- Item revenue is quantity multiplied by unit price, minus the whole-line discount.
+- Use Europe/Istanbul for reporting calendar boundaries; exclusive end dates.
+- Support TRY in v1; currency conversion is outside scope.
+- Count distinct orders/customers at their intended aggregation level.
+- Preserve inactive products' valid historical sales and zero-revenue sales.
+- Apply deterministic tie ordering and explicit row limits where defined.
+- Do not restrict real application queries to the REF fixture-code prefix.
 
 ## 4. Functional Requirements
 
-### FR-01: Revenue Analytics
+| ID | Implemented capability | Contract / boundary |
+| --- | --- | --- |
+| FR-01 | Daily/monthly live revenue | Date range and interval; zero-filled periods; revenue/order count |
+| FR-02 | Product ranking | Revenue/quantity metric, limit, optional category code; shared ranks with stable exact row limit |
+| FR-03 | Category performance | Category revenue/quantity and ranking; filter/limit semantics defined by contract |
+| FR-04 | Customer RFM | Analysis date, optional observation start and limit; raw metrics plus fixed-v1 scores/code/segment |
+| FR-05 | Monthly cohorts | First completed purchase across prior history; month-aligned cohort/observation bounds; retention and explicit unobserved periods |
+| FR-06 | Revenue trends | Daily zero-filled series, cumulative revenue and configurable moving-average window |
+| FR-07 | Materialized revenue summary | Same date/interval revenue contract plus data source, snapshot version/timestamps/age/staleness; 503 when uninitialized |
+| FR-08 | Summary refresh | Shared transactional refresher, explicit CLI and optional scheduled worker; metadata and view remain consistent |
+| FR-09 | Dashboard | Overview, products/categories, customer RFM and cohorts; filters, loading/empty/error states and responsive navigation |
+| FR-10 | Health/readiness | Liveness independent of DB; readiness checks PostgreSQL with bounded timeout; minimal safe JSON |
+| FR-11 | Category-local Top-N SQL | Independently verified prepared SQL; exact N per category with deterministic positions; no separate HTTP/UI surface |
 
-The system shall calculate daily and monthly revenue for a specified date range.
+Revenue/product/trend requests have bounded date ranges as specified by their
+parsers. RFM permits longer observation ranges; do not apply the 366-day rule
+universally. Cohort uses month boundaries and its own 24-calendar-month bound.
+API details remain in [docs/api](api/), including invalid/duplicate parameters,
+exclusive bounds, safe error responses and cancellation behavior.
 
-**Inputs:** Start date, end date, grouping interval.
-
-**Outputs:** Reporting period, total revenue, and order count.
-
-### FR-02: Product Ranking
-
-The system shall identify top-selling products based on sales quantity or revenue.
-
-**Inputs:** Date range, ranking metric, result limit.
-
-**Outputs:** Product identifier, product name, quantity sold, revenue, and rank.
-
-### FR-03: Category Performance
-
-The system shall calculate and compare sales performance across product categories.
-
-**Inputs:** Date range and optional category filters.
-
-**Outputs:** Category identifier, category name, total revenue, quantity sold, and ranking.
-
-### FR-04: Customer RFM Segmentation
-
-The system shall analyze customer purchasing behavior using Recency, Frequency, and Monetary metrics.
-
-**Inputs:** Analysis date and optional date range.
-
-**Outputs:** Customer identifier, recency, frequency, monetary value, and customer segment.
-
-### FR-05: Cohort Analysis
-
-The system shall group customers by their first purchase period and analyze subsequent purchasing activity.
-
-**Inputs:** Cohort interval and analysis date range.
-
-**Outputs:** Cohort period, elapsed periods, cohort size, active customers, and retention rate.
-
-### FR-06: Revenue Trends
-
-The system shall calculate cumulative revenue and moving averages using SQL window functions.
-
-**Inputs:** Date range and moving average window.
-
-**Outputs:** Reporting date, daily revenue, cumulative revenue, and moving average.
+The Dashboard calls the REST API from its server; it has no direct database
+access. Its Overview uses live revenue and trend endpoints, not automatic
+materialized fallback. The summary worker is disabled by default and suppressed
+in the Testing environment. Stale materialized results remain explicitly marked
+in successful responses; a stale snapshot is distinct from an uninitialized one.
 
 ## 5. Non-Functional Requirements
 
-### NFR-01: Performance
+### NFR-01: Correctness and Reliability
 
-The system shall support repeatable SQL and API performance measurements.
+Known reference fixtures verify business rules, SQL and HTTP behavior. Constraints
+protect the relational model. Existing automated suites run through the same
+local/CI command. Integration collections execute serially within the test
+assembly because mutable summary state/fixtures share one test database.
 
-Measurements will include:
+The verified baseline passed 55 unit and 221 integration cases with zero failures
+or skips on Windows and Ubuntu. These are dated evidence counts, not permanent
+acceptance totals for future suites. Logs/TRX and source hashes are retained.
 
-- SQL query execution time.
-- API response latency (including p50, p95, and p99).
-- API throughput (requests per second).
-- PostgreSQL buffer usage.
-- Database and index storage size.
+### NFR-02: Repeatable Performance Measurement
 
-Performance improvements must be demonstrated using measured results rather than assumed speedup percentages.
+Measurements include SQL execution/planning, buffers and storage; API latency
+percentiles/throughput; and refresh cost separately from materialized read cost.
+Record dataset, source commit, configuration and repeated observations. Report
+regressions and inconclusive experiments as well as improvements.
 
-### NFR-02: Scalability
-
-The system shall support configurable dataset profiles:
-
-| Profile | Purpose |
-|---|---|
-| Smoke | Validate basic functionality |
-| Development | Support regular development and debugging |
-| Benchmark | Measure performance on large datasets |
-| Extended | Evaluate larger datasets when hardware resources permit |
-
-Exact record counts will be finalized during dataset generation design and adjusted to available hardware.
-
-Billion-row scalability is a long-term architectural objective and will not be presented as a validated capability without actual testing.
+Executed generator profiles include small (10,000 orders) and medium (100,000
+orders). Recorded medium data contains 300,070 order items. A seeded generator
+supports repeatable data preparation; actual records and verification output
+identify each experiment. No hardware-independent latency target or billion-row
+capability is asserted.
 
 ### NFR-03: Maintainability
 
-The backend shall use a layered architecture with clearly separated responsibilities.
+Keep API, Application, Domain and Infrastructure responsibilities distinct.
+Dashboard and Migrations are separate entry points. Application does not depend
+on Infrastructure; DI in the API selects implementations. Update applied schema
+through new versioned migrations, rather than editing executed scripts.
 
-The project will include API, Application, Domain, and Infrastructure layers.
+### NFR-04: Configuration and Security
 
-### NFR-04: Reliability
+- Keep credentials outside Git; `.env.example` contains only sample values.
+- Parameterize application query inputs and validate API requests.
+- Return safe errors without SQL, connection strings or stack traces.
+- Limit local Compose exposure to loopback.
+- Keep production deployment, user authentication and authorization outside v1.
+- A local demo is not an authenticated multi-user service.
 
-Analytical results shall be validated against known test datasets.
+### NFR-05: Reproducibility and Operations
 
-Automated tests shall cover important business rules, SQL query results, and API behavior.
+Use `global.json` with SDK 10.0.402 and latestPatch within the same feature band.
+Record the selected SDK/runtime/server versions rather than assuming identical
+patches. Test preparation provisions only ecommerce_analytics_tests if absent,
+applies migrations, loads reference data, initializes summary state and runs SQL
+and .NET checks. It does not silently reset unknown data or touch benchmark data.
 
-### NFR-05: Security
+GitHub Actions has read-only repository token permissions, uses disposable
+PostgreSQL, uploads evidence and performs cleanup. Developer connection settings
+are restored by the test pipeline. Manual local connection configuration changes
+only the current terminal and does not store credentials in files.
 
-- Database credentials shall not be committed to source control.
-- SQL queries shall use parameterized inputs.
-- API inputs shall be validated.
-- Internal errors and connection details shall not be exposed to API consumers.
+## 6. Data and Optimization Scope
 
-### NFR-06: Reproducibility
+The analytics schema contains customers, categories, products, orders and order
+items, plus the daily revenue materialized view and refresh metadata. See the
+[data model](database/data-model.md) and [reference dataset](database/reference-dataset.md).
 
-Database migrations, dataset generation, and performance benchmarks shall be documented and repeatable.
+Production-schema changes through the baseline are migrations 0001–0004.
+The completed-order date index and summary storage were promoted through
+migrations. Partitioning was evaluated in isolated benchmark copies and not
+promoted: the measured sample did not show a stable gain. Raising global
+work_mem was likewise not adopted. See the [final performance report](performance/final-performance-report.md).
 
-Benchmark results shall include relevant hardware specifications, dataset sizes, and execution conditions.
+## 7. In Scope and Exclusions
 
-## 6. Data Scope
+In scope: the analytical REST API, existing Blazor Dashboard, advanced SQL,
+deterministic reference/benchmark data, bounded optimization experiments,
+health/readiness, existing tests/CI, setup documentation and an honest local demo.
 
-The initial data model will include:
+Outside v1: tenant isolation and commercial SaaS, store integrations/imports,
+payment processing, real customer transactions, authentication/authorization,
+distributed data processing, public-cloud production deployment, trained RFM
+prediction models and additional product features.
 
-- Customers
-- Categories
-- Products
-- Orders
-- Order Items
+## 8. v1 Release Acceptance
 
-The database will use relational constraints to preserve data integrity.
-
-The exact schema, column definitions, and indexing strategy will be designed in subsequent milestones.
-
-## 7. Benchmarking Strategy
-
-Performance evaluation will follow these steps:
-
-1. Generate a reproducible dataset.
-2. Implement and validate baseline analytical queries.
-3. Capture baseline execution plans and performance metrics.
-4. Apply optimization techniques such as indexing, partitioning, and materialized views.
-5. Execute comparable benchmarks using the same dataset and documented conditions.
-6. Report performance improvements, regressions, and trade-offs.
-
-Optimization decisions will be based on observed query behavior.
-
-## 8. Project Scope and Limitations
-
-### In Scope
-
-- ASP.NET Core analytical REST API.
-- PostgreSQL relational data modeling.
-- Advanced analytical SQL using CTEs and window functions.
-- Deterministic dataset generation.
-- Database indexing and partitioning experiments.
-- Materialized view implementation.
-- SQL and API performance benchmarking.
-- Automated testing and CI.
-- Technical documentation.
-
-### Out of Scope for v1.0
-
-- Frontend dashboard.
-- Payment processing.
-- Real customer transactions.
-- User authentication and authorization.
-- Distributed data processing infrastructure.
-- Production deployment to a public cloud.
-
-## 9. Success Criteria
-
-The project will be considered successful when:
-
-- Core analytical endpoints return validated results.
-- The backend builds and runs using documented instructions.
-- Database migrations and dataset generation are reproducible.
-- Baseline and optimized SQL performance results are recorded.
-- Performance reports explain both benefits and trade-offs.
-- Automated tests and CI checks pass.
-- The repository contains sufficient documentation for technical review.
+- Existing analytical behavior and Dashboard match documented contracts.
+- Setup, migrations/reference data and test preparation are repeatable.
+- Local and hosted CI are green for reviewed sources; evidence is identifiable.
+- Performance claims state measured dataset, conditions and limitations.
+- README/setup/demo documentation includes actual Dashboard screenshots.
+- A bounded clean-install check, known limitations and v1.0.0 tag/release notes
+  complete the final release package. They are not claimed complete by this draft.

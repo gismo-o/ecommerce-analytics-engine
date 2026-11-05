@@ -1,50 +1,65 @@
 # Sistem Mimarisi
 
-## Genel Bakış
+E-Commerce Analytics Engine; ayrı çalışan ASP.NET Core API, Blazor Interactive
+Server Dashboard, PostgreSQL ve bakım CLI'larından oluşur. Kod dört backend
+katmanına ayrılır. Dashboard ve migration runner bağımsız entry point'lerdir.
 
-E-Commerce Analytics Engine, ASP.NET Core ve PostgreSQL kullanılarak geliştirilecek bir analitik backend projesidir.
+## Bileşenler ve Sorumluluklar
 
-Kodun bakımını ve test edilmesini kolaylaştırmak için dört katmanlı mimari kullanılacak.
+| Bileşen | Sorumluluk |
+| --- | --- |
+| Dashboard | Filtreler, grafik/tablolar, durum yönetimi; sunucu tarafından API çağrısı |
+| API | HTTP endpoint'leri, parser/doğrulama, DI, güvenli hata yanıtları, health |
+| Application | Analitik servisler/sözleşmeler, fixed-v1 RFM kuralları ve summary bayatlık davranışı |
+| Domain | Backend'in bağımsız domain katmanı; altyapı/HTTP bağımlılığı taşımaz |
+| Infrastructure | Dapper sorguları, NpgsqlDataSource havuzu ve ortak summary refresher |
+| Migrations | Gömülü, sürümlü SQL'i DbUp ile uygulayan ayrı console runner |
+| Refresh CLI | Ortak refresher'ı açıkça seçilen DB için çağırır |
+| PostgreSQL | İlişkisel tablolar/constraint'ler, indeksler, analitik SQL, materialized view ve metadata |
 
-## Katmanlar
+API → Application ve Infrastructure'a; Infrastructure → Application ve Domain'e;
+Application → Domain'e bağımlıdır. API'nin Infrastructure referansı DI seçimleri
+içindir; Application doğrudan Infrastructure'a bağımlı değildir.
+Dashboard, veritabanı bağlantısı yerine AnalyticsApiClient kullanır.
 
-| Katman | Sorumluluk |
-|---|---|
-| API | HTTP istekleri, parametre doğrulama ve yanıtlar |
-| Application | Analitik işlemler ve kullanım senaryoları |
-| Domain | İş modelleri ve temel iş kuralları |
-| Infrastructure | PostgreSQL bağlantıları ve SQL sorguları |
+## İstek ve Yenileme Akışı
 
-## Bağımlılıklar
+API parser'ı tarihleri/parametreleri doğrular; servis repository sözleşmesini
+çağırır. Infrastructure SQL'i parametrelerle çalıştırır ve sonuç JSON'a dönüşür.
+CancellationToken veri erişimine aktarılır. Uygulama boyunca paylaşılan
+DatabaseConnectionFactory tek NpgsqlDataSource bağlantı havuzunu yönetir;
+çağrılar bağlantılarını dispose eder, havuzun ömrünü DI yönetir.
 
-- API → Application
-- API → Infrastructure (Dependency Injection yapılandırması)
-- Application → Domain
-- Infrastructure → Application
-- Infrastructure → Domain
+Canlı gelir/trend akışı ile materialized summary ayrı endpoint'lerdir. Summary
+repository'si view ve snapshot metadata'sını tutarlı biçimde okur; servis sürüm,
+yaş ve bayatlık bilgisini üretir. İlk doldurma yapılmamışsa 503, bayat bir
+snapshot varsa açıkça işaretlenmiş 200 yanıtı vardır; sessiz fallback yoktur.
 
-Domain katmanı diğer katmanlardan bağımsız olacak. Application katmanı doğrudan Infrastructure'a bağımlı olmayacak.
+CLI ve isteğe bağlı API background worker aynı refresher'ı kullanır. Refresher
+advisory lock, transaction, timeout ve cancellation sınırlarıyla view yenilemesini
+ve metadata güncellemesini birlikte yönetir. İlk doldurma ile concurrent
+yenileme farklı modlardır. Worker varsayılan kapalıdır; Testing ortamında çalışmaz.
 
-## İstek Akışı
+## Migration, Doğrulama ve Operasyon
 
-1. API, HTTP isteğini karşılar ve parametreleri doğrular.
-2. Application, ilgili analitik işlemi başlatır.
-3. Infrastructure, Dapper ve Npgsql ile SQL sorgusunu çalıştırır.
-4. Sonuç Application üzerinden API'ye iletilir.
-5. API, sonucu JSON olarak döndürür.
+DbUp, gömülü migration'ları sıralar ve public.schema_versions journal'ında izler.
+Her script ayrı transaction içindedir. Referans seed, uygulama migration'larından
+ayrıdır. Dev, test ve benchmark DB'leri farklı amaçlar için kullanılır.
 
-## Teknoloji Seçimleri
+verify-project.ps1 aynı Release build/SQL/unit/integration akışını Windows
+geliştirme ortamında ve Ubuntu GitHub Actions'ta çalıştırır. Test verisi yalnızca
+ecommerce_analytics_tests'e hazırlanır. PostgreSQL readiness kontrolü, DB
+bağımlılığı olmayan liveness kontrolünden ayrıdır.
 
-- **ASP.NET Core / .NET 10 LTS:** REST API geliştirme, Dependency Injection ve uzun süreli destek.
-- **PostgreSQL 18:** İlişkisel veri yönetimi ve gelişmiş analitik SQL.
-- **Dapper + Npgsql:** SQL sorgularını doğrudan yönetme ve C# ile PostgreSQL bağlantısı.
-- **DbUp:** SQL migration yönetimi.
-- **Docker Compose:** Yerel veritabanı ortamı.
-- **xUnit:** Otomatik testler.
-- **GitHub Actions:** CI süreçleri.
+## Performans Kararları
 
-## Performans Yaklaşımı
+Parameters CTE planlaması, tamamlanmış sipariş tarih indeksi ve günlük
+materialized gelir özeti ölçülerek değerlendirildi; sonuç ve trade-off'lar
+[performans raporundadır](../performance/final-performance-report.md).
+Partitioning ve daha yüksek global work_mem kararlı kazanç göstermediği için
+genel uygulama ayarı/şeması olarak benimsenmedi. Gözlenen sınırlı örneklem,
+üretim ölçeği veya milyar satır garantisi değildir.
 
-Önce analitik sorguların başlangıç performansı ölçülecek. Ardından indeksleme, partitioning ve materialized view teknikleri uygulanarak sonuçlar karşılaştırılacak.
-
-Optimizasyon kararları gerçek ölçümlere dayanacak.
+[ADR kayıtları](adr/), seçimin yapıldığı bağlamı korur. [Gereksinimler](../requirements.md)
+mevcut Dashboard ve v1 sınırlarını, [kurulum rehberi](../getting-started.md)
+çalıştırma adımlarını açıklar.
