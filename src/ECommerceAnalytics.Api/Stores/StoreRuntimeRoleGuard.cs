@@ -1,0 +1,26 @@
+using ECommerceAnalytics.Infrastructure.Persistence;
+
+namespace ECommerceAnalytics.Api.Stores;
+
+internal sealed class StoreRuntimeRoleGuard(DatabaseConnectionFactory factory) : IHostedService
+{
+    public async Task StartAsync(CancellationToken ct)
+    {
+        await using var c = await factory.OpenConnectionAsync(ct);
+        await using var cmd = c.CreateCommand();
+        cmd.CommandText = """
+            SELECT EXISTS (
+              SELECT 1 FROM pg_roles role
+              WHERE pg_has_role(current_user, role.oid, 'MEMBER') AND (
+                role.rolsuper OR role.rolbypassrls OR role.rolcreaterole OR role.rolcreatedb
+                OR EXISTS (SELECT 1 FROM pg_namespace n WHERE n.nspowner=role.oid AND n.nspname IN ('accounts','commerce'))
+                OR EXISTS (SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+                           WHERE c.relowner=role.oid AND n.nspname IN ('accounts','commerce'))
+              )
+            )
+            """;
+        if (await cmd.ExecuteScalarAsync(ct) is not false)
+            throw new InvalidOperationException("Private store API requires a runtime role without privileged role membership or ownership of private schemas/tables. Use separate migration credentials.");
+    }
+    public Task StopAsync(CancellationToken ct) => Task.CompletedTask;
+}

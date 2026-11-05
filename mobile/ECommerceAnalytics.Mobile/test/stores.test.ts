@@ -1,0 +1,153 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import snapshots from "../src/data/snapshots.json";
+import {
+  StoreClient,
+  privateApiUrl,
+  type Session,
+  type SessionVault,
+} from "../src/stores/client";
+import { validatePrivateReport } from "../src/stores/validation";
+
+function vault(initial: Session | null = null) {
+  let saved = initial;
+  return {
+    read: async () => saved,
+    write: async (v: Session) => {
+      saved = v;
+    },
+    clear: async () => {
+      saved = null;
+    },
+  } satisfies SessionVault;
+}
+const tokens = {
+  base: "https://store.example",
+  accessToken: "old-access",
+  refreshToken: "old-refresh",
+};
+const response = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+
+test("private credentials require HTTPS on a phone; browser localhost is the sole HTTP exception", () => {
+  assert.equal(
+    privateApiUrl("https://api.example/", false),
+    "https://api.example",
+  );
+  assert.equal(
+    privateApiUrl("http://localhost:5156", true),
+    "http://localhost:5156",
+  );
+  for (const [url, web] of [
+    ["http://192.168.1.10:5156", false],
+    ["http://localhost:5156", false],
+    ["https://a:b@example.com", true],
+    ["https://example.com/path", true],
+  ] as const)
+    assert.throws(() => privateApiUrl(url, web));
+});
+test("a private report must match the account-selected store, currency and period", () => {
+  const store = { id: "store-a", currency: "TRY" };
+  const report = {
+    ...snapshots.reports.all,
+    storeId: store.id,
+    currency: "TRY",
+    rulesVersion: "store-csv-v1",
+    periods: ["all"],
+    cohorts: snapshots.reports.all.cohorts.slice(-6),
+    countries: [],
+  };
+  assert.equal(validatePrivateReport(report, store, "all").currency, "TRY");
+  assert.throws(() =>
+    validatePrivateReport({ ...report, storeId: "other-store" }, store, "all"),
+  );
+  assert.throws(() =>
+    validatePrivateReport(snapshots.reports.all, store, "all"),
+  );
+  assert.throws(() =>
+    validatePrivateReport(
+      { ...report, summary: { netSales: NaN } },
+      store,
+      "all",
+    ),
+  );
+});
+test("a stored native session is not sent to another backend origin", async () => {
+  const v = vault(tokens);
+  let calls = 0;
+  const c = new StoreClient("https://another.example", false, v, (async () => {
+    calls++;
+    return response({});
+  }) as typeof fetch);
+  assert.equal(await c.restore(), null);
+  assert.equal(await v.read(), null);
+  assert.equal(calls, 0);
+});
+test("concurrent native failures share one refresh and persist the rotated pair", async () => {
+  const v = vault(tokens);
+  let refreshes = 0;
+  const send: typeof fetch = async (url, init) => {
+    if (String(url).endsWith("/refresh")) {
+      refreshes++;
+      await new Promise((r) => setTimeout(r, 10));
+      return response({
+        accessToken: "new-access",
+        refreshToken: "new-refresh",
+      });
+    }
+    const auth = new Headers(init?.headers).get("Authorization");
+    if (String(url).endsWith("/me"))
+      return response({ id: "user-a", email: "a@example.test" });
+    return auth === "Bearer old-access" ? response({}, 401) : response([]);
+  };
+  const c = new StoreClient(tokens.base, false, v, send);
+  await c.restore();
+  await Promise.all([c.stores(), c.stores()]);
+  assert.equal(refreshes, 1);
+  assert.equal((await v.read())?.refreshToken, "new-refresh");
+});
+test("browser login uses cookies and identity-bound CSRF without persisting bearer credentials", async () => {
+  const v = vault();
+  const calls: { path: string; init?: RequestInit }[] = [];
+  let csrf = 0;
+  const send: typeof fetch = async (url, init) => {
+    const path = String(url);
+    calls.push({ path, init });
+    if (path.endsWith("/csrf")) return response({ token: `csrf-${++csrf}` });
+    if (path.includes("/login")) return new Response(null, { status: 200 });
+    if (path.endsWith("/me"))
+      return response({ id: "a", email: "a@example.test" });
+    return response({ id: "store" });
+  };
+  const c = new StoreClient("http://localhost:5156", true, v, send);
+  await c.login("a@example.test", "long test passphrase", false);
+  await c.create("Ada", "TRY", "UTC");
+  assert.equal(
+    new Headers(
+      calls.find((x) => x.path.includes("/login"))?.init?.headers,
+    ).get("X-CSRF-TOKEN"),
+    "csrf-1",
+  );
+  assert.equal(
+    new Headers(calls.at(-1)?.init?.headers).get("X-CSRF-TOKEN"),
+    "csrf-2",
+  );
+  assert.ok(calls.every((x) => x.init?.credentials === "include"));
+  assert.ok(
+    calls.every((x) => !new Headers(x.init?.headers).has("Authorization")),
+  );
+  assert.equal(await v.read(), null);
+});
+test("logout clears native credentials even when the network is unavailable", async () => {
+  const v = vault(tokens);
+  const c = new StoreClient(tokens.base, false, v, (async (url) => {
+    if (String(url).endsWith("/me")) return response({ id: "a" });
+    throw new TypeError("offline");
+  }) as typeof fetch);
+  await c.restore();
+  await assert.rejects(c.logout());
+  assert.equal(await v.read(), null);
+});

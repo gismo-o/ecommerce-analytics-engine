@@ -44,7 +44,7 @@ jobs:
         run: |
           $syntaxTokens = $null
           $syntaxErrors = $null
-          foreach ($relativeScript in @("scripts/verify-release-candidate.ps1", "scripts/prepare-v1-release-evidence.ps1", "scripts/import-online-retail.ps1")) {
+          foreach ($relativeScript in @("scripts/verify-release-candidate.ps1", "scripts/prepare-v1-release-evidence.ps1", "scripts/import-online-retail.ps1", "scripts/run-store-beta.ps1")) {
               $scriptPath = Join-Path $env:GITHUB_WORKSPACE $relativeScript
               $syntaxTokens = $null
               $syntaxErrors = $null
