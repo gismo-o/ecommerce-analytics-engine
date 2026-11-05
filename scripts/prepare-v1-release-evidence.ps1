@@ -90,13 +90,15 @@ try {
         $entryCount = 0
         $seenEntries = @{}
         foreach ($entry in $archive.Entries) {
-            if ([string]::IsNullOrEmpty($entry.Name)) { continue }
-            if (-not $originalHashes.ContainsKey($entry.FullName) -or $seenEntries.ContainsKey($entry.FullName)) { throw "Unexpected/duplicate ZIP entry: $($entry.FullName)" }
-            $seenEntries[$entry.FullName] = $true
+            # Windows PowerShell/.NET Framework may store backslashes in ZIP names.
+            $entryPath = $entry.FullName.Replace([char]92, [char]47)
+            if ($entryPath.EndsWith("/")) { continue }
+            if (-not $originalHashes.ContainsKey($entryPath) -or $seenEntries.ContainsKey($entryPath)) { throw "Unexpected/duplicate ZIP entry: $($entry.FullName)" }
+            $seenEntries[$entryPath] = $true
             $stream = $entry.Open()
             try { $digest = [BitConverter]::ToString($hasher.ComputeHash($stream)).Replace("-", "") }
             finally { $stream.Dispose() }
-            if ($digest -ne $originalHashes[$entry.FullName]) { throw "ZIP bytes differ from original evidence: $($entry.FullName)" }
+            if ($digest -ne $originalHashes[$entryPath]) { throw "ZIP bytes differ from original evidence: $($entry.FullName)" }
             $entryCount++
         }
         if ($entryCount -ne $originalHashes.Count) { throw "ZIP evidence file count mismatch." }
