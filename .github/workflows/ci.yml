@@ -39,6 +39,18 @@ jobs:
       - name: Start disposable PostgreSQL
         run: docker compose up -d --wait postgres
 
+      - name: Validate release-check PowerShell syntax
+        shell: pwsh
+        run: |
+          $syntaxTokens = $null
+          $syntaxErrors = $null
+          $scriptPath = Join-Path $env:GITHUB_WORKSPACE "scripts/verify-release-candidate.ps1"
+          [System.Management.Automation.Language.Parser]::ParseFile($scriptPath, [ref]$syntaxTokens, [ref]$syntaxErrors) | Out-Null
+          if ($syntaxErrors.Count -gt 0) {
+              $syntaxErrors | ForEach-Object { Write-Host $_.Message }
+              throw "Release checker contains PowerShell syntax errors."
+          }
+
       - name: Verify project
         shell: pwsh
         run: ./scripts/verify-project.ps1
