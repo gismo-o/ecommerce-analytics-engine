@@ -1,0 +1,174 @@
+{
+    "Issue":  48,
+    "Milestone":  "M13 - Operational Readiness",
+    "RunId":  "20261105T130444309Z",
+    "RunRecordedAtUtc":  "2026-11-05T13:06:15.0185575Z",
+    "VerifiedAtUtc":  "2026-11-05T13:11:17.5454429Z",
+    "SourceCommitBeforePipelineCommit":  "003dabeda05b686b992ada354910436a6a6c45c9",
+    "Mode":  "full",
+    "RunSucceeded":  true,
+    "Database":  "ecommerce_analytics_tests",
+    "TestCounts":  {
+                       "unit":  {
+                                    "Total":  55,
+                                    "Passed":  55,
+                                    "Failed":  0,
+                                    "Skipped":  0
+                                },
+                       "integration":  {
+                                           "Total":  221,
+                                           "Passed":  221,
+                                           "Failed":  0,
+                                           "Skipped":  0
+                                       }
+                   },
+    "Inventories":  {
+                        "fixture-before":  {
+                                               "orders":  7,
+                                               "revenue":  650.00,
+                                               "database":  "ecommerce_analytics_tests",
+                                               "products":  4,
+                                               "customers":  4,
+                                               "categories":  2,
+                                               "orderItems":  11,
+                                               "quantitySold":  14,
+                                               "completedOrders":  5,
+                                               "postgresVersion":  "PostgreSQL 18.6 (Debian 18.6-1.pgdg13+2) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit"
+                                           },
+                        "fixture-after":  {
+                                              "orders":  7,
+                                              "revenue":  650.00,
+                                              "database":  "ecommerce_analytics_tests",
+                                              "products":  4,
+                                              "customers":  4,
+                                              "categories":  2,
+                                              "orderItems":  11,
+                                              "quantitySold":  14,
+                                              "completedOrders":  5,
+                                              "postgresVersion":  "PostgreSQL 18.6 (Debian 18.6-1.pgdg13+2) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit"
+                                          }
+                    },
+    "Steps":  [
+                  {
+                      "Name":  "dotnet-info",
+                      "ExitCode":  0,
+                      "ElapsedMs":  1601
+                  },
+                  {
+                      "Name":  "compose-version",
+                      "ExitCode":  0,
+                      "ElapsedMs":  208
+                  },
+                  {
+                      "Name":  "restore",
+                      "ExitCode":  0,
+                      "ElapsedMs":  5476
+                  },
+                  {
+                      "Name":  "build",
+                      "ExitCode":  0,
+                      "ElapsedMs":  32813
+                  },
+                  {
+                      "Name":  "provision",
+                      "ExitCode":  0,
+                      "ElapsedMs":  3470
+                  },
+                  {
+                      "Name":  "migrations-apply",
+                      "ExitCode":  0,
+                      "ElapsedMs":  5019
+                  },
+                  {
+                      "Name":  "migrations-check",
+                      "ExitCode":  0,
+                      "ElapsedMs":  2505
+                  },
+                  {
+                      "Name":  "seed",
+                      "ExitCode":  0,
+                      "ElapsedMs":  590
+                  },
+                  {
+                      "Name":  "fixture-before",
+                      "ExitCode":  0,
+                      "ElapsedMs":  623
+                  },
+                  {
+                      "Name":  "sql-core",
+                      "ExitCode":  0,
+                      "ElapsedMs":  511
+                  },
+                  {
+                      "Name":  "sql-reference",
+                      "ExitCode":  0,
+                      "ElapsedMs":  535
+                  },
+                  {
+                      "Name":  "sql-topn",
+                      "ExitCode":  0,
+                      "ElapsedMs":  569
+                  },
+                  {
+                      "Name":  "summary-refresh",
+                      "ExitCode":  0,
+                      "ElapsedMs":  2524
+                  },
+                  {
+                      "Name":  "summary-verify",
+                      "ExitCode":  0,
+                      "ElapsedMs":  466
+                  },
+                  {
+                      "Name":  "unit-test",
+                      "ExitCode":  0,
+                      "ElapsedMs":  4008
+                  },
+                  {
+                      "Name":  "integration-test",
+                      "ExitCode":  0,
+                      "ElapsedMs":  27563
+                  },
+                  {
+                      "Name":  "fixture-after",
+                      "ExitCode":  0,
+                      "ElapsedMs":  511
+                  }
+              ],
+    "SourceSha256":  {
+                         ".github/workflows/ci.yml":  "67E1C97884F5E3EF88ACCF9D8A044777503E03122E617D93E1033317D66D1F49",
+                         "compose.yaml":  "AB3530596D8D6E7A1A67A0B2E45E6C0CFFEC3F38B30593B59398E7550EE0867F",
+                         "database/migrations/0001_create_analytics_schema.sql":  "9BB13B06F16B09B6D32E619897370023B4B49E50B95D6F7FFE8D244CD46DB22B",
+                         "database/migrations/0002_create_core_tables.sql":  "13F261723D3614E8E7D00A0C37AB63BB52959971E612C909141A2285EA0C009A",
+                         "database/migrations/0003_add_completed_orders_date_index.sql":  "4CB76CB95BCBD6D0B92FBC9B53902E780629369ABFE929D520C154AE01E87719",
+                         "database/migrations/0004_create_revenue_summary.sql":  "0E087D7B5DCDBD5A0B5FA804BEF70EAC7FB37B5A2BF0EB0AA8C7A8B7A926154B",
+                         "database/queries/revenue_summary.sql":  "68F4E624E7F1DF898122D29F5B90812FE125C0B9889CDB3F00F99E589026A435",
+                         "database/queries/top_products_per_category.sql":  "A42A2962B9D6E03E59E7433004C96E5DD9DBF57D24939BF33FC9CB0BE8D89E64",
+                         "database/seeds/0001_reference_dataset.sql":  "14C975FABE1B25ABA87B3B3A90F02F5DCC2667097A1D472CD8100071B39B227E",
+                         "database/setup/0001_create_test_database.sql":  "7D28B5891887369E077ADACE40DD6D7DC5A0D08EBC8D1212039DDCF0BB7D5D85",
+                         "database/setup/0002_verify_test_fixture.sql":  "BA5A855C6D5C0B845021D775BD083BFC6BB5007B89E4142925F04A346D165D28",
+                         "database/setup/0003_verify_test_summary.sql":  "8C4D0B9FA43E63309D45263BEF11FF885F4EC7FCDBCAFB8411780BAAAF32C95F",
+                         "database/tests/0002_core_tables_checks.sql":  "933914EB7C31E3C4FCF4946FE83263293574BECE17B51CCACF902FA343063ABF",
+                         "database/tests/0003_reference_dataset_checks.sql":  "D5BB5851B79A7E471D25CBAFEBC336562844B51E075DEBD1EA462D5D31ECE370",
+                         "database/tests/0004_top_products_per_category_checks.sql":  "0D66864A138E85FFF88248C40A49AF4FDB41D08463C4A7D71B5C402B1E902995",
+                         "ECommerceAnalytics.slnx":  "4A781793577649126C8323E601251102F3914C5E5E2B44144989787BE4F371F8",
+                         "global.json":  "EA832B7DB9570FB51750EC78EE59F5980F6C7A3B49D7E681FEA6AA3533DE794B",
+                         "scripts/verify-project.ps1":  "6670D4F93CD8BEC323DAFC4DDC88873B1D1E69E637C1F9602B6ED932849513E4",
+                         "tests/ECommerceAnalytics.IntegrationTests/AssemblyInfo.cs":  "C20800DB68FB5D70592E1DC975647507A7B0C3681D3306D65B76E051ED358110"
+                     },
+    "LocalEvidenceSha256":  {
+                                "unit/unit.trx":  "B899BA5EC4817F81D644E37D6D2C6EE54064F460B6DC0C3726A5C4C7CBC051A5",
+                                "integration/integration.trx":  "5AD6853E7B21C58238F7D043F25006620AC75974C0A9628FAC50D04438D65C96",
+                                "summary.json":  "53046280CD41026DA7BB80FB58EA3BFA3496F4190BF6C7B3B96AF88F871EA306",
+                                "dotnet-info-console.txt":  "E4C407ECC41B0A9E57371BCD22FC5A7BEDB431EF40AE0D4B6E12C29FC9F3B404",
+                                "compose-version-console.txt":  "2DEE42DDF84CC46EE790FF1C4A3482E979D0F4FC9392CC4A8E6FE02E0B33CA79",
+                                "sql-core-console.txt":  "257A045AA702C48E0E7B0FF90F9A98494459FF7E3B5CD0E44596B083663694DB",
+                                "sql-reference-console.txt":  "A311E07C7F2C64245B7FD78171927B1A296ECC9ECA1FA9D963BB16C88471E2EB",
+                                "sql-topn-console.txt":  "6CF604194547ADCAA4929CEC9B1C2DA04EB9DC80CCC74785D6D9C7B3FDC9302A",
+                                "fixture-before-console.txt":  "C3DF2D34715EFA50CB76E47EBC21A9A995230DF2A9AE1F08E8059698C254C53B",
+                                "fixture-after-console.txt":  "C3DF2D34715EFA50CB76E47EBC21A9A995230DF2A9AE1F08E8059698C254C53B",
+                                "summary-verify-console.txt":  "9A19AFF1BD3AD2F2E8E631B4E16185724FBDA58B989198346097129FBF0C4A4D"
+                            },
+    "LocalEvidenceDirectory":  "artifacts/verification/20261105T130444309Z",
+    "GitHubWorkflowStatus":  "pending - verify the real workflow run after push"
+}
