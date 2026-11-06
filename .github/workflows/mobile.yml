@@ -25,4 +25,8 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+      - name: Tarayıcı testini hazırla
+        run: npx playwright install --with-deps --only-shell chromium
+      - name: Gerçek tarayıcı isteklerini doğrula
+        run: npm run test:browser
       - run: npm run export:web

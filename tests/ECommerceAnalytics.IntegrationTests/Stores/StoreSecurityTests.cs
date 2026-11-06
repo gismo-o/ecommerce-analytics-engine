@@ -52,6 +52,32 @@ public sealed class StoreSecurityTests : IAsyncLifetime
     private static StringContent FileContent(string csv = Csv) => new(csv, Encoding.UTF8, "text/csv");
     private static async Task<string> StoreId(HttpClient client) => (await Body(await client.PostAsJsonAsync("/api/stores/", new { name = "Test mağaza", currency = "TRY", timeZone = "Europe/Istanbul" }), HttpStatusCode.Created)).GetProperty("id").GetString()!;
 
+    [Theory]
+    [InlineData("http://localhost:8081", true)]
+    [InlineData("http://127.0.0.1:8081", true)]
+    [InlineData("https://untrusted.example", false)]
+    public async Task Browser_origins_receive_only_their_allowed_cors_headers(string origin, bool allowed)
+    {
+        using var client = Client();
+        client.DefaultRequestHeaders.Add("Origin", origin);
+        var response = await client.GetAsync("/api/account/me");
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Null(response.Headers.Location);
+        Assert.Equal(allowed, response.Headers.Contains("Access-Control-Allow-Origin"));
+        if (allowed)
+        {
+            Assert.Equal(origin, Assert.Single(response.Headers.GetValues("Access-Control-Allow-Origin")));
+            Assert.Equal("true", Assert.Single(response.Headers.GetValues("Access-Control-Allow-Credentials")));
+        }
+        using var preflight = new HttpRequestMessage(HttpMethod.Options, "/api/account/login?useCookies=true");
+        preflight.Headers.Add("Access-Control-Request-Method", "POST");
+        preflight.Headers.Add("Access-Control-Request-Headers", "content-type,x-csrf-token");
+        var options = await client.SendAsync(preflight);
+        Assert.Equal(HttpStatusCode.NoContent, options.StatusCode);
+        Assert.Equal(allowed, options.Headers.Contains("Access-Control-Allow-Origin"));
+        if (allowed) Assert.Equal(origin, Assert.Single(options.Headers.GetValues("Access-Control-Allow-Origin")));
+    }
+
     [Fact]
     public async Task Other_account_cannot_read_import_confirm_delete_or_report_on_owned_store()
     {

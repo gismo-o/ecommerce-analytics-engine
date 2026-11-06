@@ -319,6 +319,7 @@ export function StoreWorkspace({
                 const list = await client!.stores();
                 setAccount(user);
                 setStores(list);
+                setError("");
               }}
             />
             {!client ? (

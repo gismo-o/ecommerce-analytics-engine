@@ -87,6 +87,11 @@ Web için varsayılan izinli adresler `http://localhost:8081` ve
 `http://127.0.0.1:8081` olur. Ortam değişkeni değişince Expo'yu yeniden başlat;
 gerekirse komuta `--clear` ekle.
 
+API sağlıklı olduğu halde eski istemci aynı mesajı gösterebilir. Tarayıcının `fetch`
+işlevi önceki sürümde yanlış bağlamda çağrılıyordu. İstek sunucuya ulaşmadan oluşan
+hata, bağlantı hatası gibi gösteriliyordu. Bu çağrı düzeltildi. Güncel kodu aldıktan
+sonra API terminalini açık bırakıp yalnızca Expo'yu yeniden başlat.
+
 ## Telefonda Expo Go ile açma
 
 Web komutundaki `--localhost` yalnızca bilgisayardan erişilebilir. Telefon ve
@@ -231,6 +236,11 @@ iptalini, CSRF'yi, işlem geri almayı ve kuyruk tekrarlarını kapsar. Mobil te
 güvenilir adresi ve kodların kalıcı saklanmamasını kontrol eder. Yerel SMTP denemesinde
 üç e-posta Mailpit'te yakalanmıştır. Gerçek cihazda görsel/dokunma testi ve canlı
 e-posta sağlayıcısı doğrulaması yapılmamıştır.
+
+Chromium testi gerçek tarayıcının `fetch` işleviyle anonim `401` yanıtını, CORS ön
+isteğini ve çerezli girişi doğrular. Bu test küçük bir HTTP test sunucusu kullanır;
+Identity davranışı .NET entegrasyon testlerinde ayrıca kontrol edilir. Tarayıcı
+testi GitHub CI'da `npm run test:browser` ile otomatik çalışır.
 
 ## Kaynaklar
 

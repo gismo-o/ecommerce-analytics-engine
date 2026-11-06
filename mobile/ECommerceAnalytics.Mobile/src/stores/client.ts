@@ -97,7 +97,7 @@ export class StoreClient {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 30_000);
     try {
-      return await this.send(this.base + path, {
+      return await this.send.call(globalThis, this.base + path, {
         ...init,
         signal: controller.signal,
         credentials: this.web ? "include" : "omit",
