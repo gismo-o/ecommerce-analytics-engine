@@ -14,7 +14,7 @@ Node.js 24 LTS ve telefonda güncel Expo Go (SDK 58) kullan.
 ```powershell
 cd mobile/ECommerceAnalytics.Mobile
 npm ci
-npx expo start
+npm run start:phone
 ```
 
 Bilgisayar ve telefon aynı Wi-Fi ağında olsun. Android'de Expo Go ile, iPhone'da
@@ -23,6 +23,9 @@ raporlar API/veritabanı kurmadan görüntülenir. Expo Go geliştirici istemcis
 bu adım APK veya mağaza yayını oluşturmaz.
 Geliştirme sırasında Expo Go, uygulama kodunu bilgisayardaki Metro sunucusundan
 alır. Dahil edilen rapor modu ayrıca bir backend API'ye istek göndermez.
+`start:phone` Expo Go için LAN bağlantısını seçer. Web komutundaki `--localhost`
+telefon için kullanılmaz. [Bağlantı sorunu ve SDK kontrolü](../../docs/operations/account-email.md#telefonda-expo-go-ile-açma)
+adımlarını gerektiğinde uygula.
 
 Tarayıcı önizlemesi için `npm run web`. Arayüzün dört bölümü:
 
@@ -102,8 +105,8 @@ Dahil edilen `src/data/snapshots.json`, bu kaynaktan türetilmiş ve yukarıdaki
 işlenmiş toplu raporlardır. Kaynak Excel Git'e eklenmez. Yeniden üretmek için
 `scripts/import-online-retail.ps1 -UpdateBundledSnapshot` kullanılır.
 
-## Account Verification and Recovery
+## E-posta doğrulama ve parola yenileme
 
-The account flow now requires email verification and supports password recovery.
-See [local inbox, trusted account links and production mail settings](../../docs/operations/account-email.md).
-Development connection controls are hidden in production builds.
+Giriş için e-posta doğrulaması gerekir. Unutulan parola e-posta bağlantısıyla yenilenebilir.
+[Yerel posta kutusu, bağlantı sorunları ve telefon kurulumu](../../docs/operations/account-email.md)
+aynı belgede anlatılır. Geliştirici bağlantı ayarları yayın paketinde gösterilmez.

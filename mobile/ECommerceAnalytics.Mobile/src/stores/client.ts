@@ -104,8 +104,13 @@ export class StoreClient {
         redirect: "error",
       });
     } catch {
+      const local =
+        this.web &&
+        ["localhost", "127.0.0.1"].includes(new URL(this.base).hostname);
       throw new Error(
-        "Sunucuya ulaşılamadı. İnternet bağlantınızı ve uygulamanın sunucu ayarını kontrol edin.",
+        local
+          ? `Yerel API'ye ulaşılamadı (${this.base}). API terminalini açık tutun ve sunucu adresini kontrol edin.`
+          : "Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.",
       );
     } finally {
       clearTimeout(timer);

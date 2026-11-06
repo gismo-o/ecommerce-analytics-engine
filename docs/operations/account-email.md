@@ -1,13 +1,16 @@
-# Account Email Verification and Password Recovery
+# E-posta doğrulama ve parola yenileme
 
-Issue #55 extends the private store beta. Sign-in now requires a confirmed email.
-Account operations live in Application, Identity/outbox/SMTP adapters in
-Infrastructure, and HTTP/worker hosting in API. The mobile account screens and
-trusted-link parser are separate from the store/import workspace.
+Giriş için e-posta adresinin doğrulanması gerekir. Kullanıcı doğrulama e-postasını
+tekrar isteyebilir veya unuttuğu parolasını yenileyebilir. Parola yenilenince önceki
+oturumlar geçersiz olur. Bu özellik #55 kapsamında eklenmiştir.
 
-## Windows development walkthrough
+Yerel denemede e-postalar Mailpit adlı test posta kutusunda tutulur.
+Gerçek bir e-posta adresine gönderim yapılmaz.
 
-Stop existing API/Expo terminals with Ctrl+C, then from the repository root:
+## Bilgisayarda çalıştırma
+
+Çalışan API ve Expo terminallerini `Ctrl+C` ile durdur. Proje kökünde yeni bir
+PowerShell terminali aç:
 
 ```powershell
 git fetch origin
@@ -18,13 +21,15 @@ docker compose up -d --wait postgres
 .\scripts\run-store-beta.ps1
 ```
 
-The helper starts Mailpit 1.33.0 on loopback, applies/checks migrations, and starts
-the API. For this process it overrides SMTP settings to the local capture inbox
-and restores previous environment values when it exits. It does not relay email
-to external recipients. Only the development database and local PostgreSQL host
-are accepted. The inbox is **http://localhost:8025**.
+Bu terminali açık tut. API hazır olduğunda `http://localhost:5156` adresini
+dinlediğini görürsün. Script hata verirse önce o hatayı gider. Arayüzün açılması,
+API'nin de çalıştığı anlamına gelmez.
 
-In a second PowerShell terminal from the repository root:
+Script yalnızca yerel `ecommerce_analytics` veritabanını kabul eder. Mailpit'i
+başlatır, migration'ları uygular ve API'yi çalıştırır. SMTP ayarlarını bu süreç için
+yerel posta kutusuna yönlendirir; çıkarken önceki ayarları geri yükler.
+
+İkinci PowerShell terminalinde, yine proje kökünden:
 
 ```powershell
 cd mobile/ECommerceAnalytics.Mobile
@@ -34,131 +39,184 @@ $env:EXPO_PUBLIC_ACCOUNT_WEB_URL = "http://localhost:8081"
 npx expo start --web --localhost --port 8081
 ```
 
-1. Open **Mağazam → Hesap oluştur**, using a test address such as `owner@example.test`.
-2. Open the local inbox, select the confirmation message and open its link.
-3. Explicitly press **E-postamı doğrula**. Opening a link alone makes no change.
-4. Return to the application and log in, then use the existing store/CSV flow.
-5. Use **Parolamı unuttum**, read the reset message in the same inbox, enter a new
-   password twice and confirm. The previous password and sessions no longer work.
-6. Reusing the same confirmation/reset link shows a generic invalid/expired message.
-7. An address that is unknown or ineligible receives the same accepted request
-   response; no account list or token is returned in API responses.
+Uygulama: **http://localhost:8081**. Posta kutusu: **http://localhost:8025**.
+`EXPO_PUBLIC_` değişkenlerine yalnızca herkese açık adresler yazılır; parola konulmaz.
 
-The inbox captures confirmation, recovery and password-changed notifications.
-If needed, paste the whole trusted email link into **E-postadaki bağlantıyı bu
-uygulamada aç**. Links normally open the shared web screen. Native universal-link
-association needs the real domain and signed app and is not configured here.
-Physical phone account use still requires the existing HTTPS API setup.
+## “Sunucuya ulaşılamadı” hatası
 
-To stop only the local capture mailbox:
+Bu mesaj API'den yanıt alınamadığını gösterir. API kapalı, adres yanlış veya
+tarayıcının erişim izni eksik olabilir. İnternetin kesildiği anlamına gelmeyebilir.
+
+API terminali açıkken üçüncü bir PowerShell terminalinde kontrol et:
+
+```powershell
+Invoke-RestMethod "http://localhost:5156/health/live"
+Invoke-RestMethod "http://localhost:5156/health/ready"
+(Invoke-WebRequest -UseBasicParsing "http://localhost:5156/api/account/csrf").StatusCode
+```
+
+İlk iki istekte `status: healthy`, son istekte `200` beklenir.
+
+| Sonuç | Yapılacak işlem |
+| --- | --- |
+| İlk istek bağlanamıyor | API terminalini kontrol et. Script tamamlanıp API dinlemeye geçmiş olmalı. |
+| `live` sağlıklı, `ready` başarısız | Docker Desktop, PostgreSQL ve veritabanı bağlantısını kontrol et. |
+| Sağlık kontrolleri geçiyor, hesap adresi 404 | API'yi hesap özelliğini açan `run-store-beta.ps1` ile başlat. |
+| Üç kontrol geçiyor, web hâlâ bağlanamıyor | Tarayıcıda `http://localhost:8081` kullan. Expo'yu yukarıdaki ortam değişkenleriyle yeniden başlat. |
+
+Web için varsayılan izinli adresler `http://localhost:8081` ve
+`http://127.0.0.1:8081` olur. Ortam değişkeni değişince Expo'yu yeniden başlat;
+gerekirse komuta `--clear` ekle.
+
+## Telefonda Expo Go ile açma
+
+Web komutundaki `--localhost` yalnızca bilgisayardan erişilebilir. Telefon ve
+bilgisayar aynı Wi-Fi ağında olmalı. Önce API gerektirmeyen örnek raporları dene.
+Proje kökünden, ayrı bir PowerShell terminalinde:
+
+```powershell
+cd mobile/ECommerceAnalytics.Mobile
+npm ci
+Remove-Item Env:EXPO_PUBLIC_STORE_API_URL -ErrorAction SilentlyContinue
+Remove-Item Env:EXPO_PUBLIC_RETAIL_API_URL -ErrorAction SilentlyContinue
+npm run start:phone
+```
+
+Bu komut Expo Go için LAN bağlantısı açar ve Metro önbelleğini temizler. Yeni QR
+kodunu kullan. `.env` veya `.env.local` içinde eski API adresi varsa örnek rapor
+denemesi için kaldır.
+
+- QR adresi `localhost` veya `127.0.0.1` ise telefon bilgisayara ulaşamaz.
+- Windows güvenlik duvarında Node.js'e kendi özel ağın için izin ver. Güvenlik duvarını kapatma.
+- “Project is incompatible” hatasında Expo Go ile projenin SDK sürümü eşleşmelidir. Proje SDK 58 kullanır; [uygun Expo Go sürümünü](https://expo.dev/go) kontrol et.
+- iPhone'da Expo hesap hatası varsa bilgisayarda `npx expo login` çalıştır. Telefonda aynı Expo hesabıyla oturum aç.
+- LAN bağlantısı kurulamıyorsa `npx expo start --go --tunnel` denenebilir. Bu seçenek geliştirme sunucusunu geçici, herkese açık bir adres üzerinden sunar.
+
+**Expo bağlantısı ve API bağlantısı ayrıdır.** Telefonda `localhost`, telefonun
+kendisidir. Expo tüneli .NET API'yi kendiliğinden dışarı açmaz.
+
+Telefonda **Mağazam** için cihazın erişebildiği, geçerli sertifikalı bir HTTPS API
+adresi gerekir. Adres `EXPO_PUBLIC_STORE_API_URL` ile verilir. Yerel script API'yi
+yalnızca bilgisayarda açar. Parolaların LAN üzerinden düz HTTP ile gönderilmesine
+izin verilmez. Örnek raporların telefonda açılması, yerel hesap API'sine de
+ulaşılabildiğini göstermez.
+
+## Hesap akışını deneme
+
+1. Web uygulamasında **Mağazam → Hesap oluştur** bölümünü aç. `owner@example.test` gibi bir deneme adresi kullan.
+2. Yerel posta kutusundaki doğrulama bağlantısını aç. **E-postamı doğrula** düğmesine bas.
+3. Uygulamaya dön ve giriş yap. Ardından mağaza ve CSV yükleme akışını kullan.
+4. **Parolamı unuttum** ile bağlantı iste. Posta kutusundaki bağlantıyı aç, yeni parolayı iki kez yaz ve onayla.
+5. Eski parola ve oturumun reddedildiğini kontrol et. Aynı bağlantı ikinci kez kullanılamaz.
+
+Bağlantıyı açmak tek başına işlem yapmaz; kullanıcı onayı gerekir. İstenirse tam
+bağlantı **E-postadaki bağlantıyı bu uygulamada aç** alanına yapıştırılabilir.
+Doğrulama ve parola yenileme sonrasında otomatik giriş yapılmaz.
+
+E-posta bağlantıları web ekranını açar. Yüklü telefon uygulamasını doğrudan açmak
+için gerçek alan adı ve imzalı uygulama ile ayrıca kurulum gerekir.
+
+Mailpit doğrulama, parola yenileme ve parola değişikliği bildirimlerini tutar.
+Gerçek müşteri bilgilerini bu kutuya koyma. Posta kutusunu kapatmak için:
 
 ```powershell
 docker compose -f compose.email.yaml down
 ```
 
-Mailpit is development infrastructure, loopback-bound and without external relay
-configuration. It is not a production email provider. Its UI holds test messages;
-do not put real customer secrets or data into this development inbox.
+## Mevcut hesaplar
 
-## Existing beta accounts
+Migration 0007 yalnızca e-posta kuyruğunu ekler. Eski hesapları otomatik doğrulamaz;
+mağaza verilerini ve parola özetlerini değiştirmez. Bu hesaplarda
+**Doğrulama e-postasını tekrar iste** ile adres doğrulanmalıdır.
 
-Migration 0007 adds only the email outbox. Existing accounts are **not** automatically
-confirmed and their store IDs/data are unchanged. They must request a confirmation
-email and prove control of the registered address before signing in. Old unconfirmed
-sessions are rejected. No migration changes password hashes or fabricates verification.
+Parola yenilemeden sonra eski tarayıcı çerezi korumalı isteklerde reddedilir.
+Giriş ekranına dönüldüğünde temizlenir; elle çerez silmek gerekmez.
 
-After reset/revocation, a stale browser cookie is treated as anonymous on public
-login/recovery/CSRF routes and is cleared. Protected store routes still return 401.
-This allows a fresh login without asking the user to clear cookies manually.
+## API davranışı ve sınırlar
 
-## HTTP contract
-
-| Method and endpoint | Behavior |
+| İstek | Sonuç |
 | --- | --- |
-| POST `/api/account/register` | Validate input/invite; atomically create user and queue confirmation; generic 202 including duplicate registration |
-| POST `/api/account/resend-confirmation` | Generic 202; queue only an eligible unconfirmed account |
-| POST `/api/account/forgot-password` | Generic 202; queue only an eligible confirmed account |
-| POST `/api/account/confirm-email` | Consume `userId`/`code` once; 200 or generic 400 |
-| POST `/api/account/reset-password` | Consume `userId`/`code`/`newPassword`; 200 or generic 400; never auto-login |
+| POST `/api/account/register` | Hesabı ve e-postayı aynı işlemde kaydeder. Yinelenen kayıt dahil genel `202` döner. |
+| POST `/api/account/resend-confirmation` | Uygun, doğrulanmamış hesap için bağlantı hazırlar. Genel `202` döner. |
+| POST `/api/account/forgot-password` | Uygun, doğrulanmış hesap için bağlantı hazırlar. Genel `202` döner. |
+| POST `/api/account/confirm-email` | `userId` ve `code` alır. Başarıda `200`, geçersiz bağlantıda genel `400` döner. |
+| POST `/api/account/reset-password` | `userId`, `code` ve `newPassword` alır. Başarıda `200`, geçersiz istekte genel `400` döner. |
 
-JSON is bounded by the existing 16 KiB limit. Passwords are 12–128 characters.
-Request-email routes have a four/minute/IP limit and a 200 ms minimum response
-floor; this reduces obvious timing differences but is not a proof of perfectly
-constant network timing. Recipient limits persist in PostgreSQL: one link per
-minute and ten per day **per action kind**. Browser-origin/cookie mutations retain
-antiforgery validation. Existing identity/password operations retain their rate limits.
+Parola 12–128 karakter, JSON gövdesi en fazla 16 KiB olabilir. E-posta isteme uçları
+IP başına dakikada dört istek kabul eder. Alıcı başına, her bağlantı türü için
+dakikada bir ve günde on sınırı veritabanında tutulur. Tarayıcıda CSRF kontrolü sürer.
+Genel yanıtlar hesap varlığını açıklamaz. En az 200 ms yanıt süresi uygulanır;
+bu, her ağ koşulunda aynı süre garantisi değildir.
 
-## Tokens, transactions and delivery
+## Mimari ve güvenlik
 
-Identity Data Protection providers are separate for confirmation (24 hours) and
-recovery (30 minutes). Tokens are bound to purpose, user and security stamp. Codes
-are base64url representations, not a custom cryptographic token implementation.
-Confirmation rotates the stamp; password reset uses Identity's password/stamp update.
-User-row locks serialize simultaneous consumption, so only one transaction succeeds.
-Reset also clears lockout failures and atomically queues a security notification.
+**Application** hesap kurallarını yürütür. **Infrastructure** Identity, kuyruk ve
+SMTP bağlantısını uygular. **API** HTTP uçlarını ve arka plan göndericisini çalıştırır.
+**Mobile** hesap ekranlarını ve güvenilir bağlantı ayrıştırmasını içerir.
 
-Registration/password changes and email enqueue share the **same database
-transaction** through the Identity context. An enqueue failure rolls back the account
-change. SMTP happens later, outside that transaction.
+Identity doğrulama bağlantısını 24 saat, parola yenileme bağlantısını 30 dakika
+geçerli üretir. Bağlantılar amaca, kullanıcıya ve güvenlik damgasına bağlıdır.
+Kullanıcı satırındaki kilit, eşzamanlı tüketimde yalnızca bir işlemin başarılı
+olmasını sağlar. Parola yenileme eski oturumları iptal eder ve bildirim hazırlar.
 
-Outbox payloads (including recipients and links) are protected with Data Protection;
-they are not stored as plaintext email bodies. Workers atomically claim rows with
-`FOR UPDATE SKIP LOCKED`, a two-minute lease and a unique lease ID. Several API
-instances can dispatch safely. There are at most eight attempts, exponential retry
-delay capped at five minutes, and expiry/dead-letter states. SMTP has a 30-second
-deadline. Payloads clear after successful delivery, expiry or terminal failure;
-terminal metadata is removed after seven days. Normal shutdown leaves a lease to
-expire for retry rather than losing the message.
+Hesap değişikliği ve e-postanın kuyruğa yazılması aynı veritabanı işlemindedir.
+Kuyruğa yazma başarısız olursa değişiklik geri alınır. SMTP gönderimi daha sonra yapılır.
 
-Delivery is **at least once**: a crash after SMTP accepts a message but before the
-database records success can deliver it again. Stable Message-ID values and single-use
-links make such retries safe; this is not an exactly-once SMTP guarantee. Logs contain
-message IDs, attempt counts and bounded error types, not full SMTP exceptions,
-addresses, passwords, bodies or codes. The `Commerce.AccountMail` meter records
-delivery outcomes without recipient labels.
+Alıcı, gövde ve bağlantı Data Protection ile şifrelenir. Göndericiler
+`FOR UPDATE SKIP LOCKED` ve iki dakikalık sahiplenme süresi kullanır. En fazla sekiz
+deneme yapılır; bekleme artarak beş dakikaya ulaşır. SMTP süresi en fazla 30 saniyedir.
 
-The API only accepts account action secrets by POST. The configured web origin
-creates links; request Host headers and caller-supplied return URLs are not used.
-Secrets are in URL fragments, which are removed from browser history after parsing.
-The link cannot choose a backend API. The client validates origin/path/parameters,
-does not automatically consume links, and does not persist action codes or passwords.
-Use `Referrer-Policy: no-referrer` and `Cache-Control: no-store` for account HTML at
-the web host, and disable email-provider click tracking for these security links.
+Gönderilen, süresi dolan veya son denemesi başarısız olan kaydın içeriği silinir.
+Tamamlanan kayıtların işlem bilgileri yedi gün sonra kaldırılır. Sunucu gönderimden
+hemen sonra kapanırsa e-posta tekrar gidebilir. Sabit `Message-ID` ve tek kullanımlık
+bağlantı kullanılır; tam bir kez teslim garantisi verilmez.
 
-## Production operator configuration
+Loglarda alıcı, parola, gövde veya kod bulunmaz. Mesaj kimliği, deneme sayısı ve
+hata türü tutulur. `Commerce.AccountMail` metriği alıcı etiketi kullanmaz.
+Bağlantı adresi yapılandırmadan gelir; istek başlığından alınmaz. Kod URL'nin `#`
+sonrasındadır ve okununca adres çubuğundan kaldırılır. Bağlantı API adresini seçemez;
+kodlar ve parolalar kalıcı olarak saklanmaz.
 
-The existing HTTPS, invite, key-ring certificate, allowed-origin and least-privilege
-runtime-role requirements still apply. Run migration 0007 with migration credentials,
-then rerun `database/setup/0004_store_runtime_permissions.sql` so runtime/worker roles
-can access the new table. Production startup checks the outbox permissions.
+## Canlı ortam ayarları
 
-Configure through secrets/environment, not tracked settings:
+Migration 0007'yi migration hesabıyla çalıştır. Ardından
+`database/setup/0004_store_runtime_permissions.sql` ile yeni tablo izinlerini güncelle.
+Canlı ortam başlangıcında bu izinler kontrol edilir.
 
-- `AccountMail__LinkBaseUrl`: exact HTTPS web origin, e.g. `https://app.example.com`
-- `AccountMail__Host`, `AccountMail__Port`: production SMTP endpoint
-- `AccountMail__Tls`: `StartTls` or `SslOnConnect`; certificate validation stays enabled
-- `AccountMail__From`: verified sending-domain mailbox
-- `AccountMail__Username`, `AccountMail__Password`: provider credentials when required
-- `AccountMail__WorkerEnabled=true`
-- Client builds: matching `EXPO_PUBLIC_ACCOUNT_WEB_URL` and `EXPO_PUBLIC_STORE_API_URL`
+| Ayar | Açıklama |
+| --- | --- |
+| `AccountMail__LinkBaseUrl` | Tam HTTPS web kökeni; örneğin `https://app.example.com` |
+| `AccountMail__Host`, `AccountMail__Port` | SMTP sunucusu ve portu |
+| `AccountMail__Tls` | `StartTls` veya `SslOnConnect` |
+| `AccountMail__From` | Sağlayıcıda doğrulanmış gönderen adresi |
+| `AccountMail__Username`, `AccountMail__Password` | Gerekiyorsa SMTP bilgileri; gizli ayarlarda tutulur |
+| `AccountMail__WorkerEnabled` | Canlı ortamda `true` olmalı |
+| `EXPO_PUBLIC_ACCOUNT_WEB_URL` | Mobil paketin güvenilir web kökeni |
+| `EXPO_PUBLIC_STORE_API_URL` | Mobil paketin HTTPS API kökeni |
 
-The EXPO_PUBLIC values are public URLs, never credentials. SMTP without TLS is
-accepted only on loopback in Development/Testing. Production refuses insecure links,
-insecure SMTP, a disabled worker and the development example sender. In Testing the
-worker defaults off; tests manually dispatch through an isolated fake transport.
-Protect/backup the key ring and its certificate along with PostgreSQL recovery plans.
-Configure delivery failure/oldest-pending alerts and verified-domain DNS with the
-selected provider before inviting remote users. No real provider account, domain
-verification, real customer email or deployment is performed by this change.
+HTTPS, davet kodu, izinli web kökenleri ve sınırlı veritabanı hesabı gereklilikleri
+sürer. Anahtar deposunu kalıcı ve şifreli tut. Birden fazla sunucuda aynı koruma
+anahtarlarını kullan. Anahtarları ve sertifikayı veritabanıyla birlikte yedekle.
 
-## Validation
+Sertifika doğrulaması kapatılmaz. TLS'siz SMTP yalnızca Development/Testing içinde
+yerel posta kutusunda kabul edilir. Gerçek SMTP sağlayıcısı, alan adı doğrulaması
+ve gönderim takibi canlıya geçmeden önce kurulmalıdır.
+Web sunucusunda hesap sayfaları için `Referrer-Policy: no-referrer` ve
+`Cache-Control: no-store` kullan. E-postalardaki güvenlik bağlantıları için tıklama
+takibini kapat. Başarısız gönderimleri ve uzun bekleyen kuyruğu izle.
 
-Tests cover unconfirmed sign-in, single use, expiry/wrong purpose, reset revocation,
-generic request responses and cooldowns, transaction rollback, concurrent consumption,
-worker lease contention, retries, expiry cleanup and browser-cookie recovery.
-Mobile tests cover trusted fragments, no API-origin override, no registration auto-login
-and no token persistence during recovery. Physical-device UI interaction is not claimed.
+## Doğrulama kapsamı
 
-References: [Identity account confirmation/recovery](https://learn.microsoft.com/en-us/aspnet/core/security/authentication/accconfirm?view=aspnetcore-10.0),
-[OWASP recovery guidance](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html),
-[MailKit TLS](https://github.com/jstedfast/MailKit), [Mailpit](https://mailpit.axllent.org/docs/).
+Testler doğrulamayı, süre aşımını, tekrar kullanımı, eşzamanlı istekleri, oturum
+iptalini, CSRF'yi, işlem geri almayı ve kuyruk tekrarlarını kapsar. Mobil testler
+güvenilir adresi ve kodların kalıcı saklanmamasını kontrol eder. Yerel SMTP denemesinde
+üç e-posta Mailpit'te yakalanmıştır. Gerçek cihazda görsel/dokunma testi ve canlı
+e-posta sağlayıcısı doğrulaması yapılmamıştır.
+
+## Kaynaklar
+
+- [ASP.NET Core hesap doğrulama ve parola yenileme](https://learn.microsoft.com/en-us/aspnet/core/security/authentication/accconfirm?view=aspnetcore-10.0)
+- [OWASP parola yenileme rehberi](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html)
+- [Expo bağlantı seçenekleri](https://docs.expo.dev/more/expo-cli/)
+- [Expo Go sürüm uyumsuzluğu](https://docs.expo.dev/troubleshooting/expo-go-version-mismatch/)
+- [MailKit](https://github.com/jstedfast/MailKit) ve [Mailpit](https://mailpit.axllent.org/docs/)
