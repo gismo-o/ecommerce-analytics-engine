@@ -47,12 +47,17 @@ public sealed class StoreRepository(DatabaseConnectionFactory factory) : IStoreR
     public async Task<PublishResult> PublishAsync(ImportPreview p, CancellationToken ct)
     {
         var (c, t) = await OpenAsync(p.OwnerId, ct); await using var connection = c; await using var tx = t;
+        var result = await PublishInTransactionAsync(c, t, p, ct);
+        await t.CommitAsync(ct);
+        return result;
+    }
+    internal static async Task<PublishResult> PublishInTransactionAsync(NpgsqlConnection c, NpgsqlTransaction t, ImportPreview p, CancellationToken ct)
+    {
         var store = await c.QuerySingleOrDefaultAsync<Store>(Cmd($"SELECT {Columns} FROM commerce.stores WHERE owner_id=@OwnerId AND id=@StoreId FOR UPDATE", p, t, ct)) ?? throw StoreService.Missing();
         var active = store.ActiveImportId is null ? null : await c.QuerySingleAsync<ImportState>(Cmd("SELECT id, sha256, preview_id AS PreviewId FROM commerce.imports WHERE owner_id=@OwnerId AND store_id=@StoreId AND id=@Id", new { p.OwnerId, p.StoreId, Id = store.ActiveImportId }, t, ct));
         if (active?.PreviewId == p.Id || active?.Sha256 == p.Sha256)
         {
             var memory = await CsvMappingProfileRepository.RememberAsync(c, t, p, ct);
-            await t.CommitAsync(ct);
             return new(active.Id, store.Version, true, memory);
         }
         if (store.Version != p.BaseVersion) throw Conflict();
@@ -79,7 +84,7 @@ public sealed class StoreRepository(DatabaseConnectionFactory factory) : IStoreR
         }
         await c.ExecuteAsync(Cmd("UPDATE commerce.stores SET active_import_id=@id, version=version+1, published_at=clock_timestamp() WHERE owner_id=@OwnerId AND id=@StoreId", new { id, p.OwnerId, p.StoreId }, t, ct));
         var mappingMemory = await CsvMappingProfileRepository.RememberAsync(c, t, p, ct);
-        await t.CommitAsync(ct); return new(id, store.Version + 1, false, mappingMemory);
+        return new(id, store.Version + 1, false, mappingMemory);
     }
     public async Task<IReadOnlyList<SalesLine>> ReadLinesAsync(string ownerId, Guid storeId, Guid importId, CancellationToken ct)
     {

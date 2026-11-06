@@ -68,7 +68,7 @@ test(
       window.showImport = (inspection) => {
         window.previewCalls = 0;
         const client = { inspectCsv: async () => inspection, mappingProfiles: async () => [],
-          previewMapped: async () => { window.previewCalls++; return { id: "preview", netSales: 1170 }; } };
+          prepareMapped: async () => { window.previewCalls++; return { id: "preview", netSales: 1170 }; } };
         root.render(<CsvMappingEditor key={++generation} client={client} store={{ id: "store", currency: "TRY", timeZone: "Europe/Istanbul" }}
           bytes={new Uint8Array([1])} fileName="satışlar.csv" disabled={false} onInvalidate={() => {}}
           onPreview={() => {}} onRememberChange={() => {}} onSessionExpired={() => {}} />);

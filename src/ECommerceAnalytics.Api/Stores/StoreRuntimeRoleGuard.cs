@@ -13,9 +13,9 @@ internal sealed class StoreRuntimeRoleGuard(DatabaseConnectionFactory factory) :
               SELECT 1 FROM pg_roles role
               WHERE pg_has_role(current_user, role.oid, 'MEMBER') AND (
                 role.rolsuper OR role.rolbypassrls OR role.rolcreaterole OR role.rolcreatedb
-                OR EXISTS (SELECT 1 FROM pg_namespace n WHERE n.nspowner=role.oid AND n.nspname IN ('accounts','commerce'))
+                OR EXISTS (SELECT 1 FROM pg_namespace n WHERE n.nspowner=role.oid AND n.nspname IN ('accounts','commerce','operations'))
                 OR EXISTS (SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
-                           WHERE c.relowner=role.oid AND n.nspname IN ('accounts','commerce'))
+                           WHERE c.relowner=role.oid AND n.nspname IN ('accounts','commerce','operations'))
               )
             )
             """;
@@ -27,6 +27,9 @@ internal sealed class StoreRuntimeRoleGuard(DatabaseConnectionFactory factory) :
         cmd.CommandText = "SELECT bool_and(has_table_privilege(current_user,'commerce.import_mapping_profiles',p)) FROM unnest(ARRAY['SELECT','INSERT','DELETE']) AS permissions(p)";
         if (await cmd.ExecuteScalarAsync(ct) is not true)
             throw new InvalidOperationException("Eşleme profili izinleri eksik. Migration 0008'i uygula ve çalışma hesabının izinlerini güncelle.");
+        cmd.CommandText = "SELECT bool_and(has_table_privilege(current_user,t,p)) FROM unnest(ARRAY['commerce.import_jobs','operations.import_dispatch']) AS tables(t) CROSS JOIN unnest(ARRAY['SELECT','INSERT','UPDATE','DELETE']) AS permissions(p)";
+        if (await cmd.ExecuteScalarAsync(ct) is not true)
+            throw new InvalidOperationException("Aktarım işi izinleri eksik. Migration 0009'u uygula ve çalışma hesabının izinlerini güncelle.");
     }
     public Task StopAsync(CancellationToken ct) => Task.CompletedTask;
 }

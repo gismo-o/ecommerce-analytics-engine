@@ -7,3 +7,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA accounts, commerce 
 GRANT USAGE ON ALL SEQUENCES IN SCHEMA accounts TO :"runtime_role";
 -- FORCE RLS remains active. Do not grant ownership, SUPERUSER, BYPASSRLS,
 -- CREATEDB, CREATEROLE, or membership in the migration role.
+
+-- Migration 0009'dan sonra çalıştır. Kuyrukta satış verisi tutulmaz.
+GRANT USAGE ON SCHEMA operations TO :"runtime_role";
+GRANT SELECT, INSERT, UPDATE, DELETE ON operations.import_dispatch TO :"runtime_role";

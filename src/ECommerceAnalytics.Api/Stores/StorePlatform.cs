@@ -15,6 +15,9 @@ using ECommerceAnalytics.Application.Accounts;
 using ECommerceAnalytics.Infrastructure.Accounts.Mail;
 using ECommerceAnalytics.Application.Stores.Importing;
 using ECommerceAnalytics.Infrastructure.Stores.Importing;
+using ECommerceAnalytics.Application.Stores.Jobs;
+using ECommerceAnalytics.Infrastructure.Stores.Jobs;
+using ECommerceAnalytics.Api.Stores.Jobs;
 
 namespace ECommerceAnalytics.Api.Stores;
 
@@ -86,6 +89,16 @@ public static class StorePlatform
         services.AddScoped<IStoreRepository, StoreRepository>();
         services.AddScoped<StoreService>();
         services.AddScoped<CsvImportService>();
+        services.AddScoped<ImportJobService>();
+        services.AddScoped<IImportJobRepository, ImportJobRepository>();
+        services.AddScoped<IImportDispatchQueue, ImportDispatchQueue>();
+        services.AddScoped<ImportJobDispatcher>();
+        services.AddOptions<ImportJobOptions>().Configure(o =>
+            { if (builder.Environment.IsEnvironment("Testing")) o.WorkerEnabled = false; })
+            .Bind(builder.Configuration.GetSection(ImportJobOptions.Section))
+            .Validate(o => local || o.WorkerEnabled, "Aktarım işçisi üretimde açık olmalı.")
+            .ValidateOnStart();
+        services.AddHostedService<ImportJobWorker>();
         services.AddScoped<ICsvMappingProfileRepository, CsvMappingProfileRepository>();
         services.AddSingleton<ICsvTableReader, CsvTableReader>();
         services.AddSingleton<ISalesCsvMapper, SalesCsvMapper>();
@@ -115,6 +128,9 @@ public static class StorePlatform
             o.AddPolicy("StoreUpload", c => RateLimitPartition.GetFixedWindowLimiter(
                 c.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "anonymous", _ => new FixedWindowRateLimiterOptions
                 { PermitLimit = 5, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+            o.AddPolicy("ImportJobWrite", c => RateLimitPartition.GetFixedWindowLimiter(
+                c.User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous", _ => new FixedWindowRateLimiterOptions
+                { PermitLimit = 30, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
             o.AddPolicy("StoreInspect", c => RateLimitPartition.GetFixedWindowLimiter(
                 c.User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous", _ => new FixedWindowRateLimiterOptions
                 { PermitLimit = 10, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
