@@ -10,17 +10,8 @@ public sealed class StoreRepository(DatabaseConnectionFactory factory) : IStoreR
 {
     private const string Columns = "id, name, currency, time_zone AS TimeZone, active_import_id AS ActiveImportId, version, published_at AS PublishedAt";
     private static CommandDefinition Cmd(string sql, object args, NpgsqlTransaction tx, CancellationToken ct) => new(sql, args, tx, cancellationToken: ct);
-    private async Task<(NpgsqlConnection Connection, NpgsqlTransaction Tx)> OpenAsync(string ownerId, CancellationToken ct)
-    {
-        var connection = await factory.OpenConnectionAsync(ct);
-        try
-        {
-            var tx = await connection.BeginTransactionAsync(ct);
-            await connection.ExecuteAsync(Cmd("SELECT set_config('app.user_id', @ownerId, true)", new { ownerId }, tx, ct));
-            return (connection, tx);
-        }
-        catch { await connection.DisposeAsync(); throw; }
-    }
+    private Task<(NpgsqlConnection Connection, NpgsqlTransaction Tx)> OpenAsync(string ownerId, CancellationToken ct) =>
+        StoreDataSession.OpenAsync(factory, ownerId, ct);
     public async Task<IReadOnlyList<Store>> ListAsync(string ownerId, CancellationToken ct)
     {
         var (c, t) = await OpenAsync(ownerId, ct); await using var connection = c; await using var tx = t;

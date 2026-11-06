@@ -26,6 +26,8 @@
 
   <ItemGroup>
     <EmbeddedResource Include="../../database/imports/sample-store-sales.csv" LogicalName="StoreSalesSample.csv" />
+    <EmbeddedResource Include="../../database/imports/sample-store-sales-turkish.csv" LogicalName="StoreSalesTurkish.csv" />
+    <EmbeddedResource Include="../../database/imports/sample-store-sales-reordered.csv" LogicalName="StoreSalesReordered.csv" />
   </ItemGroup>
 
 </Project>

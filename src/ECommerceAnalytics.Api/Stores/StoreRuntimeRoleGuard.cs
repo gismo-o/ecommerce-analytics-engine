@@ -24,6 +24,9 @@ internal sealed class StoreRuntimeRoleGuard(DatabaseConnectionFactory factory) :
         cmd.CommandText = "SELECT bool_and(has_table_privilege(current_user,'accounts.email_outbox',p)) FROM unnest(ARRAY['SELECT','INSERT','UPDATE','DELETE']) AS permissions(p)";
         if (await cmd.ExecuteScalarAsync(ct) is not true)
             throw new InvalidOperationException("Account email outbox permissions are missing. Apply migration 0007, then rerun the runtime permissions script.");
+        cmd.CommandText = "SELECT bool_and(has_table_privilege(current_user,'commerce.import_mapping_profiles',p)) FROM unnest(ARRAY['SELECT','INSERT','DELETE']) AS permissions(p)";
+        if (await cmd.ExecuteScalarAsync(ct) is not true)
+            throw new InvalidOperationException("Eşleme profili izinleri eksik. Migration 0008'i uygula ve çalışma hesabının izinlerini güncelle.");
     }
     public Task StopAsync(CancellationToken ct) => Task.CompletedTask;
 }

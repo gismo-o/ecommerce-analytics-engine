@@ -1,5 +1,8 @@
 # Private Store Beta: Accounts and CSV Import
 
+Güncel dosya seçme ve sütun eşleme akışı: [Farklı satış dosyalarını içe aktarma](flexible-csv-import.md).
+Aşağıdaki eski CSV sözleşmesi, sabit şablon uç noktasını anlatır.
+
 Issue #53 builds on the UCI mobile app in #51. This is a private beta, not a
 publicly hosted service. Store accounts are disabled unless `StoreAccounts:Enabled`
 is explicitly enabled. The historical UCI demo remains independently accessible.
@@ -55,7 +58,7 @@ incelenebilir. Bu çalışma APK/IPA imzalama veya sunucu yayını yapmaz.
 ## CSV Contract
 
 UTF-8, comma delimiter, RFC-style quoting, exact header order, no extra columns.
-Use the downloadable template; arbitrary platform export layouts are not yet mapped.
+Farklı başlık ve sütun sıraları için yeni eşleme akışını kullan. Sabit şablon uç noktası bu katı sözleşmeyi korur.
 Maximum 2 MiB, 10,000 data rows, and 1,826 days between first/last timestamps.
 
 | Column | Rule |

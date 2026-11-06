@@ -110,3 +110,9 @@ işlenmiş toplu raporlardır. Kaynak Excel Git'e eklenmez. Yeniden üretmek iç
 Giriş için e-posta doğrulaması gerekir. Unutulan parola e-posta bağlantısıyla yenilenebilir.
 [Yerel posta kutusu, bağlantı sorunları ve telefon kurulumu](../../docs/operations/account-email.md)
 aynı belgede anlatılır. Geliştirici bağlantı ayarları yayın paketinde gösterilmez.
+
+## Kendi CSV dosyanla deneme
+
+Başlıkları, tarih ve sayı biçimini eşleştirerek dosya yükleyebilirsin. Eşlemeyi mağazana
+özel profil olarak saklayabilirsin. Kurulum ve üç eşdeğer deneme dosyası için
+[aktarım rehberini](../../docs/operations/flexible-csv-import.md) kullan.

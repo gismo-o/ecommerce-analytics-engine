@@ -1,0 +1,309 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { createServer } from "node:http";
+import { createWriteStream } from "node:fs";
+import { readFile, mkdir } from "node:fs/promises";
+import { resolve, dirname, extname, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+import { randomUUID } from "node:crypto";
+import { chromium } from "playwright";
+
+const mobile = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
+const repo = resolve(mobile, "../..");
+const artifacts = resolve(repo, "artifacts/csv-browser");
+const webBase = "http://localhost:8081";
+const apiBase = "http://localhost:5156";
+const connection = process.env.ConnectionStrings__AnalyticsTestDb ?? "";
+if (!/(?:^|;)\s*Database=ecommerce_analytics_tests(?:;|$)/i.test(connection))
+  throw new Error(
+    "Tarayıcı testi yalnızca yalıtılmış test veritabanında çalışır.",
+  );
+async function until(check, message, milliseconds = 30_000) {
+  const end = Date.now() + milliseconds;
+  while (Date.now() < end) {
+    try {
+      const value = await check();
+      if (value) return value;
+    } catch {}
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  throw new Error(message);
+}
+async function stop(child) {
+  if (!child || child.exitCode !== null) return;
+  child.kill("SIGTERM");
+  await Promise.race([
+    once(child, "exit"),
+    new Promise((r) => setTimeout(r, 5000)),
+  ]);
+  if (child.exitCode === null) child.kill("SIGKILL");
+}
+test(
+  "Gerçek API ile kayıt, e-posta, CSV eşleme, profil ve rapor akışı",
+  { timeout: 180_000 },
+  async () => {
+    await mkdir(artifacts, { recursive: true });
+    const apiLog = createWriteStream(resolve(artifacts, "api-console.txt"));
+    const child = spawn(
+      "dotnet",
+      [
+        resolve(
+          repo,
+          "src/ECommerceAnalytics.Api/bin/Release/net10.0/ECommerceAnalytics.Api.dll",
+        ),
+      ],
+      {
+        cwd: resolve(repo, "src/ECommerceAnalytics.Api"),
+        env: {
+          ...process.env,
+          ConnectionStrings__AnalyticsDb: connection,
+          ASPNETCORE_ENVIRONMENT: "Development",
+          ASPNETCORE_URLS: "http://127.0.0.1:5156",
+          StoreAccounts__Enabled: "true",
+          RevenueSummary__RefreshEnabled: "false",
+          AccountMail__Host: "127.0.0.1",
+          AccountMail__Port: "1025",
+          AccountMail__Tls: "None",
+          AccountMail__LinkBaseUrl: webBase,
+          AccountMail__WorkerEnabled: "true",
+          Logging__LogLevel__Default: "Warning",
+          Logging__LogLevel__Microsoft: "Warning",
+        },
+        stdio: ["ignore", "pipe", "pipe"],
+      },
+    );
+    child.stdout.pipe(apiLog);
+    child.stderr.pipe(apiLog);
+    let browser;
+    const dist = resolve(mobile, "dist");
+    const contentTypes = {
+      ".js": "text/javascript",
+      ".html": "text/html",
+      ".css": "text/css",
+      ".json": "application/json",
+      ".png": "image/png",
+      ".ttf": "font/ttf",
+      ".woff2": "font/woff2",
+    };
+    const server = createServer(async (req, res) => {
+      try {
+        const pathname = decodeURIComponent(new URL(req.url, webBase).pathname);
+        const file = resolve(
+          dist,
+          "." + (pathname === "/" ? "/index.html" : pathname),
+        );
+        if (!file.startsWith(dist + sep)) {
+          res.writeHead(403).end();
+          return;
+        }
+        const bytes = await readFile(file);
+        res.setHeader(
+          "Content-Type",
+          contentTypes[extname(file)] ?? "application/octet-stream",
+        );
+        res.end(bytes);
+      } catch {
+        res.writeHead(404).end();
+      }
+    });
+    try {
+      await until(
+        async () => (await fetch(apiBase + "/health/ready")).ok,
+        "Test API'si hazır olmadı.",
+      );
+      await new Promise((r, reject) => {
+        server.once("error", reject);
+        server.listen(8081, "127.0.0.1", r);
+      });
+      browser = await chromium.launch();
+      const page = await browser.newPage({
+        viewport: { width: 430, height: 932 },
+      });
+      page.setDefaultTimeout(15_000);
+      const failures = [];
+      page.on("pageerror", (e) => failures.push(e.message));
+      const email = `mapping-browser-${randomUUID()}@example.test`;
+      const password = "a long fictional browser passphrase";
+      await page.goto(webBase);
+      await page.getByRole("button", { name: "Kendi mağazamı aç" }).click();
+      await page.getByText("Hesap oluştur", { exact: true }).click();
+      await page.getByLabel("E-posta", { exact: true }).fill(email);
+      await page.getByLabel("Parola", { exact: true }).fill(password);
+      await page
+        .getByLabel("Parolayı tekrar yaz", { exact: true })
+        .fill(password);
+      await page
+        .getByRole("button", { name: "Hesabımı oluştur", exact: true })
+        .click();
+      const message = await until(async () => {
+        const list = await (
+          await fetch("http://127.0.0.1:8025/api/v1/messages")
+        ).json();
+        const hit = list.messages.find((m) =>
+          m.To.some((to) => to.Address === email),
+        );
+        return hit
+          ? (
+              await fetch("http://127.0.0.1:8025/api/v1/message/" + hit.ID)
+            ).json()
+          : null;
+      }, "Doğrulama e-postası yerel Mailpit'e ulaşmadı.");
+      // Bağlantı ve tek kullanımlık kod test çıktısına yazılmaz.
+      const link = message.Text.match(/http:\/\/localhost:8081\/[^\s]+/)[0];
+      await page.goto(link);
+      await page
+        .getByRole("button", { name: "E-postamı doğrula", exact: true })
+        .click();
+      await page
+        .getByText("E-posta adresin doğrulandı. Hesabına giriş yapabilirsin.", {
+          exact: true,
+        })
+        .waitFor();
+      await page.getByText("Tamam, uygulamaya dön", { exact: true }).click();
+      await page.getByLabel("E-posta", { exact: true }).fill(email);
+      await page.getByLabel("Parola", { exact: true }).fill(password);
+      await page
+        .getByRole("button", { name: "Güvenli giriş yap", exact: true })
+        .click();
+      await page
+        .getByLabel("Mağaza adı", { exact: true })
+        .fill("Eşleme denemesi");
+      await page
+        .getByRole("button", { name: "Mağazayı oluştur", exact: true })
+        .click();
+      const previewUrl = (r) =>
+        r.url().endsWith("/previews/mapped") && r.request().method() === "POST";
+      async function upload(name) {
+        const chooser = page.waitForEvent("filechooser");
+        await page
+          .getByRole("button", { name: /CSV dosyamı seç|Başka dosya seç/ })
+          .click();
+        await (
+          await chooser
+        ).setFiles(resolve(repo, "database/imports/" + name));
+        await page.getByText("Sütunları eşleştir", { exact: true }).waitFor();
+        await page
+          .getByRole("button", { name: /^Kaydedilmiş eşleme:/ })
+          .waitFor();
+      }
+      async function choose(label, option) {
+        await page
+          .getByRole("button", { name: new RegExp("^" + label + ":") })
+          .click();
+        await page.getByRole("button", { name: option, exact: true }).click();
+      }
+      async function preview() {
+        const response = page.waitForResponse(previewUrl);
+        await page
+          .getByRole("button", {
+            name: "Eşlemeyi doğrula ve önizle",
+            exact: true,
+          })
+          .click();
+        const result = await response;
+        assert.equal(result.status(), 200);
+        const body = await result.json();
+        assert.equal(body.netSales, 1170);
+        assert.equal(body.paidOrders, 5);
+        assert.equal(body.grossSales, 1220);
+        assert.equal(body.refunds, 50);
+        await page.getByText("Aktarım önizlemesi", { exact: true }).waitFor();
+      }
+      async function publish() {
+        await page
+          .getByRole("checkbox", { name: /Bu dosya tam satış/ })
+          .click();
+        const response = page.waitForResponse(
+          (r) =>
+            /\/previews\/[^/]+\/confirm$/.test(r.url()) &&
+            r.request().method() === "POST",
+        );
+        await page
+          .getByRole("button", {
+            name: "Onayla ve raporları oluştur",
+            exact: true,
+          })
+          .click();
+        const result = await response;
+        assert.equal(result.status(), 200);
+        const body = await result.json();
+        assert.equal(body.version, 1);
+        await page.getByText(/Veri sürümü 1/).waitFor();
+        await page
+          .getByRole("button", { name: "Raporlar", exact: true })
+          .waitFor();
+      }
+      await upload("sample-store-sales.csv");
+      await preview();
+      await publish();
+      await page
+        .getByRole("button", { name: "Veri ekle", exact: true })
+        .click();
+      await upload("sample-store-sales-turkish.csv");
+      await choose("Sayı biçimi", "1.234,56 — virgül ondalık");
+      await choose("Tarih biçimi", "10.01.2026 14:30:00");
+      await preview();
+      await page
+        .getByLabel("Eşleme profil adı", { exact: true })
+        .fill("Türkçe satışlar");
+      const save = page.waitForResponse(
+        (r) =>
+          r.url().endsWith("/mapping-profiles") &&
+          r.request().method() === "POST",
+      );
+      await page
+        .getByRole("button", { name: "Eşlemeyi kaydet", exact: true })
+        .click();
+      assert.equal((await save).status(), 201);
+      await publish();
+      await page.reload();
+      await page.getByRole("button", { name: "Kendi mağazamı aç" }).click();
+      await page.getByText("Eşleme denemesi →", { exact: true }).click();
+      await page
+        .getByRole("button", { name: "Veri ekle", exact: true })
+        .click();
+      await upload("sample-store-sales-turkish.csv");
+      await choose("Kaydedilmiş eşleme", "Türkçe satışlar");
+      assert.match(
+        await page.getByRole("button", { name: /^Sayı biçimi:/ }).innerText(),
+        /virgül ondalık/,
+      );
+      await preview();
+      // Eşleme değişikliği, yayımlama düğmesini önceki önizlemeden ayırır.
+      await choose("Sayı biçimi", "1,234.56 — nokta ondalık");
+      assert.equal(
+        await page.getByText("Aktarım önizlemesi", { exact: true }).count(),
+        0,
+      );
+      await choose("Kaydedilmiş eşleme", "Türkçe satışlar");
+      await preview();
+      await publish();
+      await page
+        .getByRole("button", { name: "Veri ekle", exact: true })
+        .click();
+      await upload("sample-store-sales-reordered.csv");
+      await preview();
+      await publish();
+      assert.deepEqual(failures, []);
+      console.log(
+        JSON.stringify({
+          layouts: 3,
+          netSales: 1170,
+          paidOrders: 5,
+          snapshotVersion: 1,
+          savedProfileReused: true,
+          changedMappingInvalidatedPreview: true,
+          externalMessagesSent: 0,
+        }),
+      );
+    } finally {
+      await browser?.close();
+      server.closeAllConnections();
+      await new Promise((r) => server.close(r));
+      await stop(child);
+      apiLog.end();
+    }
+  },
+);

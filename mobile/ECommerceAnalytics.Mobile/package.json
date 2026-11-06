@@ -12,10 +12,12 @@
     "typecheck": "tsc --noEmit",
     "test": "node --import tsx --test test/*.test.ts",
     "test:browser": "node --test test/browser/*.test.mjs",
-    "export:web": "expo export --platform web"
+    "export:web": "expo export --platform web",
+    "test:integration-browser": "node --test test/integration/*.test.mjs"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.2",
+    "base64-js": "1.5.1",
     "expo": "~58.0.23",
     "expo-document-picker": "~58.0.4",
     "expo-file-system": "~58.0.13",

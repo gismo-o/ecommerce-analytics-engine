@@ -13,6 +13,8 @@ using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
 using ECommerceAnalytics.Application.Accounts;
 using ECommerceAnalytics.Infrastructure.Accounts.Mail;
+using ECommerceAnalytics.Application.Stores.Importing;
+using ECommerceAnalytics.Infrastructure.Stores.Importing;
 
 namespace ECommerceAnalytics.Api.Stores;
 
@@ -83,6 +85,10 @@ public static class StorePlatform
         services.AddAuthorization();
         services.AddScoped<IStoreRepository, StoreRepository>();
         services.AddScoped<StoreService>();
+        services.AddScoped<CsvImportService>();
+        services.AddScoped<ICsvMappingProfileRepository, CsvMappingProfileRepository>();
+        services.AddSingleton<ICsvTableReader, CsvTableReader>();
+        services.AddSingleton<ISalesCsvMapper, SalesCsvMapper>();
         services.AddSingleton<ISalesCsvParser, SalesCsvParser>();
         services.AddSingleton<IImportPreviewCache, ImportPreviewCache>();
         services.AddCors(o => o.AddPolicy("StoreClient", p =>
@@ -109,6 +115,9 @@ public static class StorePlatform
             o.AddPolicy("StoreUpload", c => RateLimitPartition.GetFixedWindowLimiter(
                 c.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "anonymous", _ => new FixedWindowRateLimiterOptions
                 { PermitLimit = 5, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+            o.AddPolicy("StoreInspect", c => RateLimitPartition.GetFixedWindowLimiter(
+                c.User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous", _ => new FixedWindowRateLimiterOptions
+                { PermitLimit = 10, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
             o.AddPolicy("AccountRecovery", c => RateLimitPartition.GetFixedWindowLimiter(
                 c.Connection.RemoteIpAddress?.ToString() ?? "unknown", _ => new FixedWindowRateLimiterOptions
                 { PermitLimit = 4, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
@@ -129,11 +138,12 @@ public static class StorePlatform
             { await next(context); return; }
             context.Response.Headers.CacheControl = "no-store";
             context.Response.Headers.XContentTypeOptions = "nosniff";
-            if (context.Request.ContentLength > 16_384 && context.Request.ContentType?.StartsWith("application/json", StringComparison.OrdinalIgnoreCase) == true)
+            var bodyLimit = context.GetEndpoint()?.Metadata.GetMetadata<CsvUploadBodyLimit>()?.MaxBytes ??
+                (context.Request.ContentType?.StartsWith("text/csv", StringComparison.OrdinalIgnoreCase) == true ? StoreService.MaxBytes : 16_384);
+            if (context.Request.ContentLength > bodyLimit)
             { context.Response.StatusCode = 413; return; }
             var maxBody = context.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpMaxRequestBodySizeFeature>();
-            if (maxBody is { IsReadOnly: false }) maxBody.MaxRequestBodySize =
-                context.Request.ContentType?.StartsWith("text/csv", StringComparison.OrdinalIgnoreCase) == true ? StoreService.MaxBytes : 16_384;
+            if (maxBody is { IsReadOnly: false }) maxBody.MaxRequestBodySize = bodyLimit;
             var local = (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testing")) &&
                 context.Connection.RemoteIpAddress is { } ip && IPAddress.IsLoopback(ip);
             if (!context.Request.IsHttps && !local)

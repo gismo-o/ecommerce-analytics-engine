@@ -19,6 +19,7 @@ import { money, monthName } from "../data";
 import type { Report } from "../types";
 import { AccountAccess } from "../accounts/AccountAccess";
 import { sampleSales, salesTemplate as template } from "./template";
+import { CsvMappingEditor } from "./importing/CsvMappingEditor";
 
 const currencies = ["TRY", "GBP", "EUR", "USD"];
 const zones = [
@@ -130,6 +131,12 @@ export function StoreWorkspace({
   const [dataTab, setDataTab] = useState(false);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [fileName, setFileName] = useState("");
+  const [pendingFile, setPendingFile] = useState<{
+    id: number;
+    bytes: Uint8Array;
+    name: string;
+  } | null>(null);
+  const fileSequence = useRef(0);
   const [rowErrors, setRowErrors] = useState<ApiError["errors"]>([]);
   const [acknowledged, setAcknowledged] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -142,6 +149,7 @@ export function StoreWorkspace({
     setStores([]);
     setReport(null);
     setPreview(null);
+    setPendingFile(null);
     setError("");
     setMessage("");
     if (!base) {
@@ -193,6 +201,7 @@ export function StoreWorkspace({
         setRowErrors(e.errors);
         if ([409, 410].includes(e.status)) {
           setPreview(null);
+          setPendingFile(null);
           setAcknowledged(false);
         }
         if (e.status === 401) {
@@ -201,6 +210,7 @@ export function StoreWorkspace({
           setStore(null);
           setReport(null);
           setPreview(null);
+          setPendingFile(null);
         }
       }
     } finally {
@@ -212,6 +222,7 @@ export function StoreWorkspace({
     setStore(selected);
     setReport(null);
     setPreview(null);
+    setPendingFile(null);
     setRowErrors([]);
     setAcknowledged(false);
     setDeleting(false);
@@ -223,6 +234,7 @@ export function StoreWorkspace({
   }
   async function pickCsv() {
     setPreview(null);
+    setPendingFile(null);
     setRowErrors([]);
     setAcknowledged(false);
     const result = await DocumentPicker.getDocumentAsync({
@@ -257,7 +269,7 @@ export function StoreWorkspace({
       if (bytes.length > 2 * 1024 * 1024)
         throw new Error("Dosya en fazla 2 MB olabilir.");
       setFileName(asset.name);
-      setPreview(await client!.preview(store!, bytes));
+      setPendingFile({ id: ++fileSequence.current, bytes, name: asset.name });
     } finally {
       // Delete only the picker-created cache copy, never the user's source file.
       if (
@@ -459,6 +471,7 @@ export function StoreWorkspace({
                     setStore(null);
                     setReport(null);
                     setPreview(null);
+                    setPendingFile(null);
                     setError("");
                     setMessage("");
                   }}
@@ -496,9 +509,11 @@ export function StoreWorkspace({
                           : "İlk satış dosyanı ekle"}
                       </Text>
                       <Text style={s.body}>
-                        1. Şablonu indir ve örnek satırı kendi kayıtlarınla
-                        değiştir.{"\n"}2. Tam satış geçmişini içeren UTF-8
-                        CSV’yi seç.{"\n"}3. Önizlemeyi kontrol ederek onayla.
+                        1. Tam satış geçmişini içeren UTF-8 CSV’yi seç.{"\n"}
+                        2. Sütunları eşleştir; tarih, sayı ve durum seçimlerini
+                        kontrol et.{"\n"}
+                        3. Önizlemeyi kontrol ederek onayla. İstersen
+                        şablonumuzla başlayabilirsin.
                       </Text>
                       <Text style={s.small}>
                         En fazla 2 MB / 10.000 satır. Müşteri adı, e-posta,
@@ -524,6 +539,7 @@ export function StoreWorkspace({
                           action={() =>
                             act(async () => {
                               setAcknowledged(false);
+                              setPendingFile(null);
                               setRowErrors([]);
                               setFileName("ornek-satislar.csv — kurgu veriler");
                               setPreview(
@@ -539,6 +555,33 @@ export function StoreWorkspace({
                         gelirinden düşülür.
                       </Text>
                     </View>
+                    {pendingFile && client ? (
+                      <CsvMappingEditor
+                        key={`${store.id}:${pendingFile.id}`}
+                        client={client}
+                        store={store}
+                        bytes={pendingFile.bytes}
+                        fileName={pendingFile.name}
+                        disabled={busy}
+                        onInvalidate={() => {
+                          setPreview(null);
+                          setAcknowledged(false);
+                        }}
+                        onPreview={(next) => {
+                          setPreview(next);
+                          setAcknowledged(false);
+                          setRowErrors([]);
+                        }}
+                        onSessionExpired={() => {
+                          setPendingFile(null);
+                          setPreview(null);
+                          setStore(null);
+                          setReport(null);
+                          setAccount(null);
+                          setStores([]);
+                        }}
+                      />
+                    ) : null}
                     {rowErrors.length ? (
                       <View style={s.card}>
                         <Text style={s.heading}>Önce bu alanları düzelt</Text>
@@ -639,6 +682,7 @@ export function StoreWorkspace({
                           disabled={busy}
                           action={() => {
                             setPreview(null);
+                            setPendingFile(null);
                             setAcknowledged(false);
                           }}
                         />
@@ -669,6 +713,7 @@ export function StoreWorkspace({
                                 setStore(null);
                                 setReport(null);
                                 setPreview(null);
+                                setPendingFile(null);
                                 setStores(await client!.stores());
                                 setMessage("Mağaza ve satış verileri silindi.");
                               })
@@ -736,6 +781,7 @@ export function StoreWorkspace({
                   act(async () => {
                     setReport(null);
                     setPreview(null);
+                    setPendingFile(null);
                     setStore(null);
                     try {
                       await client!.logout();

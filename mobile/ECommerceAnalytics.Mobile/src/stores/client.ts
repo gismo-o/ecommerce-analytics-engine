@@ -1,5 +1,11 @@
 import { validatePrivateReport } from "./validation";
 import type { Report } from "../types";
+import { fromByteArray } from "base64-js";
+import type {
+  CsvInspection,
+  CsvMappingDefinition,
+  CsvMappingProfile,
+} from "./importing/types";
 
 export type Store = {
   id: string;
@@ -276,6 +282,52 @@ export class StoreClient {
       headers: { "Content-Type": "text/csv; charset=utf-8" },
       body: csv as unknown as BodyInit,
     });
+  }
+  inspectCsv(store: Store, bytes: Uint8Array, delimiter = "auto") {
+    return this.request<CsvInspection>(
+      `/api/stores/${store.id}/imports/inspect?delimiter=${encodeURIComponent(delimiter)}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "text/csv; charset=utf-8" },
+        body: bytes as unknown as BodyInit,
+      },
+    );
+  }
+  previewMapped(
+    store: Store,
+    bytes: Uint8Array,
+    definition: CsvMappingDefinition,
+  ) {
+    return this.request<Preview>(`/api/stores/${store.id}/previews/mapped`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ contentBase64: fromByteArray(bytes), definition }),
+    });
+  }
+  mappingProfiles(store: Store) {
+    return this.request<CsvMappingProfile[]>(
+      `/api/stores/${store.id}/mapping-profiles`,
+    );
+  }
+  saveMappingProfile(
+    store: Store,
+    name: string,
+    definition: CsvMappingDefinition,
+  ) {
+    return this.request<CsvMappingProfile>(
+      `/api/stores/${store.id}/mapping-profiles`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, definition }),
+      },
+    );
+  }
+  deleteMappingProfile(store: Store, id: string) {
+    return this.request<void>(
+      `/api/stores/${store.id}/mapping-profiles/${encodeURIComponent(id)}`,
+      { method: "DELETE" },
+    );
   }
   confirm(store: Store, id: string) {
     return this.request<{

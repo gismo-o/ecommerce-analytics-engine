@@ -28,11 +28,15 @@ public sealed class StoreService(IStoreRepository repository, ISalesCsvParser pa
         if (bytes.Length is 0 or > MaxBytes)
             throw new StoreFlowException(413, "file_size", "CSV en fazla 2 MB olabilir.");
         var parsed = parser.Parse(bytes);
+        return CreatePreview(user, store, parsed, Convert.ToHexString(SHA256.HashData(bytes)));
+    }
+    internal object CreatePreview(string user, Store store, ParsedSales parsed, string fingerprint)
+    {
         if (parsed.ErrorCount > 0) return parsed;
         if (parsed.Lines.Where(x => x.Status == "paid").Sum(x => x.Gross) > 1_000_000_000_000m)
             return new ParsedSales([], [new(0, "total", "Bu beta sürümünde dosyanın toplam brüt satışı 1 trilyonu aşamaz.")], 1);
-        var preview = new ImportPreview(Guid.NewGuid(), id, user, store.Version,
-            Convert.ToHexString(SHA256.HashData(bytes)), clock.GetUtcNow().AddMinutes(15), parsed.Lines);
+        var preview = new ImportPreview(Guid.NewGuid(), store.Id, user, store.Version,
+            fingerprint, clock.GetUtcNow().AddMinutes(15), parsed.Lines);
         previews.Put(preview);
         var paid = parsed.Lines.Where(x => x.Status == "paid").ToArray();
         return new PreviewResponse(preview.Id, preview.ExpiresAt, store.Version, parsed.Lines.Count,

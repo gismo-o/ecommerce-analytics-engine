@@ -141,6 +141,7 @@ app.UseStorePlatform();
 app.UseHttpsRedirection();
 app.MapStoreAccounts();
 app.MapPrivateStores();
+app.MapStoreImports();
 
 app.MapOperationalHealthEndpoints();
 ECommerceAnalytics.Api.Retail.PublicRetailEndpoints.MapPublicRetailEndpoints(app);

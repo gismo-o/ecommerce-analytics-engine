@@ -16,7 +16,7 @@ jobs:
   verify:
     name: Build, SQL, Unit and Integration
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 25
     env:
       DOTNET_CLI_TELEMETRY_OPTOUT: "1"
       DOTNET_NOLOGO: "1"
@@ -64,6 +64,29 @@ jobs:
       - name: Verify project
         shell: pwsh
         run: ./scripts/verify-project.ps1
+
+      - name: Install Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: mobile/ECommerceAnalytics.Mobile/package-lock.json
+
+      - name: Prepare browser integration
+        working-directory: mobile/ECommerceAnalytics.Mobile
+        env:
+          EXPO_PUBLIC_STORE_API_URL: http://localhost:5156
+          EXPO_PUBLIC_ACCOUNT_WEB_URL: http://localhost:8081
+        run: |
+          npm ci
+          npx playwright install --with-deps --only-shell chromium
+          npm run export:web
+
+      - name: Verify CSV import in Chromium with real API
+        working-directory: mobile/ECommerceAnalytics.Mobile
+        env:
+          ConnectionStrings__AnalyticsTestDb: Host=localhost;Port=55432;Database=ecommerce_analytics_tests;Username=ecommerce_dev;Password=ci_disposable_password
+        run: npm run test:integration-browser
 
       - name: Collect PostgreSQL log
         if: always()
