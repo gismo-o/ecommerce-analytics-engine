@@ -1,11 +1,10 @@
 using System.Globalization;
-using System.Text.RegularExpressions;
 using ECommerceAnalytics.Application.Stores;
 using ECommerceAnalytics.Application.Stores.Importing;
 
 namespace ECommerceAnalytics.Infrastructure.Stores.Importing;
 
-public sealed partial class SalesCsvMapper(ICsvTableReader reader) : ISalesCsvMapper
+public sealed class SalesCsvMapper(ICsvTableReader reader) : ISalesCsvMapper
 {
     private static string Key(string value) => string.Concat(value.Replace('İ', 'I').Replace('ı', 'i').ToLowerInvariant().Where(char.IsLetterOrDigit));
     private static readonly IReadOnlyDictionary<string, string[]> Aliases = new Dictionary<string, string[]>
@@ -38,7 +37,7 @@ public sealed partial class SalesCsvMapper(ICsvTableReader reader) : ISalesCsvMa
             .Select(r => r[i].Trim()).Where(v => v.Length is > 0 and <= 80).Distinct(StringComparer.Ordinal).Take(20).ToArray()
         })
             .ToDictionary(x => x.Header, x => x.Values, StringComparer.Ordinal);
-        return new(table.Headers, table.Rows.Take(5).Select(r => r.Select(v => v.Length <= 120 ? v : v[..120] + "…").ToArray()).ToArray(), table.Rows.Count, table.Delimiter, suggested, values);
+        return new(table.Headers, table.Rows.Take(5).Select(r => r.Select(v => v.Length <= 120 ? v : v[..120] + "…").ToArray()).ToArray(), table.Rows.Count, table.Delimiter, suggested, values, CsvFormatDetector.Detect(table, suggested));
     }
     public ParsedSales Parse(byte[] bytes, CsvMappingDefinition definition, string timeZone)
     {
@@ -65,7 +64,7 @@ public sealed partial class SalesCsvMapper(ICsvTableReader reader) : ISalesCsvMa
             else Error(index + 2, "status", "Bu satırın durum karşılığı seçilmemiş. Durum eşlemesini veya dosyayı düzeltin.");
             foreach (var i in new[] { 1, 6, 7, 8, 10 })
             {
-                if (!TryNumber(values[i], definition.NumberFormat, out var value))
+                if (!CsvValueReader.TryNumber(values[i], definition.NumberFormat, out var value))
                     Error(index + 2, CsvMappingPolicy.Fields[i], "Sayı seçilen biçime uymuyor; negatif tutar ve ikiden fazla ondalık desteklenmiyor.");
                 else values[i] = value.ToString("0.##", CultureInfo.InvariantCulture);
             }
@@ -85,15 +84,4 @@ public sealed partial class SalesCsvMapper(ICsvTableReader reader) : ISalesCsvMa
         }
         return count > 0 ? new([], errors, count) : CanonicalSalesValidator.Validate(canonical);
     }
-    private static bool TryNumber(string text, string format, out decimal value)
-    {
-        value = 0;
-        return text.Length <= 64 && (format == "tr-TR" ? TurkishNumber() : InvariantNumber()).IsMatch(text) &&
-            decimal.TryParse(text, NumberStyles.AllowDecimalPoint | NumberStyles.AllowThousands,
-                CultureInfo.GetCultureInfo(format == "tr-TR" ? "tr-TR" : "en-US"), out value);
-    }
-    [GeneratedRegex(@"^(?:0|[1-9]\d*|[1-9]\d{0,2}(?:,\d{3})+)(?:\.\d{1,2})?$", RegexOptions.NonBacktracking)]
-    private static partial Regex InvariantNumber();
-    [GeneratedRegex(@"^(?:0|[1-9]\d*|[1-9]\d{0,2}(?:\.\d{3})+)(?:,\d{1,2})?$", RegexOptions.NonBacktracking)]
-    private static partial Regex TurkishNumber();
 }

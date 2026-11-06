@@ -329,12 +329,17 @@ export class StoreClient {
       { method: "DELETE" },
     );
   }
-  confirm(store: Store, id: string) {
+  confirm(store: Store, id: string, rememberMapping = false) {
     return this.request<{
       importId: string;
       version: number;
       alreadyPublished: boolean;
-    }>(`/api/stores/${store.id}/previews/${id}/confirm`, { method: "POST" });
+      mappingMemory: "saved" | "existing" | "full" | "unavailable" | null;
+    }>(`/api/stores/${store.id}/previews/${id}/confirm`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ rememberMapping }),
+    });
   }
   async report(store: Store, period: string): Promise<Report> {
     const raw = await this.request<unknown>(

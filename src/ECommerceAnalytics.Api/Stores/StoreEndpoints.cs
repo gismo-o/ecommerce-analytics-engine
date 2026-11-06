@@ -38,8 +38,9 @@ public static class StoreEndpoints
             var result = await service.PreviewAsync(Owner(c), id, memory.ToArray(), ct);
             return result is ParsedSales errors ? Results.Json(new { errors.Errors, errors.ErrorCount }, statusCode: 422) : Results.Ok(result);
         }).RequireRateLimiting("StoreUpload");
-        group.MapPost("/{id:guid}/previews/{previewId:guid}/confirm", async (Guid id, Guid previewId, HttpContext c, StoreService service, CancellationToken ct) =>
-            Results.Ok(await service.ConfirmAsync(Owner(c), id, previewId, ct)));
+        group.MapPost("/{id:guid}/previews/{previewId:guid}/confirm", async (Guid id, Guid previewId, HttpContext c, StoreService service, CancellationToken ct,
+            [Microsoft.AspNetCore.Mvc.FromBody(EmptyBodyBehavior = Microsoft.AspNetCore.Mvc.ModelBinding.EmptyBodyBehavior.Allow)] ConfirmImport? options) =>
+            Results.Ok(await service.ConfirmAsync(Owner(c), id, previewId, ct, options?.RememberMapping ?? false)));
         group.MapDelete("/{id:guid}", async (Guid id, HttpContext c, StoreService service, CancellationToken ct) =>
             await service.DeleteAsync(Owner(c), id, ct) ? Results.NoContent() : Results.NotFound());
     }

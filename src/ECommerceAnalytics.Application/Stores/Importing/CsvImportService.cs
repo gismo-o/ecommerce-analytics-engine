@@ -17,7 +17,7 @@ public sealed class CsvImportService(StoreService stores, ISalesCsvMapper mapper
         try { bytes = Convert.FromBase64String(request.ContentBase64); }
         catch (FormatException) { throw new StoreFlowException(400, "invalid_file", "Dosya içeriği okunamadı. CSV'yi yeniden seçin."); }
         var parsed = mapper.Parse(bytes, request.Definition, store.TimeZone);
-        return stores.CreatePreview(ownerId, store, parsed, Fingerprint(parsed.Lines));
+        return stores.CreatePreview(ownerId, store, parsed, Fingerprint(parsed.Lines), request.Definition);
     }
     public async Task<IReadOnlyList<CsvMappingProfile>> ListProfilesAsync(string ownerId, Guid storeId, CancellationToken ct)
     { await stores.RequireAsync(ownerId, storeId, ct); return await profiles.ListAsync(ownerId, storeId, ct); }

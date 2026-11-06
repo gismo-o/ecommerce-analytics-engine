@@ -1,12 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from "react-native";
 import {
@@ -15,122 +13,29 @@ import {
   type Store,
   type StoreClient,
 } from "../client";
+import { ImportCheck, ImportChoice } from "./ImportControls";
+import { ImportErrors } from "./ImportErrors";
+import { ImportFields } from "./ImportFields";
 import {
   compatibleProfile,
-  dateOptions,
-  initialMapping,
-  mappingFields,
   mappingProblems,
-  statusOptions,
+  prepareImport,
   suggestStatuses,
   type CsvInspection,
   type CsvMappingDefinition,
   type CsvMappingProfile,
-  type SaleStatus,
+  type ImportPlan,
+  type MappingMemory,
   type SalesField,
 } from "./types";
 
-type Option = { value: string; label: string; disabled?: boolean };
-function Choice({
-  label,
-  value,
-  options,
-  onChange,
-  disabled,
-}: {
-  label: string;
-  value: string;
-  options: Option[];
-  onChange: (value: string) => void;
-  disabled: boolean;
-}) {
-  const [open, setOpen] = useState(false);
-  const selected = options.find((x) => x.value === value)?.label ?? "Seç";
-  return (
-    <View style={s.field}>
-      <Text style={s.label}>{label}</Text>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`${label}: ${selected}`}
-        accessibilityState={{ disabled }}
-        disabled={disabled}
-        onPress={() => setOpen(true)}
-        style={s.input}
-      >
-        <Text style={s.text}>{selected} ▾</Text>
-      </Pressable>
-      <Modal
-        visible={open}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setOpen(false)}
-      >
-        <View style={s.overlay}>
-          <View style={s.dialog} accessibilityViewIsModal>
-            <Text style={s.heading}>{label}</Text>
-            <ScrollView keyboardShouldPersistTaps="handled">
-              {options.map((option) => (
-                <Pressable
-                  key={option.value}
-                  accessibilityRole="button"
-                  accessibilityState={{
-                    selected: option.value === value,
-                    disabled: option.disabled,
-                  }}
-                  disabled={option.disabled || disabled}
-                  style={[
-                    s.option,
-                    option.value === value && s.selected,
-                    option.disabled && s.disabled,
-                  ]}
-                  onPress={() => {
-                    setOpen(false);
-                    onChange(option.value);
-                  }}
-                >
-                  <Text style={s.text}>{option.label}</Text>
-                </Pressable>
-              ))}
-            </ScrollView>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => setOpen(false)}
-              style={s.option}
-            >
-              <Text style={s.link}>Kapat</Text>
-            </Pressable>
-          </View>
-        </View>
-      </Modal>
-    </View>
-  );
-}
-function Check({
-  label,
-  checked,
-  onChange,
-  disabled,
-}: {
-  label: string;
-  checked: boolean;
-  onChange: () => void;
-  disabled: boolean;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="checkbox"
-      accessibilityLabel={label}
-      accessibilityState={{ checked, disabled }}
-      disabled={disabled}
-      onPress={onChange}
-      style={s.check}
-    >
-      <Text style={s.text}>
-        {checked ? "☑" : "☐"} {label}
-      </Text>
-    </Pressable>
-  );
-}
+const numericFields: SalesField[] = [
+  "line_number",
+  "quantity",
+  "unit_price",
+  "discount_amount",
+  "refund_amount",
+];
 export function CsvMappingEditor({
   client,
   store,
@@ -139,6 +44,7 @@ export function CsvMappingEditor({
   disabled,
   onInvalidate,
   onPreview,
+  onRememberChange,
   onSessionExpired,
 }: {
   client: StoreClient;
@@ -147,7 +53,8 @@ export function CsvMappingEditor({
   fileName: string;
   disabled: boolean;
   onInvalidate: () => void;
-  onPreview: (preview: Preview) => void;
+  onPreview: (preview: Preview, memory: MappingMemory) => void;
+  onRememberChange: (remember: boolean) => void;
   onSessionExpired: () => void;
 }) {
   const [inspection, setInspection] = useState<CsvInspection | null>(null);
@@ -156,140 +63,166 @@ export function CsvMappingEditor({
   );
   const [profiles, setProfiles] = useState<CsvMappingProfile[]>([]);
   const [profileId, setProfileId] = useState("");
-  const [profileName, setProfileName] = useState("");
-  const [verified, setVerified] = useState(false);
+  const [profileChoice, setProfileChoice] = useState(false);
+  const [numberResolved, setNumberResolved] = useState(false);
+  const [dateResolved, setDateResolved] = useState(false);
+  const [advanced, setAdvanced] = useState(false);
+  const [remember, setRemember] = useState(true);
+  const rememberRef = useRef(true);
+  const [hasPreview, setHasPreview] = useState(false);
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
   const [rowErrors, setRowErrors] = useState<ApiError["errors"]>([]);
-  const alive = useRef(true);
+  const generation = useRef(0);
   const running = useRef(false);
-  const callbacks = useRef({ onInvalidate, onPreview, onSessionExpired });
-  callbacks.current = { onInvalidate, onPreview, onSessionExpired };
+  const callbacks = useRef({
+    onInvalidate,
+    onPreview,
+    onRememberChange,
+    onSessionExpired,
+  });
+  callbacks.current = {
+    onInvalidate,
+    onPreview,
+    onRememberChange,
+    onSessionExpired,
+  };
+  const current = (sequence: number) => sequence === generation.current;
+  function invalidate() {
+    setHasPreview(false);
+    callbacks.current.onInvalidate();
+  }
   function fail(e: unknown) {
-    if (!alive.current) return;
-    setError((e as Error).message);
     if (e instanceof ApiError) {
       setRowErrors(e.errors);
+      setError(e.errors.length ? "" : e.message);
       if (e.status === 401) callbacks.current.onSessionExpired();
-    }
+    } else setError((e as Error).message);
   }
-  useEffect(() => {
-    alive.current = true;
-    let current = true;
-    Promise.all([
-      client.inspectCsv(store, bytes),
-      client.mappingProfiles(store),
-    ])
-      .then(([result, saved]) => {
-        if (!current) return;
-        setInspection(result);
-        setDefinition(initialMapping(result));
-        setProfiles(saved);
-      })
-      .catch((e) => {
-        if (current) fail(e);
-      })
-      .finally(() => {
-        if (current) setBusy(false);
-      });
-    return () => {
-      current = false;
-      alive.current = false;
-    };
-  }, [client, store.id, bytes]);
-  async function act(work: () => Promise<void>) {
-    if (disabled || busy || running.current) return;
-    running.current = true;
-    setBusy(true);
+  function apply(plan: ImportPlan) {
+    setDefinition(plan.definition);
+    setProfileId(plan.profileId);
+    setProfileChoice(plan.profileChoiceRequired);
+    setNumberResolved(plan.numberResolved);
+    setDateResolved(plan.dateResolved);
+  }
+  const ready = (plan: ImportPlan, i: CsvInspection) =>
+    !plan.profileChoiceRequired &&
+    plan.numberResolved &&
+    plan.dateResolved &&
+    !mappingProblems(plan.definition, i).length;
+  async function preview(d: CsvMappingDefinition, sequence: number) {
+    invalidate();
+    const result = await client.previewMapped(store, bytes, d);
+    if (!current(sequence)) return;
+    setHasPreview(true);
+    callbacks.current.onPreview(result, { remember: rememberRef.current });
+  }
+  async function inspect(delimiter: string, sequence: number) {
+    invalidate();
     setError("");
-    setNotice("");
     setRowErrors([]);
-    try {
-      await work();
-    } catch (e) {
-      fail(e);
-    } finally {
-      running.current = false;
-      if (alive.current) setBusy(false);
-    }
-  }
-  async function reinspect(delimiter: string) {
-    callbacks.current.onInvalidate();
-    setVerified(false);
     const [result, saved] = await Promise.all([
       client.inspectCsv(store, bytes, delimiter),
       client.mappingProfiles(store),
     ]);
-    if (!alive.current) return;
+    if (!current(sequence)) return;
+    const plan = prepareImport(result, saved);
     setInspection(result);
-    setDefinition(initialMapping(result));
     setProfiles(saved);
-    setProfileId("");
+    apply(plan);
+    if (ready(plan, result)) await preview(plan.definition, sequence);
+  }
+  useEffect(() => {
+    const sequence = ++generation.current;
+    setBusy(true);
+    inspect("auto", sequence)
+      .catch((e) => {
+        if (current(sequence)) fail(e);
+      })
+      .finally(() => {
+        if (current(sequence)) setBusy(false);
+      });
+    return () => {
+      ++generation.current;
+    };
+  }, [client, store.id, bytes]);
+  async function act(work: (sequence: number) => Promise<void>) {
+    if (disabled || busy || running.current) return;
+    running.current = true;
+    setBusy(true);
+    setError("");
+    setRowErrors([]);
+    const sequence = generation.current;
+    try {
+      await work(sequence);
+    } catch (e) {
+      if (current(sequence)) fail(e);
+    } finally {
+      running.current = false;
+      if (current(sequence)) setBusy(false);
+    }
   }
   function change(next: CsvMappingDefinition) {
     setDefinition(next);
-    setVerified(false);
     setError("");
     setRowErrors([]);
-    setNotice("");
-    callbacks.current.onInvalidate();
+    invalidate();
   }
   function column(field: SalesField, header: string) {
     if (!definition || !inspection) return;
     const columns = { ...definition.columns };
     if (header) columns[field] = header;
     else delete columns[field];
-    change({
-      ...definition,
-      columns,
-      ...(field === "line_number" && header
-        ? { generateLineNumbers: false }
-        : {}),
-      ...(field === "discount_amount" && header
-        ? { assumeZeroDiscounts: false }
-        : {}),
-      ...(field === "refund_amount" && header
-        ? { assumeZeroRefunds: false }
-        : {}),
-      ...(field === "status"
-        ? {
-            defaultStatus: null,
-            statusMappings: suggestStatuses(
-              inspection.columnValues[header] ?? [],
-            ),
-          }
-        : {}),
-    });
+    const next = { ...definition, columns };
+    if (field === "line_number" && header) next.generateLineNumbers = false;
+    if (field === "discount_amount" && header) next.assumeZeroDiscounts = false;
+    if (field === "refund_amount" && header) next.assumeZeroRefunds = false;
+    if (field === "status") {
+      next.defaultStatus = null;
+      next.statusMappings = suggestStatuses(
+        inspection.columnValues[header] ?? [],
+      );
+    }
+    if (field === "ordered_at") setDateResolved(false);
+    if (numericFields.includes(field)) setNumberResolved(false);
+    change(next);
   }
   const locked = disabled || busy;
   if (!inspection || !definition)
     return (
       <View style={s.card}>
-        <Text style={s.heading}>Dosyayı incele</Text>
+        <Text style={s.heading}>
+          {busy ? "Dosyanı hazırlıyoruz…" : "Dosya okunamadı"}
+        </Text>
         {busy ? (
-          <ActivityIndicator color="#087F72" />
+          <>
+            <ActivityIndicator color="#087F72" />
+            <Text style={s.small}>
+              Sütunları, tarihleri ve sayıları kontrol ediyoruz.
+            </Text>
+          </>
         ) : (
           <>
             <Text accessibilityRole="alert" style={s.error}>
-              {error || "Dosya incelenemedi. CSV'yi yeniden seç."}
+              {error}
             </Text>
             <Text style={s.small}>
-              Ayırıcı otomatik bulunamadıysa dosyanın ayırıcısını seçerek tekrar
-              dene.
+              Ayırıcı bulunamadıysa aşağıdan seçebilirsin. Dosya UTF-8 CSV
+              biçiminde olmalı.
             </Text>
             {(["comma", "semicolon"] as const).map((value) => (
               <Pressable
                 key={value}
                 accessibilityRole="button"
                 disabled={locked}
-                onPress={() => void act(() => reinspect(value))}
+                onPress={() => void act((sequence) => inspect(value, sequence))}
                 style={s.button}
               >
                 <Text style={s.buttonText}>
                   {value === "comma"
-                    ? "Virgülle tekrar incele"
-                    : "Noktalı virgülle tekrar incele"}
+                    ? "Virgülle tekrar dene"
+                    : "Noktalı virgülle tekrar dene"}
                 </Text>
               </Pressable>
             ))}
@@ -298,327 +231,225 @@ export function CsvMappingEditor({
       </View>
     );
   const missing = mappingProblems(definition, inspection);
-  const sourceOptions = [
-    { value: "", label: "Sütun seçilmedi" },
-    ...inspection.headers.map((h) => ({ value: h, label: h })),
-  ];
-  const statusHeader = definition.columns.status;
-  const statusValues = statusHeader
-    ? (inspection.columnValues[statusHeader] ?? [])
-    : [];
+  const canPreview =
+    !profileChoice && numberResolved && dateResolved && !missing.length;
   const ignored = inspection.headers.filter(
     (h) => !Object.values(definition.columns).includes(h),
   );
+  const chooseProfile = (id: string) => {
+    apply(prepareImport(inspection, profiles, id === "__detected" ? "" : id));
+    invalidate();
+    setError("");
+    setRowErrors([]);
+  };
+  const fieldProps = {
+    definition,
+    inspection,
+    numberResolved,
+    dateResolved,
+    rowErrors,
+    locked,
+    timeZone: store.timeZone,
+    change,
+    column,
+    onNumber: () => setNumberResolved(true),
+    onDate: () => setDateResolved(true),
+  };
+  const profileControl = (
+    <ImportChoice
+      label={
+        profileChoice
+          ? "Hangi dosya düzenini kullanalım?"
+          : "Kaydedilmiş eşleme"
+      }
+      value={profileChoice ? "" : profileId || "__detected"}
+      disabled={locked}
+      options={[
+        ...(profileChoice
+          ? [{ value: "", label: "Bir dosya düzeni seç", disabled: true }]
+          : []),
+        { value: "__detected", label: "Dosyadan otomatik tanı" },
+        ...profiles.map((p) => ({
+          value: p.id,
+          label: p.name,
+          disabled: !compatibleProfile(p.definition, inspection),
+        })),
+      ]}
+      onChange={chooseProfile}
+    />
+  );
   return (
     <View style={s.card}>
-      <Text style={s.heading}>Sütunları eşleştir</Text>
-      <Text style={s.text}>
-        {fileName} · {inspection.rowCount} satır
-      </Text>
-      <Text style={s.small}>
-        Başlık önerilerini kontrol et. Birim fiyat, tek ürünün fiyatıdır;
-        sipariş veya satır toplamı değildir. Para birimi {store.currency}.
-      </Text>
+      <View style={s.row}>
+        <View style={s.badge}>
+          <Text style={s.badgeText}>{hasPreview ? "✓" : "↥"}</Text>
+        </View>
+        <View style={s.flex}>
+          <Text style={s.heading}>
+            {hasPreview
+              ? "Dosyan hazır"
+              : busy
+                ? "Rapor önizlemesi hazırlanıyor…"
+                : "Dosyanı kontrol edelim"}
+          </Text>
+          <Text style={s.small}>
+            {fileName} · {inspection.rowCount} satır
+          </Text>
+        </View>
+      </View>
+      <View style={s.summary}>
+        <Text style={s.summaryText}>
+          {Object.keys(definition.columns).length} sütun tanındı
+        </Text>
+        {dateResolved && (
+          <Text style={s.summaryText}>
+            {definition.dateFormat === "iso"
+              ? "Saat dilimli tarihler"
+              : "Yerel tarihler"}
+          </Text>
+        )}
+        {numberResolved && (
+          <Text style={s.summaryText}>
+            {definition.numberFormat === "tr-TR"
+              ? "Virgül ondalık"
+              : "Nokta ondalık"}
+          </Text>
+        )}
+      </View>
+      {profileId && (
+        <Text style={s.small}>
+          Kaydedilen dosya düzeni kullanıldı. Seçimlerini tekrar yapmana gerek
+          yok.
+        </Text>
+      )}
+      {hasPreview && (
+        <Text style={s.body}>
+          Aşağıdaki tutarları kontrol et. Dosya ayarlarını istersen
+          inceleyebilirsin.
+        </Text>
+      )}
+      {busy && <ActivityIndicator color="#087F72" />}
       {error ? (
         <Text accessibilityRole="alert" style={s.error}>
           {error}
         </Text>
       ) : null}
-      {notice ? (
-        <Text accessibilityRole="alert" style={s.link}>
-          {notice}
-        </Text>
-      ) : null}
-      {busy ? <ActivityIndicator color="#087F72" /> : null}
-      <Choice
-        label="Kaydedilmiş eşleme"
-        value={profileId}
+      <ImportErrors errors={rowErrors} />
+      {profileChoice && !advanced && profileControl}
+      {!advanced && <ImportFields {...fieldProps} advanced={false} />}
+      <ImportCheck
+        label="Bu mağaza için dosya düzenini hatırla"
+        checked={remember}
         disabled={locked}
-        options={[
-          { value: "", label: "Yeni eşleme" },
-          ...profiles.map((p) => ({
-            value: p.id,
-            label: compatibleProfile(p.definition, inspection)
-              ? p.name
-              : `${p.name} — başlıklar farklı`,
-            disabled: !compatibleProfile(p.definition, inspection),
-          })),
-        ]}
-        onChange={(id) => {
-          setProfileId(id);
-          setProfileName("");
-          const profile = profiles.find((p) => p.id === id);
-          change(
-            profile
-              ? structuredCloneMapping(profile.definition)
-              : initialMapping(inspection),
-          );
+        onChange={() => {
+          rememberRef.current = !remember;
+          setRemember(!remember);
+          callbacks.current.onRememberChange(!remember);
         }}
       />
-      <Choice
-        label="Dosya ayırıcısı"
-        value={definition.delimiter}
-        disabled={locked}
-        options={[
-          { value: "comma", label: "Virgül (,)" },
-          { value: "semicolon", label: "Noktalı virgül (;)" },
-        ]}
-        onChange={(value) => void act(() => reinspect(value))}
-      />
-      <Choice
-        label="Sayı biçimi"
-        value={definition.numberFormat}
-        disabled={locked}
-        options={[
-          { value: "invariant", label: "1,234.56 — nokta ondalık" },
-          { value: "tr-TR", label: "1.234,56 — virgül ondalık" },
-        ]}
-        onChange={(v) =>
-          change({
-            ...definition,
-            numberFormat: v as CsvMappingDefinition["numberFormat"],
-          })
-        }
-      />
-      <Choice
-        label="Tarih biçimi"
-        value={definition.dateFormat}
-        disabled={locked}
-        options={dateOptions}
-        onChange={(v) => change({ ...definition, dateFormat: v })}
-      />
-      <Text style={s.small}>
-        Saat dilimi olmayan tarihler {store.timeZone} saatine göre yorumlanır.
-        Gece yarısı seçimi günlük raporu etkiler.
-      </Text>
-      {mappingFields.map((field) => (
-        <Choice
-          key={field.key}
-          label={field.label + ("required" in field ? " *" : "")}
-          value={definition.columns[field.key] ?? ""}
-          disabled={locked}
-          options={sourceOptions}
-          onChange={(header) => column(field.key, header)}
-        />
-      ))}
-      {!definition.columns.line_number && (
-        <Check
-          label="Sipariş içindeki satırları dosya sırasıyla numaralandır"
-          checked={definition.generateLineNumbers}
-          disabled={locked}
-          onChange={() =>
-            change({
-              ...definition,
-              generateLineNumbers: !definition.generateLineNumbers,
-            })
-          }
-        />
-      )}
-      {!definition.columns.discount_amount && (
-        <Check
-          label="Bu dosyada indirim yok; tüm indirimleri sıfır kabul et"
-          checked={definition.assumeZeroDiscounts}
-          disabled={locked}
-          onChange={() =>
-            change({
-              ...definition,
-              assumeZeroDiscounts: !definition.assumeZeroDiscounts,
-            })
-          }
-        />
-      )}
-      {!definition.columns.refund_amount && (
-        <Check
-          label="Bu dosyada iade yok; tüm iadeleri sıfır kabul et"
-          checked={definition.assumeZeroRefunds}
-          disabled={locked}
-          onChange={() =>
-            change({
-              ...definition,
-              assumeZeroRefunds: !definition.assumeZeroRefunds,
-            })
-          }
-        />
-      )}
-      {!statusHeader ? (
-        <Choice
-          label="Dosyadaki tüm siparişlerin durumu"
-          value={definition.defaultStatus ?? ""}
-          disabled={locked}
-          options={[
-            { value: "", label: "Durumu açıkça seç" },
-            ...statusOptions,
-          ]}
-          onChange={(v) =>
-            change({
-              ...definition,
-              defaultStatus: (v || null) as SaleStatus | null,
-            })
-          }
-        />
-      ) : (
-        <>
-          <Text style={s.label}>Dosyadaki durumların karşılıkları</Text>
-          {statusValues.map((v) => {
-            const key =
-              Object.keys(definition.statusMappings).find(
-                (k) => k.toLowerCase() === v.toLowerCase(),
-              ) ?? v;
-            return (
-              <Choice
-                key={v}
-                label={`Durum: ${v}`}
-                value={definition.statusMappings[key] ?? ""}
-                disabled={locked}
-                options={[
-                  { value: "", label: "Karşılık seç" },
-                  ...statusOptions,
-                ]}
-                onChange={(value) => {
-                  const statuses = value
-                    ? { ...definition.statusMappings, [key]: value as SaleStatus }
-                    : { ...definition.statusMappings };
-                  if (!value) delete statuses[key];
-                  change({ ...definition, statusMappings: statuses });
-                }}
-              />
-            );
-          })}
-          <Text style={s.small}>
-            Ödenmiş satırlar gelire girer. Bekleyen ve iptal satırları gelire
-            girmez. Listede ilk 20 farklı değer var; diğer değerler önizlemede
-            de doğrulanır.
-          </Text>
-        </>
-      )}
-      <Text style={s.label}>İlk {inspection.samples.length} satır</Text>
-      <ScrollView horizontal contentContainerStyle={s.sample}>
-        {inspection.headers.map((header, index) => (
-          <View key={header} style={s.sampleColumn}>
-            <Text numberOfLines={2} style={s.label}>
-              {header}
-            </Text>
-            {inspection.samples.map((row, n) => (
-              <Text numberOfLines={2} key={n} style={s.small}>
-                {row[index] || "—"}
-              </Text>
-            ))}
-          </View>
-        ))}
-      </ScrollView>
-      {ignored.length > 0 && (
-        <Text style={s.small}>
-          Kullanılmayan sütunlar: {ignored.join(", ")}. Bunlar satış kayıtlarına
-          aktarılmaz.
-        </Text>
-      )}
-      {missing.length > 0 && (
-        <Text style={s.small}>
-          Tamamlanması gerekenler: {missing.join(", ")}.
-        </Text>
-      )}
-      {rowErrors.map((e, i) => (
-        <Text key={i} style={s.error}>
-          Satır {e.row || "—"} ·{" "}
-          {mappingFields.find((f) => f.key === e.field)?.label ?? e.field}:{" "}
-          {e.message}
-        </Text>
-      ))}
       <Pressable
         accessibilityRole="button"
-        accessibilityState={{ disabled: locked || missing.length > 0 }}
-        disabled={locked || missing.length > 0}
-        style={[s.button, (locked || missing.length > 0) && s.disabled]}
-        onPress={() =>
-          void act(async () => {
-            callbacks.current.onInvalidate();
-            setVerified(false);
-            const preview = await client.previewMapped(
-              store,
-              bytes,
-              definition,
-            );
-            if (!alive.current) return;
-            setVerified(true);
-            callbacks.current.onPreview(preview);
-          })
-        }
+        accessibilityState={{ expanded: advanced }}
+        disabled={locked}
+        onPress={() => setAdvanced(!advanced)}
       >
-        <Text style={s.buttonText}>Eşlemeyi doğrula ve önizle</Text>
+        <Text style={s.link}>
+          {advanced
+            ? "Dosya ayarlarını kapat"
+            : "Dosya ayarlarını incele veya değiştir"}
+        </Text>
       </Pressable>
-      <Text style={s.small}>
-        Önizleme satışları yayımlamaz. Eşlemeyi değiştirirsen önceki önizleme
-        iptal olur.
-      </Text>
-      {verified && (
-        <>
-          <Text style={s.label}>Bu eşleme için profil adı</Text>
-          <TextInput
-            accessibilityLabel="Eşleme profil adı"
-            value={profileName}
-            onChangeText={setProfileName}
-            maxLength={60}
-            editable={!locked}
-            placeholder="Örneğin: Mağaza aylık dışa aktarımı"
-            style={s.input}
+      {advanced && (
+        <View style={s.advanced}>
+          {profileControl}
+          <ImportFields {...fieldProps} advanced />
+          <Text style={s.small}>
+            Birim fiyat tek ürünün fiyatıdır. İndirim ve iade tutarı bütün satış
+            satırına aittir. Para birimi {store.currency}.
+          </Text>
+          <ImportChoice
+            label="Dosya ayırıcısı"
+            value={definition.delimiter}
+            disabled={locked}
+            options={[
+              { value: "comma", label: "Virgül (,)" },
+              { value: "semicolon", label: "Noktalı virgül (;)" },
+            ]}
+            onChange={(v) => void act((sequence) => inspect(v, sequence))}
           />
+          <Text style={s.label}>İlk {inspection.samples.length} satır</Text>
+          <ScrollView horizontal contentContainerStyle={s.sample}>
+            {inspection.headers.map((header, index) => (
+              <View key={header} style={s.sampleColumn}>
+                <Text numberOfLines={2} style={s.label}>
+                  {header}
+                </Text>
+                {inspection.samples.map((row, n) => (
+                  <Text numberOfLines={2} key={n} style={s.small}>
+                    {row[index] || "—"}
+                  </Text>
+                ))}
+              </View>
+            ))}
+          </ScrollView>
+          {ignored.length > 0 && (
+            <Text style={s.small}>
+              Kullanılmayan sütunlar: {ignored.join(", ")}. Bunlar satış kaydına
+              aktarılmaz.
+            </Text>
+          )}
+          {profileId && (
+            <Pressable
+              accessibilityRole="button"
+              disabled={locked}
+              onPress={() =>
+                void act(async (sequence) => {
+                  await client.deleteMappingProfile(store, profileId);
+                  if (!current(sequence)) return;
+                  setProfiles((items) =>
+                    items.filter((p) => p.id !== profileId),
+                  );
+                  setProfileId("");
+                  invalidate();
+                })
+              }
+            >
+              <Text style={s.link}>Seçili dosya düzenini unut</Text>
+            </Pressable>
+          )}
+          <Text style={s.small}>
+            Dosya düzeninde yalnızca başlıklar ve seçimler saklanır. Ham dosya
+            ve örnek satırlar kaydedilmez.
+          </Text>
+        </View>
+      )}
+      {!hasPreview && !busy && (
+        <>
+          {!canPreview && (
+            <Text style={s.small}>
+              Yukarıdaki eksik seçimleri tamamla. Tanınan alanları tekrar seçmen
+              gerekmiyor.
+            </Text>
+          )}
           <Pressable
             accessibilityRole="button"
-            disabled={locked || !profileName.trim()}
-            accessibilityState={{ disabled: locked || !profileName.trim() }}
-            style={[s.button, (locked || !profileName.trim()) && s.disabled]}
+            accessibilityState={{ disabled: locked || !canPreview }}
+            disabled={locked || !canPreview}
+            style={[s.button, (locked || !canPreview) && s.disabled]}
             onPress={() =>
-              void act(async () => {
-                const profile = await client.saveMappingProfile(
-                  store,
-                  profileName,
-                  definition,
-                );
-                if (!alive.current) return;
-                setProfiles((items) => [...items, profile]);
-                setProfileId(profile.id);
-                setProfileName("");
-                setNotice(
-                  "Eşleme kaydedildi. Sonraki dosyada bu profili seçebilirsin.",
-                );
-              })
+              void act((sequence) => preview(definition, sequence))
             }
           >
-            <Text style={s.buttonText}>Eşlemeyi kaydet</Text>
+            <Text style={s.buttonText}>
+              {rowErrors.length
+                ? "Düzeltmeleri kontrol et"
+                : "Önizlemeyi hazırla"}
+            </Text>
           </Pressable>
         </>
       )}
-      {profileId ? (
-        <Pressable
-          accessibilityRole="button"
-          disabled={locked}
-          onPress={() =>
-            void act(async () => {
-              await client.deleteMappingProfile(store, profileId);
-              if (!alive.current) return;
-              setProfiles((items) => items.filter((p) => p.id !== profileId));
-              setProfileId("");
-              setNotice("Profil silindi. Satış verileri değişmedi.");
-            })
-          }
-        >
-          <Text style={s.link}>Seçili eşleme profilini sil</Text>
-        </Pressable>
-      ) : null}
-      <Text style={s.small}>
-        Profil bu mağazaya özeldir. Yalnızca başlıklar ve dönüştürme seçimleri
-        kaydedilir; örnek satırlar kaydedilmez.
-      </Text>
     </View>
   );
-}
-function structuredCloneMapping(d: CsvMappingDefinition): CsvMappingDefinition {
-  return {
-    ...d,
-    expectedHeaders: [...d.expectedHeaders],
-    columns: { ...d.columns },
-    statusMappings: { ...d.statusMappings },
-  };
 }
 const s = StyleSheet.create({
   card: {
@@ -630,37 +461,29 @@ const s = StyleSheet.create({
     gap: 16,
   },
   heading: { color: "#14233C", fontSize: 21, fontWeight: "700" },
-  field: { gap: 7 },
   label: { color: "#14233C", fontSize: 13, fontWeight: "600" },
-  text: { color: "#334D63", lineHeight: 22 },
-  small: { color: "#647B92", fontSize: 12, lineHeight: 20 },
-  input: {
-    padding: 14,
-    minHeight: 50,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: "#DCE5EE",
-    backgroundColor: "#FAFCFE",
-    color: "#14233C",
-  },
-  overlay: {
-    flex: 1,
+  row: { flexDirection: "row", gap: 12, alignItems: "center" },
+  flex: { flex: 1 },
+  badge: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    backgroundColor: "#DFF4EC",
+    alignItems: "center",
     justifyContent: "center",
-    padding: 22,
-    backgroundColor: "rgba(20,35,60,.45)",
   },
-  dialog: {
-    maxHeight: "80%",
-    width: "100%",
-    maxWidth: 600,
-    alignSelf: "center",
-    padding: 22,
-    borderRadius: 22,
-    gap: 14,
-    backgroundColor: "white",
+  badgeText: { color: "#087F72", fontSize: 24, fontWeight: "700" },
+  summary: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  summaryText: {
+    backgroundColor: "#F1F7F6",
+    color: "#21736A",
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
+    fontSize: 12,
   },
-  option: { padding: 16, borderRadius: 10 },
-  selected: { backgroundColor: "#D4EFE5" },
+  body: { color: "#526D80", lineHeight: 22 },
+  small: { color: "#647B92", fontSize: 12, lineHeight: 20 },
   button: {
     backgroundColor: "#087F72",
     padding: 16,
@@ -672,7 +495,12 @@ const s = StyleSheet.create({
   disabled: { opacity: 0.4 },
   link: { color: "#087F72", fontWeight: "600", lineHeight: 22 },
   error: { color: "#9A3B32", lineHeight: 22 },
-  check: { backgroundColor: "#F1F7F6", padding: 14, borderRadius: 12 },
+  advanced: {
+    gap: 16,
+    borderTopWidth: 1,
+    borderColor: "#E5ECF3",
+    paddingTop: 16,
+  },
   sample: {
     gap: 16,
     padding: 12,

@@ -20,6 +20,8 @@ import type { Report } from "../types";
 import { AccountAccess } from "../accounts/AccountAccess";
 import { sampleSales, salesTemplate as template } from "./template";
 import { CsvMappingEditor } from "./importing/CsvMappingEditor";
+import { ImportErrors } from "./importing/ImportErrors";
+import type { MappingMemory } from "./importing/types";
 
 const currencies = ["TRY", "GBP", "EUR", "USD"];
 const zones = [
@@ -131,6 +133,10 @@ export function StoreWorkspace({
   const [dataTab, setDataTab] = useState(false);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [fileName, setFileName] = useState("");
+  const [mappingMemory, setMappingMemory] = useState<MappingMemory | null>(
+    null,
+  );
+  const [storeSettings, setStoreSettings] = useState(false);
   const [pendingFile, setPendingFile] = useState<{
     id: number;
     bytes: Uint8Array;
@@ -149,6 +155,7 @@ export function StoreWorkspace({
     setStores([]);
     setReport(null);
     setPreview(null);
+    setMappingMemory(null);
     setPendingFile(null);
     setError("");
     setMessage("");
@@ -201,6 +208,7 @@ export function StoreWorkspace({
         setRowErrors(e.errors);
         if ([409, 410].includes(e.status)) {
           setPreview(null);
+          setMappingMemory(null);
           setPendingFile(null);
           setAcknowledged(false);
         }
@@ -210,6 +218,7 @@ export function StoreWorkspace({
           setStore(null);
           setReport(null);
           setPreview(null);
+          setMappingMemory(null);
           setPendingFile(null);
         }
       }
@@ -222,10 +231,12 @@ export function StoreWorkspace({
     setStore(selected);
     setReport(null);
     setPreview(null);
+    setMappingMemory(null);
     setPendingFile(null);
     setRowErrors([]);
     setAcknowledged(false);
     setDeleting(false);
+    setStoreSettings(false);
     setPeriod(selectedPeriod);
     if (selected.activeImportId) {
       setDataTab(false);
@@ -234,6 +245,7 @@ export function StoreWorkspace({
   }
   async function pickCsv() {
     setPreview(null);
+    setMappingMemory(null);
     setPendingFile(null);
     setRowErrors([]);
     setAcknowledged(false);
@@ -471,6 +483,7 @@ export function StoreWorkspace({
                     setStore(null);
                     setReport(null);
                     setPreview(null);
+                    setMappingMemory(null);
                     setPendingFile(null);
                     setError("");
                     setMessage("");
@@ -504,56 +517,66 @@ export function StoreWorkspace({
                   <>
                     <View style={s.card}>
                       <Text style={s.heading}>
-                        {store.activeImportId
-                          ? "Satış geçmişini güncelle"
-                          : "İlk satış dosyanı ekle"}
+                        {pendingFile || preview
+                          ? "Satış dosyan"
+                          : "Satış dosyanı ekle"}
                       </Text>
-                      <Text style={s.body}>
-                        1. Tam satış geçmişini içeren UTF-8 CSV’yi seç.{"\n"}
-                        2. Sütunları eşleştir; tarih, sayı ve durum seçimlerini
-                        kontrol et.{"\n"}
-                        3. Önizlemeyi kontrol ederek onayla. İstersen
-                        şablonumuzla başlayabilirsin.
-                      </Text>
-                      <Text style={s.small}>
-                        En fazla 2 MB / 10.000 satır. Müşteri adı, e-posta,
-                        adres veya kart bilgisi ekleme; yalnızca müşteri kodu
-                        kullan.
-                      </Text>
+                      {!pendingFile && !preview && (
+                        <Text style={s.body}>
+                          Dosyanı seç. Sütunları ve biçimi tanıyıp rapor
+                          önizlemeni hazırlayalım.
+                        </Text>
+                      )}
                       <Button
-                        label="CSV şablonunu indir"
-                        secondary
-                        disabled={busy}
-                        action={() => act(saveTemplate)}
-                      />
-                      <Button
-                        label={preview ? "Başka dosya seç" : "CSV dosyamı seç"}
+                        label={
+                          pendingFile || preview
+                            ? "Başka dosya seç"
+                            : "CSV dosyamı seç"
+                        }
                         disabled={busy}
                         action={() => act(pickCsv)}
+                        secondary={!!pendingFile || !!preview}
                       />
-                      {!store.activeImportId ? (
-                        <Button
-                          label="Örnek CSV ile akışı dene"
-                          secondary
-                          disabled={busy}
-                          action={() =>
-                            act(async () => {
-                              setAcknowledged(false);
-                              setPendingFile(null);
-                              setRowErrors([]);
-                              setFileName("ornek-satislar.csv — kurgu veriler");
-                              setPreview(
-                                await client!.preview(store, sampleSales),
-                              );
-                            })
-                          }
-                        />
-                      ) : null}
-                      <Text style={s.small}>
-                        Ödenmiş satışlar gelire girer. Bekleyen ve iptal edilmiş
-                        satırlar hariç tutulur. İade tutarı, ilgili satışın net
-                        gelirinden düşülür.
-                      </Text>
+                      {!pendingFile && !preview && (
+                        <>
+                          <Text style={s.small}>
+                            Tam satış geçmişini içeren UTF-8 CSV. En fazla 2 MB
+                            / 10.000 satır. Müşteri adı, e-posta, adres veya
+                            kart bilgisi ekleme.
+                          </Text>
+                          <Pressable
+                            accessibilityRole="button"
+                            disabled={busy}
+                            onPress={() => act(saveTemplate)}
+                          >
+                            <Text style={s.link}>CSV şablonunu indir</Text>
+                          </Pressable>
+                          {!store.activeImportId && (
+                            <Pressable
+                              accessibilityRole="button"
+                              disabled={busy}
+                              onPress={() =>
+                                act(async () => {
+                                  setAcknowledged(false);
+                                  setPendingFile(null);
+                                  setMappingMemory(null);
+                                  setRowErrors([]);
+                                  setFileName(
+                                    "ornek-satislar.csv — kurgu veriler",
+                                  );
+                                  setPreview(
+                                    await client!.preview(store, sampleSales),
+                                  );
+                                })
+                              }
+                            >
+                              <Text style={s.link}>
+                                Örnek CSV ile akışı dene
+                              </Text>
+                            </Pressable>
+                          )}
+                        </>
+                      )}
                     </View>
                     {pendingFile && client ? (
                       <CsvMappingEditor
@@ -565,16 +588,24 @@ export function StoreWorkspace({
                         disabled={busy}
                         onInvalidate={() => {
                           setPreview(null);
+                          setMappingMemory(null);
                           setAcknowledged(false);
                         }}
-                        onPreview={(next) => {
+                        onPreview={(next, memory) => {
                           setPreview(next);
+                          setMappingMemory(memory);
                           setAcknowledged(false);
                           setRowErrors([]);
                         }}
+                        onRememberChange={(remember) =>
+                          setMappingMemory((previous) =>
+                            previous ? { ...previous, remember } : null,
+                          )
+                        }
                         onSessionExpired={() => {
                           setPendingFile(null);
                           setPreview(null);
+                          setMappingMemory(null);
                           setStore(null);
                           setReport(null);
                           setAccount(null);
@@ -582,22 +613,7 @@ export function StoreWorkspace({
                         }}
                       />
                     ) : null}
-                    {rowErrors.length ? (
-                      <View style={s.card}>
-                        <Text style={s.heading}>Önce bu alanları düzelt</Text>
-                        <Text style={s.body}>
-                          Hiçbir satır aktarılmadı. İlk 50 hata gösterilir.
-                        </Text>
-                        {rowErrors.map((e, i) => (
-                          <View key={i} style={s.errorRow}>
-                            <Text style={s.label}>
-                              Satır {e.row || "—"} · {e.field}
-                            </Text>
-                            <Text style={s.body}>{e.message}</Text>
-                          </View>
-                        ))}
-                      </View>
-                    ) : null}
+                    <ImportErrors errors={rowErrors} />
                     {preview ? (
                       <View style={s.card}>
                         <Text style={s.heading}>Aktarım önizlemesi</Text>
@@ -660,18 +676,28 @@ export function StoreWorkspace({
                               const result = await client!.confirm(
                                 store,
                                 preview.id,
+                                mappingMemory?.remember ?? false,
                               );
+                              const memoryNotice =
+                                result.mappingMemory === "saved"
+                                  ? "Dosya düzeni bu mağaza için hatırlandı."
+                                  : result.mappingMemory === "full"
+                                    ? "Yeni dosya düzeni hatırlanamadı; kayıtlı düzen sınırına ulaşıldı."
+                                    : result.mappingMemory === "unavailable"
+                                      ? "Dosya düzeni bu kez hatırlanamadı; sonraki yüklemede yeniden tanınacak."
+                                      : "";
                               const list = await client!.stores();
                               setStores(list);
                               await openStore(
                                 list.find((x) => x.id === store.id)!,
                               );
                               setMessage(
-                                result.alreadyPublished
+                                (result.alreadyPublished
                                   ? "Bu dosya zaten aktif. Satışlar çoğaltılmadı."
                                   : fileName.includes("kurgu")
                                     ? "Kurgu örnek veriler aktarıldı. Bu raporlar akışı denemek içindir; gerçek mağaza satışları değildir."
-                                    : "Satış dosyan aktarıldı. Raporların hazır.",
+                                    : "Satış dosyan aktarıldı. Raporların hazır.") +
+                                  (memoryNotice ? " " + memoryNotice : ""),
                               );
                             })
                           }
@@ -682,51 +708,65 @@ export function StoreWorkspace({
                           disabled={busy}
                           action={() => {
                             setPreview(null);
+                            setMappingMemory(null);
                             setPendingFile(null);
                             setAcknowledged(false);
                           }}
                         />
                       </View>
                     ) : null}
-                    <Text selectable style={s.template}>
-                      {template}
-                    </Text>
-                    <View style={s.card}>
-                      <Text style={s.heading}>Mağazayı sil</Text>
-                      <Text style={s.body}>
-                        Bu mağazanın tüm veri sürümleri kalıcı olarak silinir.
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityState={{ expanded: storeSettings }}
+                      onPress={() => setStoreSettings(!storeSettings)}
+                    >
+                      <Text style={s.link}>
+                        {storeSettings
+                          ? "Mağaza ayarlarını kapat"
+                          : "Mağaza ayarları"}
                       </Text>
-                      {!deleting ? (
-                        <Button
-                          label="Silme seçeneklerini aç"
-                          secondary
-                          action={() => setDeleting(true)}
-                        />
-                      ) : (
-                        <>
+                    </Pressable>
+                    {storeSettings && (
+                      <View style={s.card}>
+                        <Text style={s.heading}>Mağazayı sil</Text>
+                        <Text style={s.body}>
+                          Bu mağazanın tüm veri sürümleri kalıcı olarak silinir.
+                        </Text>
+                        {!deleting ? (
                           <Button
-                            label="Evet, mağazayı ve verilerini sil"
-                            disabled={busy}
-                            action={() =>
-                              act(async () => {
-                                await client!.delete(store);
-                                setStore(null);
-                                setReport(null);
-                                setPreview(null);
-                                setPendingFile(null);
-                                setStores(await client!.stores());
-                                setMessage("Mağaza ve satış verileri silindi.");
-                              })
-                            }
-                          />
-                          <Button
-                            label="Vazgeç"
+                            label="Silme seçeneklerini aç"
                             secondary
-                            action={() => setDeleting(false)}
+                            action={() => setDeleting(true)}
                           />
-                        </>
-                      )}
-                    </View>
+                        ) : (
+                          <>
+                            <Button
+                              label="Evet, mağazayı ve verilerini sil"
+                              disabled={busy}
+                              action={() =>
+                                act(async () => {
+                                  await client!.delete(store);
+                                  setStore(null);
+                                  setReport(null);
+                                  setPreview(null);
+                                  setMappingMemory(null);
+                                  setPendingFile(null);
+                                  setStores(await client!.stores());
+                                  setMessage(
+                                    "Mağaza ve satış verileri silindi.",
+                                  );
+                                })
+                              }
+                            />
+                            <Button
+                              label="Vazgeç"
+                              secondary
+                              action={() => setDeleting(false)}
+                            />
+                          </>
+                        )}
+                      </View>
+                    )}
                   </>
                 ) : (
                   <>
@@ -781,6 +821,7 @@ export function StoreWorkspace({
                   act(async () => {
                     setReport(null);
                     setPreview(null);
+                    setMappingMemory(null);
                     setPendingFile(null);
                     setStore(null);
                     try {

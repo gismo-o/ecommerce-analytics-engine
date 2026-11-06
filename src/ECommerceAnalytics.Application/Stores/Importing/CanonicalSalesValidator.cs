@@ -31,10 +31,9 @@ public static partial class CanonicalSalesValidator
                     Error(row, name, $"Alan en fazla {max} karakter olmalı; kontrol karakteri içeremez.");
             if (!int.TryParse(f[1], NumberStyles.None, CultureInfo.InvariantCulture, out var line) || line is < 1 or > 100_000)
                 Error(row, "line_number", "1–100000 arasında tam sayı olmalıdır.");
-            if (!Timestamp().IsMatch(f[2]) || !DateTimeOffset.TryParse(f[2], CultureInfo.InvariantCulture,
-                DateTimeStyles.None, out _)) Error(row, "ordered_at", "Saat dilimi içeren ISO tarih kullanın: 2026-01-10T14:30:00+03:00");
-            DateTimeOffset.TryParse(f[2], CultureInfo.InvariantCulture, DateTimeStyles.None, out var date);
-            if (date.Year is < 2000 or > 2099) Error(row, "ordered_at", "Yıl 2000–2099 arasında olmalıdır.");
+            var validDate = TryTimestamp(f[2], out var date);
+            if (!validDate) Error(row, "ordered_at", "Tarih okunamadı. Dosyanın tarih biçimini kontrol edin.");
+            else if (date.Year is < 2000 or > 2099) Error(row, "ordered_at", "Yıl 2000–2099 arasında olmalıdır.");
             if (!int.TryParse(f[6], NumberStyles.None, CultureInfo.InvariantCulture, out var quantity) || quantity is < 1 or > 100_000)
                 Error(row, "quantity", "Adet 1–100000 arasında tam sayı olmalıdır.");
             decimal Amount(int i, string name)
@@ -64,6 +63,11 @@ public static partial class CanonicalSalesValidator
         if (rows.Count > 0 && (rows.Max(x => x.OrderedAt) - rows.Min(x => x.OrderedAt)).TotalDays > 1826)
             Error(0, "ordered_at", "Tek dosyanın tarih aralığı en fazla beş yıl olabilir.");
         return new(count == 0 ? rows : [], errors, count);
+    }
+    public static bool TryTimestamp(string text, out DateTimeOffset value)
+    {
+        value = default;
+        return Timestamp().IsMatch(text) && DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.None, out value);
     }
     [GeneratedRegex(@"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,7})?(?:Z|[+-]\d{2}:\d{2})$")]
     private static partial Regex Timestamp();

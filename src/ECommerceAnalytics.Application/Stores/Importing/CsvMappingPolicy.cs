@@ -3,7 +3,7 @@ namespace ECommerceAnalytics.Application.Stores.Importing;
 public static class CsvMappingPolicy
 {
     public static readonly string[] Fields = StoreService.CsvHeader.Split(',');
-    public static readonly string[] DateFormats = ["iso", "dd.MM.yyyy", "dd.MM.yyyy HH:mm:ss", "yyyy-MM-dd", "yyyy-MM-dd HH:mm:ss"];
+    public static readonly string[] DateFormats = ["iso", "dd.MM.yyyy", "dd.MM.yyyy HH:mm:ss", "yyyy-MM-dd", "yyyy-MM-dd HH:mm:ss", "dd/MM/yyyy", "MM/dd/yyyy", "dd/MM/yyyy HH:mm:ss", "MM/dd/yyyy HH:mm:ss"];
     public static bool IsStatus(string? value) => value is "paid" or "pending" or "cancelled";
     public static void Validate(CsvMappingDefinition? d)
     {

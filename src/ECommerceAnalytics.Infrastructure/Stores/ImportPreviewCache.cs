@@ -13,7 +13,7 @@ public sealed class ImportPreviewCache : IImportPreviewCache, IDisposable
         lock (_gate)
         {
             _cache.Set(preview.OwnerId, preview, new MemoryCacheEntryOptions
-            { AbsoluteExpiration = preview.ExpiresAt, Size = preview.Lines.Count * 2048L + 1024 });
+            { AbsoluteExpiration = preview.ExpiresAt, Size = preview.Lines.Count * 2048L + 1024 + (preview.Mapping is null ? 0 : 65_536) });
         }
     }
     public ImportPreview? Get(Guid id, string ownerId, Guid storeId) =>

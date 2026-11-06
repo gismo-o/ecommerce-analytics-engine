@@ -176,6 +176,7 @@ test(
       const previewUrl = (r) =>
         r.url().endsWith("/previews/mapped") && r.request().method() === "POST";
       async function upload(name) {
+        const response = page.waitForResponse(previewUrl);
         const chooser = page.waitForEvent("filechooser");
         await page
           .getByRole("button", { name: /CSV dosyamı seç|Başka dosya seç/ })
@@ -183,26 +184,36 @@ test(
         await (
           await chooser
         ).setFiles(resolve(repo, "database/imports/" + name));
-        await page.getByText("Sütunları eşleştir", { exact: true }).waitFor();
-        await page
-          .getByRole("button", { name: /^Kaydedilmiş eşleme:/ })
-          .waitFor();
+        await checkPreview(await response);
+        await page.getByText("Dosyan hazır", { exact: true }).waitFor();
+        assert.equal(
+          await page
+            .getByRole("button", { name: /^Tarihleri nasıl okuyalım/ })
+            .count(),
+          0,
+        );
+        assert.equal(
+          await page
+            .getByRole("button", { name: /^Sayıları nasıl okuyalım/ })
+            .count(),
+          0,
+        );
+        assert.equal(
+          await page.getByRole("button", { name: /^Sipariş numarası/ }).count(),
+          0,
+        );
       }
       async function choose(label, option) {
         await page
-          .getByRole("button", { name: new RegExp("^" + label + ":") })
+          .getByRole("button", {
+            name: new RegExp(
+              "^" + label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ":",
+            ),
+          })
           .click();
         await page.getByRole("button", { name: option, exact: true }).click();
       }
-      async function preview() {
-        const response = page.waitForResponse(previewUrl);
-        await page
-          .getByRole("button", {
-            name: "Eşlemeyi doğrula ve önizle",
-            exact: true,
-          })
-          .click();
-        const result = await response;
+      async function checkPreview(result) {
         assert.equal(result.status(), 200);
         const body = await result.json();
         assert.equal(body.netSales, 1170);
@@ -210,6 +221,13 @@ test(
         assert.equal(body.grossSales, 1220);
         assert.equal(body.refunds, 50);
         await page.getByText("Aktarım önizlemesi", { exact: true }).waitFor();
+      }
+      async function preview() {
+        const response = page.waitForResponse(previewUrl);
+        await page
+          .getByRole("button", { name: "Önizlemeyi hazırla", exact: true })
+          .click();
+        await checkPreview(await response);
       }
       async function publish() {
         await page
@@ -236,27 +254,15 @@ test(
           .waitFor();
       }
       await upload("sample-store-sales.csv");
-      await preview();
       await publish();
       await page
         .getByRole("button", { name: "Veri ekle", exact: true })
         .click();
       await upload("sample-store-sales-turkish.csv");
-      await choose("Sayı biçimi", "1.234,56 — virgül ondalık");
-      await choose("Tarih biçimi", "10.01.2026 14:30:00");
-      await preview();
       await page
-        .getByLabel("Eşleme profil adı", { exact: true })
-        .fill("Türkçe satışlar");
-      const save = page.waitForResponse(
-        (r) =>
-          r.url().endsWith("/mapping-profiles") &&
-          r.request().method() === "POST",
-      );
-      await page
-        .getByRole("button", { name: "Eşlemeyi kaydet", exact: true })
-        .click();
-      assert.equal((await save).status(), 201);
+        .getByText("Dosyan hazır", { exact: true })
+        .scrollIntoViewIfNeeded();
+      await page.screenshot({ path: resolve(artifacts, "import-ready.png") });
       await publish();
       await page.reload();
       await page.getByRole("button", { name: "Kendi mağazamı aç" }).click();
@@ -265,27 +271,74 @@ test(
         .getByRole("button", { name: "Veri ekle", exact: true })
         .click();
       await upload("sample-store-sales-turkish.csv");
-      await choose("Kaydedilmiş eşleme", "Türkçe satışlar");
-      assert.match(
-        await page.getByRole("button", { name: /^Sayı biçimi:/ }).innerText(),
-        /virgül ondalık/,
-      );
-      await preview();
-      // Eşleme değişikliği, yayımlama düğmesini önceki önizlemeden ayırır.
-      await choose("Sayı biçimi", "1,234.56 — nokta ondalık");
+      await page
+        .getByText(
+          "Kaydedilen dosya düzeni kullanıldı. Seçimlerini tekrar yapmana gerek yok.",
+          { exact: true },
+        )
+        .waitFor();
+      await page
+        .getByRole("button", {
+          name: "Dosya ayarlarını incele veya değiştir",
+          exact: true,
+        })
+        .click();
+      await choose("Sayıları nasıl okuyalım?", "1,234.56 — nokta ondalık");
       assert.equal(
         await page.getByText("Aktarım önizlemesi", { exact: true }).count(),
         0,
       );
-      await choose("Kaydedilmiş eşleme", "Türkçe satışlar");
+      await choose("Kaydedilmiş eşleme", "CSV düzeni 2");
+      await page
+        .getByRole("button", { name: "Dosya ayarlarını kapat", exact: true })
+        .click();
       await preview();
       await publish();
+      // Profil belleği dolduğunda yayımlanmış rapor başarılı kalır.
+      await page.evaluate(async (base) => {
+        const token = await (
+          await fetch(base + "/api/account/csrf", { credentials: "include" })
+        ).json();
+        const stores = await (
+          await fetch(base + "/api/stores/", { credentials: "include" })
+        ).json();
+        const path = base + "/api/stores/" + stores[0].id + "/mapping-profiles";
+        const saved = await (
+          await fetch(path, { credentials: "include" })
+        ).json();
+        if (saved.length !== 2)
+          throw new Error("İki dosya düzeni otomatik hatırlanmalıydı.");
+        for (let n = 0; n < 8; n++) {
+          const d = saved[0].definition;
+          const definition = {
+            ...d,
+            expectedHeaders: d.expectedHeaders.map((h) => `other${n}_${h}`),
+            columns: Object.fromEntries(
+              Object.entries(d.columns).map(([key, value]) => [
+                key,
+                `other${n}_${value}`,
+              ]),
+            ),
+          };
+          const response = await fetch(path, {
+            method: "POST",
+            credentials: "include",
+            headers: {
+              "Content-Type": "application/json",
+              "X-CSRF-TOKEN": token.token,
+            },
+            body: JSON.stringify({ name: `Other ${n}`, definition }),
+          });
+          if (response.status !== 201)
+            throw new Error("Profil kotası deneme hazırlığı başarısız.");
+        }
+      }, apiBase);
       await page
         .getByRole("button", { name: "Veri ekle", exact: true })
         .click();
       await upload("sample-store-sales-reordered.csv");
-      await preview();
       await publish();
+      await page.getByText(/Yeni dosya düzeni hatırlanamadı/).waitFor();
       assert.deepEqual(failures, []);
       console.log(
         JSON.stringify({
@@ -294,6 +347,8 @@ test(
           paidOrders: 5,
           snapshotVersion: 1,
           savedProfileReused: true,
+          manualMappingSelectionsForRecognizedFiles: 0,
+          profileQuotaDidNotFailPublishedReport: true,
           changedMappingInvalidatedPreview: true,
           externalMessagesSent: 0,
         }),

@@ -58,6 +58,7 @@ public sealed class CsvMappingEndpointTests : IAsyncLifetime
     {
         var response = await client.PostAsync(path + "/imports/inspect", Csv(bytes)); response.EnsureSuccessStatusCode();
         var i = (await response.Content.ReadFromJsonAsync<CsvInspection>())!;
+        Assert.NotNull(i.Formats);
         return new(1, i.Delimiter, locale, date, i.Headers, i.SuggestedColumns,
             new Dictionary<string, string> { ["paid"] = "paid", ["pending"] = "pending", ["cancelled"] = "cancelled", ["Ödendi"] = "paid", ["Bekliyor"] = "pending", ["İptal"] = "cancelled" });
     }
@@ -71,7 +72,12 @@ public sealed class CsvMappingEndpointTests : IAsyncLifetime
         foreach (var (file, locale, date) in new[] {
             ("MappingCanonical.csv", "invariant", "iso"), ("MappingTurkish.csv", "tr-TR", "dd.MM.yyyy HH:mm:ss"), ("MappingReordered.csv", "invariant", "iso") })
         {
-            var bytes = Fixture(file); var d = await Inspect(client, path, bytes, locale, date);
+            var bytes = Fixture(file);
+            var inspectionResponse = await client.PostAsync(path + "/imports/inspect", Csv(bytes)); inspectionResponse.EnsureSuccessStatusCode();
+            var inspection = (await inspectionResponse.Content.ReadFromJsonAsync<CsvInspection>())!;
+            Assert.Equal(locale, inspection.Formats!.NumberFormat); Assert.Equal(date, inspection.Formats.DateFormat);
+            var d = new CsvMappingDefinition(1, inspection.Delimiter, inspection.Formats.NumberFormat!, inspection.Formats.DateFormat!, inspection.Headers, inspection.SuggestedColumns,
+                new Dictionary<string, string> { ["paid"] = "paid", ["pending"] = "pending", ["cancelled"] = "cancelled", ["Ödendi"] = "paid", ["Bekliyor"] = "pending", ["İptal"] = "cancelled" });
             var preview = await Body(await Preview(client, path, bytes, d));
             Assert.Equal(8, preview.GetProperty("rows").GetInt32()); Assert.Equal(5, preview.GetProperty("paidOrders").GetInt32());
             Assert.Equal(1220m, preview.GetProperty("grossSales").GetDecimal()); Assert.Equal(50m, preview.GetProperty("refunds").GetDecimal()); Assert.Equal(1170m, preview.GetProperty("netSales").GetDecimal());
@@ -81,6 +87,57 @@ public sealed class CsvMappingEndpointTests : IAsyncLifetime
             Assert.Equal(1170m, report.GetProperty("summary").GetProperty("netSales").GetDecimal());
             Assert.Equal(5, report.GetProperty("summary").GetProperty("invoiceCount").GetInt32());
         }
+    }
+    [Fact]
+    public async Task Ambiguous_dates_wait_for_a_choice_and_publish_the_selected_local_day()
+    {
+        using var client = await Login(); var path = await StorePath(client);
+        var bytes = Encoding.UTF8.GetBytes(StoreService.CsvHeader + "\nS1,1,03/04/2026,C1,P1,Ürün,1,10,0,paid,0\n");
+        var response = await client.PostAsync(path + "/imports/inspect", Csv(bytes)); response.EnsureSuccessStatusCode();
+        var inspection = (await response.Content.ReadFromJsonAsync<CsvInspection>())!;
+        Assert.Null(inspection.Formats!.DateFormat); Assert.Equal(2, inspection.Formats.DateCandidates.Count);
+        var d = new CsvMappingDefinition(1, inspection.Delimiter, "invariant", "dd/MM/yyyy", inspection.Headers, inspection.SuggestedColumns,
+            new Dictionary<string, string> { ["paid"] = "paid" });
+        var preview = await Body(await Preview(client, path, bytes, d)); await Confirm(client, path, preview);
+        var report = await client.GetFromJsonAsync<JsonElement>(path + "/reports/all");
+        Assert.Equal("2026-04-03", report.GetProperty("startDate").GetString());
+        preview = await Body(await Preview(client, path, bytes, d with { DateFormat = "MM/dd/yyyy" })); await Confirm(client, path, preview);
+        report = await client.GetFromJsonAsync<JsonElement>(path + "/reports/all");
+        Assert.Equal("2026-03-04", report.GetProperty("startDate").GetString());
+    }
+    [Fact]
+    public async Task Remembering_is_atomic_opt_in_deduplicated_and_does_not_block_sales_when_full()
+    {
+        using var client = await Login(); var path = await StorePath(client); var bytes = Fixture("MappingCanonical.csv"); var d = await Inspect(client, path, bytes);
+        var preview = await Body(await Preview(client, path, bytes, d));
+        Assert.Empty((await client.GetFromJsonAsync<CsvMappingProfile[]>(path + "/mapping-profiles"))!);
+        var confirmPath = path + "/previews/" + preview.GetProperty("id").GetString() + "/confirm";
+        await Body(await client.PostAsJsonAsync(confirmPath, new ConfirmImport(false)));
+        Assert.Empty((await client.GetFromJsonAsync<CsvMappingProfile[]>(path + "/mapping-profiles"))!);
+        preview = await Body(await Preview(client, path, bytes, d));
+        confirmPath = path + "/previews/" + preview.GetProperty("id").GetString() + "/confirm";
+        var learned = await Body(await client.PostAsJsonAsync(confirmPath, new { rememberMapping = true, definition = new { unit_price = "untrusted" } }));
+        Assert.Equal("saved", learned.GetProperty("mappingMemory").GetString());
+        var saved = (await client.GetFromJsonAsync<CsvMappingProfile[]>(path + "/mapping-profiles"))!;
+        Assert.Single(saved); Assert.Equal("unit_price", saved[0].Definition.Columns["unit_price"]);
+        preview = await Body(await Preview(client, path, bytes, d with { ExpectedHeaders = d.ExpectedHeaders.Reverse().ToArray() }));
+        confirmPath = path + "/previews/" + preview.GetProperty("id").GetString() + "/confirm";
+        learned = await Body(await client.PostAsJsonAsync(confirmPath, new ConfirmImport(true)));
+        Assert.Equal("existing", learned.GetProperty("mappingMemory").GetString());
+        Assert.Single((await client.GetFromJsonAsync<CsvMappingProfile[]>(path + "/mapping-profiles"))!);
+        foreach (var n in Enumerable.Range(1, 9))
+            await Body(await client.PostAsJsonAsync(path + "/mapping-profiles", new CreateCsvMappingProfile("Düzen " + n, d)), HttpStatusCode.Created);
+        var changed = Encoding.UTF8.GetString(bytes).Replace("150.00", "160.00").TrimEnd().Split('\n').Select(row => row.TrimEnd('\r') + ",note");
+        var newBytes = Encoding.UTF8.GetBytes(string.Join('\n', changed));
+        var newDefinition = d with { ExpectedHeaders = d.ExpectedHeaders.Append("note").ToArray() };
+        preview = await Body(await Preview(client, path, newBytes, newDefinition));
+        var expected = preview.GetProperty("netSales").GetDecimal();
+        confirmPath = path + "/previews/" + preview.GetProperty("id").GetString() + "/confirm";
+        learned = await Body(await client.PostAsJsonAsync(confirmPath, new ConfirmImport(true)));
+        Assert.Equal("full", learned.GetProperty("mappingMemory").GetString()); Assert.Equal(2, learned.GetProperty("version").GetInt64());
+        Assert.Equal(10, (await client.GetFromJsonAsync<CsvMappingProfile[]>(path + "/mapping-profiles"))!.Length);
+        var report = await client.GetFromJsonAsync<JsonElement>(path + "/reports/all");
+        Assert.Equal(expected, report.GetProperty("summary").GetProperty("netSales").GetDecimal()); Assert.NotEqual(1170m, expected);
     }
     [Fact]
     public async Task Same_bytes_with_different_mapping_publish_the_changed_result()

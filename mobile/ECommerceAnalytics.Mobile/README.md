@@ -113,6 +113,7 @@ aynı belgede anlatılır. Geliştirici bağlantı ayarları yayın paketinde g�
 
 ## Kendi CSV dosyanla deneme
 
-Başlıkları, tarih ve sayı biçimini eşleştirerek dosya yükleyebilirsin. Eşlemeyi mağazana
-özel profil olarak saklayabilirsin. Kurulum ve üç eşdeğer deneme dosyası için
-[aktarım rehberini](../../docs/operations/flexible-csv-import.md) kullan.
+Dosyanı seç; tanınan sütunlar, tarih ve sayı biçimiyle önizleme otomatik hazırlanır.
+Yalnızca belirsiz veya eksik alanlar için seçim istenir. Ayrıntılı eşleme formu kapalı
+başlar. Onaydan sonra dosya düzeni mağazana özel hatırlanır; tekrar seçmen gerekmez.
+Kurulum ve üç eşdeğer deneme dosyası için [aktarım rehberini](../../docs/operations/flexible-csv-import.md) kullan.

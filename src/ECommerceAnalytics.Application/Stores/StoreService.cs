@@ -1,3 +1,4 @@
+using ECommerceAnalytics.Application.Stores.Importing;
 using System.Security.Cryptography;
 
 namespace ECommerceAnalytics.Application.Stores;
@@ -30,13 +31,13 @@ public sealed class StoreService(IStoreRepository repository, ISalesCsvParser pa
         var parsed = parser.Parse(bytes);
         return CreatePreview(user, store, parsed, Convert.ToHexString(SHA256.HashData(bytes)));
     }
-    internal object CreatePreview(string user, Store store, ParsedSales parsed, string fingerprint)
+    internal object CreatePreview(string user, Store store, ParsedSales parsed, string fingerprint, CsvMappingDefinition? mapping = null)
     {
         if (parsed.ErrorCount > 0) return parsed;
         if (parsed.Lines.Where(x => x.Status == "paid").Sum(x => x.Gross) > 1_000_000_000_000m)
             return new ParsedSales([], [new(0, "total", "Bu beta sürümünde dosyanın toplam brüt satışı 1 trilyonu aşamaz.")], 1);
         var preview = new ImportPreview(Guid.NewGuid(), store.Id, user, store.Version,
-            fingerprint, clock.GetUtcNow().AddMinutes(15), parsed.Lines);
+            fingerprint, clock.GetUtcNow().AddMinutes(15), parsed.Lines, mapping);
         previews.Put(preview);
         var paid = parsed.Lines.Where(x => x.Status == "paid").ToArray();
         return new PreviewResponse(preview.Id, preview.ExpiresAt, store.Version, parsed.Lines.Count,
@@ -44,7 +45,7 @@ public sealed class StoreService(IStoreRepository repository, ISalesCsvParser pa
             parsed.Lines.Count(x => x.Status == "cancelled"), paid.Count(x => x.CustomerCode is null),
             paid.Sum(x => x.Gross), paid.Sum(x => x.RefundAmount), paid.Sum(x => x.Gross - x.RefundAmount), store.Currency);
     }
-    public async Task<PublishResult> ConfirmAsync(string user, Guid storeId, Guid previewId, CancellationToken ct)
+    public async Task<PublishResult> ConfirmAsync(string user, Guid storeId, Guid previewId, CancellationToken ct, bool rememberMapping = false)
     {
         await RequireAsync(user, storeId, ct);
         var existing = await repository.FindPublishedAsync(user, storeId, previewId, ct);
@@ -52,7 +53,7 @@ public sealed class StoreService(IStoreRepository repository, ISalesCsvParser pa
         var preview = previews.Get(previewId, user, storeId);
         if (preview is null || preview.ExpiresAt <= clock.GetUtcNow())
             throw new StoreFlowException(410, "preview_expired", "Önizleme sona erdi. Dosyayı yeniden seçin.");
-        return await repository.PublishAsync(preview, ct);
+        return await repository.PublishAsync(preview with { RememberMapping = rememberMapping }, ct);
     }
     public async Task<object> ReportAsync(string user, Guid id, string period, CancellationToken ct)
     {

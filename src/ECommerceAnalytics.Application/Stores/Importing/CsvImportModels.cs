@@ -3,7 +3,9 @@ namespace ECommerceAnalytics.Application.Stores.Importing;
 public sealed record CsvTable(IReadOnlyList<string> Headers, IReadOnlyList<string[]> Rows, string Delimiter);
 public sealed record CsvInspection(IReadOnlyList<string> Headers, IReadOnlyList<string[]> Samples, int RowCount,
     string Delimiter, IReadOnlyDictionary<string, string> SuggestedColumns,
-    IReadOnlyDictionary<string, IReadOnlyList<string>> ColumnValues);
+    IReadOnlyDictionary<string, IReadOnlyList<string>> ColumnValues, CsvFormatDetection? Formats = null);
+public sealed record CsvFormatDetection(IReadOnlyList<string> NumberCandidates, IReadOnlyList<string> DateCandidates,
+    string? NumberFormat, string? DateFormat);
 public sealed record CsvMappingDefinition(int Version, string Delimiter, string NumberFormat, string DateFormat,
     IReadOnlyList<string> ExpectedHeaders, IReadOnlyDictionary<string, string> Columns,
     IReadOnlyDictionary<string, string> StatusMappings, bool GenerateLineNumbers = false,

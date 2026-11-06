@@ -38,6 +38,36 @@ public sealed class CsvMappingProfileRepository(DatabaseConnectionFactory factor
         catch (PostgresException ex) when (ex.SqlState == "23505")
         { throw new StoreFlowException(409, "profile_name", "Bu mağazada aynı adlı profil var. Farklı bir ad kullanın."); }
     }
+    internal static async Task<string?> RememberAsync(NpgsqlConnection connection, NpgsqlTransaction tx, ImportPreview preview, CancellationToken ct)
+    {
+        if (!preview.RememberMapping || preview.Mapping is null) return null;
+        var settings = JsonSerializer.Serialize(preview.Mapping, Json);
+        if (settings.Length > 12000) return "unavailable";
+        var args = new { ownerId = preview.OwnerId, storeId = preview.StoreId, settings };
+        const string find = """
+            SELECT EXISTS(SELECT 1 FROM commerce.import_mapping_profiles
+            WHERE owner_id=@ownerId AND store_id=@storeId
+              AND (settings - 'expectedHeaders') = (@settings::jsonb - 'expectedHeaders')
+              AND (settings->'expectedHeaders') @> (@settings::jsonb->'expectedHeaders')
+              AND (settings->'expectedHeaders') <@ (@settings::jsonb->'expectedHeaders'))
+            """;
+        if (await connection.ExecuteScalarAsync<bool>(Cmd(find, args, tx, ct))) return "existing";
+        // Yayımlama işlemi mağaza satırını kilitler; kayıt kotası aynı transaction içinde korunur.
+        if (await connection.ExecuteScalarAsync<int>(Cmd("SELECT count(*) FROM commerce.import_mapping_profiles WHERE owner_id=@ownerId AND store_id=@storeId", args, tx, ct)) >= 10)
+            return "full";
+        const string insert = """
+            INSERT INTO commerce.import_mapping_profiles(id,store_id,owner_id,name,settings)
+            VALUES(@id,@storeId,@ownerId,@name,@settings::jsonb)
+            ON CONFLICT (store_id,lower(name)) DO NOTHING RETURNING id
+            """;
+        for (var number = 1; number <= 11; number++)
+        {
+            var id = await connection.QuerySingleOrDefaultAsync<Guid?>(Cmd(insert,
+                new { id = Guid.NewGuid(), args.storeId, args.ownerId, name = $"CSV düzeni {number}", settings }, tx, ct));
+            if (id is not null) return "saved";
+        }
+        return "unavailable";
+    }
     public async Task<bool> DeleteAsync(string ownerId, Guid storeId, Guid profileId, CancellationToken ct)
     {
         var (c, t) = await StoreDataSession.OpenAsync(factory, ownerId, ct); await using var connection = c; await using var tx = t;

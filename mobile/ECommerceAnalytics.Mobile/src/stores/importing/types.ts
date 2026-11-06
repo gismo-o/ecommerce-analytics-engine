@@ -33,6 +33,12 @@ export type CsvInspection = {
   delimiter: "comma" | "semicolon";
   suggestedColumns: Partial<Record<SalesField, string>>;
   columnValues: Record<string, string[]>;
+  formats?: {
+    numberCandidates: string[];
+    dateCandidates: string[];
+    numberFormat: string | null;
+    dateFormat: string | null;
+  };
 };
 export type CsvMappingProfile = {
   id: string;
@@ -51,6 +57,16 @@ export const dateOptions = [
   { value: "dd.MM.yyyy", label: "10.01.2026" },
   { value: "yyyy-MM-dd HH:mm:ss", label: "2026-01-10 14:30:00" },
   { value: "yyyy-MM-dd", label: "2026-01-10" },
+  { value: "dd/MM/yyyy", label: "Gün / Ay / Yıl — 10/01/2026" },
+  { value: "MM/dd/yyyy", label: "Ay / Gün / Yıl — 01/10/2026" },
+  {
+    value: "dd/MM/yyyy HH:mm:ss",
+    label: "Gün / Ay / Yıl — 10/01/2026 14:30:00",
+  },
+  {
+    value: "MM/dd/yyyy HH:mm:ss",
+    label: "Ay / Gün / Yıl — 01/10/2026 14:30:00",
+  },
 ];
 export function suggestStatuses(values: string[]): Record<string, SaleStatus> {
   const known: Record<string, SaleStatus> = {
@@ -77,8 +93,8 @@ export function initialMapping(i: CsvInspection): CsvMappingDefinition {
   return {
     version: 1,
     delimiter: i.delimiter,
-    numberFormat: "invariant",
-    dateFormat: "iso",
+    numberFormat: i.formats?.numberFormat === "tr-TR" ? "tr-TR" : "invariant",
+    dateFormat: i.formats?.dateFormat ?? "iso",
     expectedHeaders: i.headers,
     columns: { ...i.suggestedColumns },
     statusMappings: suggestStatuses(
@@ -125,4 +141,115 @@ export function mappingProblems(
   )
     missing.push("Dosyadaki durumların karşılıkları");
   return missing;
+}
+
+export type MappingMemory = { remember: boolean };
+export type ImportPlan = {
+  definition: CsvMappingDefinition;
+  profileId: string;
+  profileChoiceRequired: boolean;
+  numberResolved: boolean;
+  dateResolved: boolean;
+};
+export function mappingSignature(d: CsvMappingDefinition): string {
+  const entries = (value: Record<string, unknown>) =>
+    Object.entries(value).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  return JSON.stringify([
+    d.version,
+    d.delimiter,
+    d.numberFormat,
+    d.dateFormat,
+    [...d.expectedHeaders].sort(),
+    entries(d.columns),
+    entries(d.statusMappings),
+    d.generateLineNumbers,
+    d.assumeZeroDiscounts,
+    d.assumeZeroRefunds,
+    d.defaultStatus,
+  ]);
+}
+export function prepareImport(
+  i: CsvInspection,
+  profiles: CsvMappingProfile[],
+  selected?: string,
+): ImportPlan {
+  let matches = profiles.filter((p) => compatibleProfile(p.definition, i));
+  if (selected) matches = matches.filter((p) => p.id === selected);
+  else if (selected === "") matches = [];
+  else
+    matches = matches.filter((p) => {
+      const d = p.definition,
+        f = i.formats;
+      if (!f) return true;
+      if (
+        d.columns.ordered_at === i.suggestedColumns.ordered_at &&
+        f.dateCandidates.length &&
+        !f.dateCandidates.includes(d.dateFormat)
+      )
+        return false;
+      const sameNumbers = (
+        [
+          "line_number",
+          "quantity",
+          "unit_price",
+          "discount_amount",
+          "refund_amount",
+        ] as SalesField[]
+      ).every((field) => d.columns[field] === i.suggestedColumns[field]);
+      return (
+        !sameNumbers ||
+        !f.numberCandidates.length ||
+        f.numberCandidates.includes(d.numberFormat)
+      );
+    });
+  const distinct = new Map(
+    matches.map((p) => [mappingSignature(p.definition), p]),
+  );
+  if (distinct.size === 1) {
+    const p = [...distinct.values()][0];
+    return {
+      definition: cloneMapping(p.definition),
+      profileId: p.id,
+      profileChoiceRequired: false,
+      numberResolved: true,
+      dateResolved: true,
+    };
+  }
+  return {
+    definition: initialMapping(i),
+    profileId: "",
+    profileChoiceRequired: distinct.size > 1,
+    numberResolved: !!i.formats?.numberFormat,
+    dateResolved: !!i.formats?.dateFormat,
+  };
+}
+export function cloneMapping(d: CsvMappingDefinition): CsvMappingDefinition {
+  return {
+    ...d,
+    expectedHeaders: [...d.expectedHeaders],
+    columns: { ...d.columns },
+    statusMappings: { ...d.statusMappings },
+  };
+}
+export type CsvFieldError = { row: number; field: string; message: string };
+export function groupCsvErrors(errors: CsvFieldError[]) {
+  const groups = new Map<
+    string,
+    { field: string; label: string; rows: number[]; messages: string[] }
+  >();
+  for (const e of errors) {
+    let group = groups.get(e.field);
+    if (!group) {
+      group = {
+        field: e.field,
+        label: mappingFields.find((f) => f.key === e.field)?.label ?? "Dosya",
+        rows: [],
+        messages: [],
+      };
+      groups.set(e.field, group);
+    }
+    if (e.row > 0 && !group.rows.includes(e.row)) group.rows.push(e.row);
+    if (!group.messages.includes(e.message)) group.messages.push(e.message);
+  }
+  return [...groups.values()];
 }
