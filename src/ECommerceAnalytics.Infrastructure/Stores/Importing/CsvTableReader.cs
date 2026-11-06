@@ -51,7 +51,9 @@ public sealed class CsvTableReader : ICsvTableReader
     private static CsvReaderOptions Options(string delimiter) => new()
     {
         Separator = delimiter switch { "comma" => ',', "semicolon" => ';', _ => throw Invalid("Geçersiz dosya ayırıcısı.") },
-        MaxRecordSize = 16384, IncludeValuesInExceptions = false, MalformedData = CsvMalformedDataHandling.Throw
+        MaxRecordSize = 16384,
+        IncludeValuesInExceptions = false,
+        MalformedData = CsvMalformedDataHandling.Throw
     };
     private static StoreFlowException Invalid(string message) => new(422, "invalid_csv", message);
 }

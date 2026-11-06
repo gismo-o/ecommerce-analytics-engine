@@ -111,6 +111,8 @@ public sealed class CsvMappingEndpointTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync(path + "/mapping-profiles")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync(path + "/mapping-profiles")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await other.PostAsync(path + "/imports/inspect", Csv([0xff]))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await Preview(other, path, [0xff], d)).StatusCode);
+
         Assert.Equal(HttpStatusCode.NotFound, (await other.PostAsJsonAsync(path + "/mapping-profiles", new CreateCsvMappingProfile("Çapraz", d))).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await other.DeleteAsync(path + "/mapping-profiles/" + id)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await other.DeleteAsync(otherPath + "/mapping-profiles/" + id)).StatusCode);
@@ -132,6 +134,11 @@ public sealed class CsvMappingEndpointTests : IAsyncLifetime
             query.CommandText = "DELETE FROM commerce.import_mapping_profiles WHERE id=@id"; query.Parameters.AddWithValue("id", id); Assert.Equal(0, await query.ExecuteNonQueryAsync()); query.Parameters.Clear();
             query.CommandText = "SELECT set_config('app.user_id',@owner,true)"; query.Parameters.AddWithValue("owner", owner); await query.ExecuteNonQueryAsync(); query.Parameters.Clear();
             query.CommandText = "SELECT count(*) FROM commerce.import_mapping_profiles WHERE id=@id"; query.Parameters.AddWithValue("id", id); Assert.Equal(1L, await query.ExecuteScalarAsync());
+            query.Parameters.Clear();
+            query.CommandText = "INSERT INTO commerce.import_mapping_profiles(id,store_id,owner_id,name,settings) SELECT @newId,store_id,'another-owner','Sahte sahip',settings FROM commerce.import_mapping_profiles WHERE id=@id";
+            query.Parameters.AddWithValue("newId", Guid.NewGuid()); query.Parameters.AddWithValue("id", id);
+            var rejected = await Assert.ThrowsAsync<PostgresException>(() => query.ExecuteNonQueryAsync());
+            Assert.Equal("42501", rejected.SqlState);
         }
         finally { setup.CommandText = $"DROP OWNED BY {role}; DROP ROLE {role}"; await setup.ExecuteNonQueryAsync(); }
     }

@@ -31,8 +31,12 @@ public sealed partial class SalesCsvMapper(ICsvTableReader reader) : ISalesCsvMa
             var matches = table.Headers.Where(h => field.Value.Any(alias => Key(alias) == Key(h))).ToArray();
             if (matches.Length == 1) suggested[field.Key] = matches[0];
         }
-        var values = table.Headers.Select((h, i) => new { Header = h, Values = (IReadOnlyList<string>)table.Rows
-            .Select(r => r[i].Trim()).Where(v => v.Length is > 0 and <= 80).Distinct(StringComparer.Ordinal).Take(20).ToArray() })
+        var values = table.Headers.Select((h, i) => new
+        {
+            Header = h,
+            Values = (IReadOnlyList<string>)table.Rows
+            .Select(r => r[i].Trim()).Where(v => v.Length is > 0 and <= 80).Distinct(StringComparer.Ordinal).Take(20).ToArray()
+        })
             .ToDictionary(x => x.Header, x => x.Values, StringComparer.Ordinal);
         return new(table.Headers, table.Rows.Take(5).Select(r => r.Select(v => v.Length <= 120 ? v : v[..120] + "…").ToArray()).ToArray(), table.Rows.Count, table.Delimiter, suggested, values);
     }
