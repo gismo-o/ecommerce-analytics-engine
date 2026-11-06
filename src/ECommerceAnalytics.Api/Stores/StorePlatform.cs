@@ -18,6 +18,9 @@ using ECommerceAnalytics.Infrastructure.Stores.Importing;
 using ECommerceAnalytics.Application.Stores.Jobs;
 using ECommerceAnalytics.Infrastructure.Stores.Jobs;
 using ECommerceAnalytics.Api.Stores.Jobs;
+using ECommerceAnalytics.Api.Stores.Connections;
+using ECommerceAnalytics.Application.Stores.Connections;
+using ECommerceAnalytics.Infrastructure.Stores.Connections.Shopify;
 
 namespace ECommerceAnalytics.Api.Stores;
 
@@ -88,6 +91,19 @@ public static class StorePlatform
         services.AddAuthorization();
         services.AddScoped<IStoreRepository, StoreRepository>();
         services.AddScoped<StoreService>();
+        services.AddScoped<StoreConnectionService>();
+        services.AddScoped<IShopifyConnectionFlow, ShopifyConnectionFlow>();
+        services.AddScoped<ShopifyConnectionRepository>();
+        services.AddOptions<ShopifyOptions>().Configure(o => { if (builder.Environment.IsEnvironment("Testing")) o.MaintenanceEnabled=false; })
+            .Bind(builder.Configuration.GetSection(ShopifyOptions.Section))
+            .Validate(o => ShopifyOptions.IsValid(o,local), "Shopify bağlantı ayarları geçersiz. docs/operations/shopify-connection.md belgesini incele.")
+            .ValidateOnStart();
+        services.AddHttpClient<IShopifyGateway, ShopifyGateway>(client => client.Timeout=Timeout.InfiniteTimeSpan)
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+            { AllowAutoRedirect=false,UseCookies=false,ConnectTimeout=TimeSpan.FromSeconds(5),MaxResponseHeadersLength=16,
+              MaxConnectionsPerServer=8,PooledConnectionLifetime=TimeSpan.FromMinutes(5) })
+            .RedactLoggedHeaders(_=>true);
+        services.AddHostedService<ShopifyMaintenanceWorker>();
         services.AddScoped<CsvImportService>();
         services.AddScoped<ImportJobService>();
         services.AddScoped<IImportJobRepository, ImportJobRepository>();
@@ -128,6 +144,12 @@ public static class StorePlatform
             o.AddPolicy("StoreUpload", c => RateLimitPartition.GetFixedWindowLimiter(
                 c.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "anonymous", _ => new FixedWindowRateLimiterOptions
                 { PermitLimit = 5, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+            o.AddPolicy("StoreConnect", c => RateLimitPartition.GetFixedWindowLimiter(
+                c.User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous", _ => new FixedWindowRateLimiterOptions
+                { PermitLimit = 8, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+            o.AddPolicy("ShopifyCallback", c => RateLimitPartition.GetFixedWindowLimiter(
+                c.Connection.RemoteIpAddress?.ToString() ?? "unknown", _ => new FixedWindowRateLimiterOptions
+                { PermitLimit = 20, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
             o.AddPolicy("ImportJobWrite", c => RateLimitPartition.GetFixedWindowLimiter(
                 c.User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous", _ => new FixedWindowRateLimiterOptions
                 { PermitLimit = 30, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));

@@ -1,0 +1,360 @@
+import React, { useEffect, useRef, useState } from "react";
+import {
+  ActivityIndicator,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import {
+  ApiError,
+  type Store,
+  type StoreClient,
+  type StoreConnectionState,
+} from "../client";
+
+function Action({
+  label,
+  disabled,
+  onPress,
+  danger = false,
+}: {
+  label: string;
+  disabled: boolean;
+  onPress: () => void;
+  danger?: boolean;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={[s.action, danger && s.danger, disabled && { opacity: 0.5 }]}
+    >
+      <Text style={[s.actionText, danger && { color: "#A73B32" }]}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+export function ShopifyConnectionCard({
+  client,
+  store,
+  onAuthorize,
+  onSessionExpired,
+  disabled,
+}: {
+  client: StoreClient;
+  store: Store;
+  onAuthorize: (url: string) => void;
+  onSessionExpired: () => void;
+  disabled: boolean;
+}) {
+  const [state, setState] = useState<StoreConnectionState | null>(null);
+  const [shop, setShop] = useState("");
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const [confirmDisconnect, setConfirmDisconnect] = useState(false);
+  const mounted = useRef(true),
+    running = useRef(false);
+  const callbacks = useRef({ onAuthorize, onSessionExpired });
+  callbacks.current = { onAuthorize, onSessionExpired };
+  function fail(e: unknown) {
+    if (!mounted.current) return;
+    setError((e as Error).message);
+    if (e instanceof ApiError && e.status === 401)
+      callbacks.current.onSessionExpired();
+  }
+  async function load() {
+    const result = await client.shopifyConnection(store);
+    if (!mounted.current) return;
+    setState(result);
+    setShop(result.connection?.shopDomain ?? "");
+  }
+  useEffect(() => {
+    mounted.current = true;
+    void load().catch(fail);
+    return () => {
+      mounted.current = false;
+    };
+  }, [client, store.id]);
+  async function act(work: () => Promise<void>) {
+    if (disabled || running.current) return;
+    running.current = true;
+    setBusy(true);
+    setError("");
+    setMessage("");
+    try {
+      await work();
+    } catch (e) {
+      fail(e);
+    } finally {
+      running.current = false;
+      if (mounted.current) setBusy(false);
+    }
+  }
+  const connection = state?.connection,
+    locked = disabled || busy;
+  if (!state && !error) return null;
+  if (state && !state.available && !connection) return null;
+  const connected = connection?.status === "connected";
+  return (
+    <View style={s.card}>
+      <View style={s.headingRow}>
+        <View style={s.badge}>
+          <Text style={s.badgeText}>S</Text>
+        </View>
+        <View style={{ flex: 1, gap: 4 }}>
+          <Text style={s.heading}>
+            {connected ? "Shopify'a bağlı" : "Shopify mağazanı bağla"}
+          </Text>
+          <Text style={s.body}>
+            {connection?.shopDomain ??
+              "Mağaza adresinle başla, izni Shopify'da onayla."}
+          </Text>
+        </View>
+      </View>
+      {busy ? <ActivityIndicator color="#087F72" /> : null}
+      {error ? (
+        <Text style={s.error} accessibilityRole="alert">
+          {error}
+        </Text>
+      ) : null}
+      {message ? (
+        <Text style={s.body} accessibilityLiveRegion="polite">
+          {message}
+        </Text>
+      ) : null}
+      {!state && error ? (
+        <Action
+          label="Bağlantı bilgisini tekrar yükle"
+          disabled={locked}
+          onPress={() => void act(load)}
+        />
+      ) : null}
+      {state?.available ? (
+        <>
+          <Text style={s.note}>
+            Bu aşama mağaza bağlantısını doğrular. Siparişler henüz raporlara
+            aktarılmaz; mevcut CSV raporların korunur.
+          </Text>
+          {connection?.status === "connecting" ? (
+            <Text style={s.body}>
+              Shopify izninin doğrulanması sürüyor. Biraz sonra bağlantı
+              bilgisini yenileyebilirsin.
+            </Text>
+          ) : null}
+          {connection?.status === "reconnect_required" ? (
+            <Text style={s.body}>
+              Shopify erişimi yeniden onay gerektiriyor. Mağazanı tekrar
+              bağlayabilirsin.
+            </Text>
+          ) : null}
+          {!connected ? (
+            Platform.OS === "web" ? (
+              <>
+                <Text style={s.label}>Shopify mağaza adresi</Text>
+                <TextInput
+                  accessibilityLabel="Shopify mağaza adresi"
+                  value={shop}
+                  onChangeText={setShop}
+                  editable={!locked}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  keyboardType="url"
+                  placeholder="ornek.myshopify.com"
+                  style={s.input}
+                />
+                <Text style={s.body}>
+                  API anahtarı veya Shopify parolanı burada paylaşman gerekmez.
+                </Text>
+                <Action
+                  label="Shopify ile bağlan"
+                  disabled={locked || !shop.trim()}
+                  onPress={() =>
+                    void act(async () => {
+                      const url = await client.startShopify(store, shop);
+                      if (mounted.current) callbacks.current.onAuthorize(url);
+                    })
+                  }
+                />
+              </>
+            ) : (
+              <Text style={s.body}>
+                Bağlantıyı web panelinde giriş yaparak kurabilirsin.
+                Telefonundaki aynı hesap da bu mağazaya erişir.
+              </Text>
+            )
+          ) : (
+            <>
+              {connection.shopName ? (
+                <Text style={s.label}>{connection.shopName}</Text>
+              ) : null}
+              <Text style={s.body}>
+                {connection.currency} · {connection.timeZone}
+              </Text>
+            </>
+          )}
+        </>
+      ) : state ? (
+        <Text style={s.body}>
+          Shopify bağlantıları sunucuda duraklatıldı. Mevcut raporlarını
+          kullanabilirsin.
+        </Text>
+      ) : null}
+      {connection ? (
+        <>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded }}
+            aria-expanded={expanded}
+            onPress={() => setExpanded(!expanded)}
+            style={s.linkArea}
+          >
+            <Text style={s.link}>Bağlantı ayarları {expanded ? "−" : "+"}</Text>
+          </Pressable>
+          {expanded ? (
+            <>
+              {connection.verifiedAt ? (
+                <Text style={s.body}>
+                  Son doğrulama:{" "}
+                  {new Date(connection.verifiedAt).toLocaleString("tr-TR")}
+                </Text>
+              ) : null}
+              {state?.available ? (
+                <Action
+                  label={
+                    connected
+                      ? "Bağlantıyı kontrol et"
+                      : "Bağlantı bilgisini yenile"
+                  }
+                  disabled={locked}
+                  onPress={() =>
+                    void act(async () => {
+                      try {
+                        if (connected) await client.verifyShopify(store);
+                        await load();
+                        if (mounted.current && connected)
+                          setMessage("Shopify bağlantın doğrulandı.");
+                      } catch (e) {
+                        await load();
+                        throw e;
+                      }
+                    })
+                  }
+                />
+              ) : null}
+              {connection.status !== "disconnected" ? (
+                confirmDisconnect ? (
+                  <View style={s.confirm}>
+                    <Text style={s.label}>
+                      Bu mağazanın bağlantısı kesilsin mi?
+                    </Text>
+                    <Text style={s.body}>
+                      Sunucudaki erişim bilgileri silinir. Raporların kalır.
+                      Shopify'daki izni tamamen kaldırmak için Shopify
+                      yönetiminden uygulamayı da kaldırmalısın.
+                    </Text>
+                    <Action
+                      label="Evet, bağlantıyı kes"
+                      danger
+                      disabled={locked}
+                      onPress={() =>
+                        void act(async () => {
+                          await client.disconnectShopify(store);
+                          await load();
+                          if (mounted.current) {
+                            setConfirmDisconnect(false);
+                            setMessage(
+                              "Erişim bilgileri silindi. Raporların korundu.",
+                            );
+                          }
+                        })
+                      }
+                    />
+                    <Action
+                      label="Vazgeç"
+                      disabled={locked}
+                      onPress={() => setConfirmDisconnect(false)}
+                    />
+                  </View>
+                ) : (
+                  <Action
+                    label="Bağlantıyı kes"
+                    danger
+                    disabled={locked}
+                    onPress={() => setConfirmDisconnect(true)}
+                  />
+                )
+              ) : null}
+            </>
+          ) : null}
+        </>
+      ) : null}
+    </View>
+  );
+}
+const s = StyleSheet.create({
+  card: {
+    borderWidth: 1,
+    borderColor: "#E0E8F0",
+    backgroundColor: "white",
+    padding: 22,
+    borderRadius: 22,
+    gap: 14,
+  },
+  headingRow: { flexDirection: "row", gap: 14, alignItems: "center" },
+  heading: { color: "#14233C", fontSize: 19, fontWeight: "700" },
+  badge: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    backgroundColor: "#DFF4EC",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  badgeText: { color: "#087F72", fontWeight: "800", fontSize: 24 },
+  body: { color: "#627B95", fontSize: 13, lineHeight: 22 },
+  label: { color: "#14233C", fontWeight: "600", lineHeight: 22 },
+  note: {
+    color: "#56738D",
+    fontSize: 12,
+    lineHeight: 21,
+    backgroundColor: "#F3F8F7",
+    padding: 14,
+    borderRadius: 12,
+  },
+  input: {
+    borderWidth: 1,
+    borderColor: "#DCE5EE",
+    backgroundColor: "#FAFCFE",
+    padding: 14,
+    borderRadius: 12,
+    minHeight: 50,
+    color: "#14233C",
+  },
+  action: {
+    minHeight: 48,
+    padding: 14,
+    borderRadius: 12,
+    backgroundColor: "#087F72",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  actionText: { color: "white", fontWeight: "700" },
+  danger: { backgroundColor: "#FBEDE9" },
+  error: { color: "#B33D2D", lineHeight: 22 },
+  link: { color: "#087F72", fontWeight: "600" },
+  linkArea: { paddingVertical: 12, minHeight: 44 },
+  confirm: {
+    gap: 12,
+    borderTopWidth: 1,
+    borderColor: "#E5ECF3",
+    paddingTop: 16,
+  },
+});

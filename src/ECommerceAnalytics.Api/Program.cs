@@ -26,6 +26,8 @@ using Microsoft.Extensions.Options;
 using ECommerceAnalytics.Api.Stores;
 
 var builder = WebApplication.CreateBuilder(args);
+// OAuth dönüş kodları URL sorgusunda bulunur; otomatik tam URL kaydını kapat.
+builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.Warning);
 builder.Services.AddScoped<ECommerceAnalytics.Infrastructure.Retail.PublicRetailRepository>();
 builder.Services.AddCors(options => options.AddPolicy("RetailMobilePreview", policy =>
     policy.WithOrigins("http://localhost:8081", "http://127.0.0.1:8081").WithMethods("GET")));
@@ -142,6 +144,7 @@ app.UseHttpsRedirection();
 app.MapStoreAccounts();
 app.MapPrivateStores();
 app.MapStoreImports();
+ECommerceAnalytics.Api.Stores.Connections.StoreConnectionEndpoints.MapStoreConnections(app);
 ECommerceAnalytics.Api.Stores.Jobs.ImportJobEndpoints.MapImportJobs(app);
 
 app.MapOperationalHealthEndpoints();
