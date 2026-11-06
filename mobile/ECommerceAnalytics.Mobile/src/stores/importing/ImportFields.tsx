@@ -99,6 +99,18 @@ export function ImportFields({
     (field) =>
       advanced ||
       ("required" in field && !definition.columns[field.key]) ||
+      (field.key === "line_number" &&
+        !definition.columns.line_number &&
+        !definition.generateLineNumbers) ||
+      (field.key === "discount_amount" &&
+        !definition.columns.discount_amount &&
+        !definition.assumeZeroDiscounts) ||
+      (field.key === "refund_amount" &&
+        !definition.columns.refund_amount &&
+        !definition.assumeZeroRefunds) ||
+      (field.key === "status" &&
+        !definition.columns.status &&
+        !definition.defaultStatus) ||
       rowErrors.some((e) => e.field === field.key && e.field !== "ordered_at"),
   );
   const dateSample =

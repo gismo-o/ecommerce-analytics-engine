@@ -154,7 +154,9 @@ test(
               dateCandidates: ["dd/MM/yyyy", "MM/dd/yyyy"],
             },
           });
-          await page.getByText("Dosyanı kontrol edelim", { exact: true }).waitFor();
+          await page
+            .getByText("Dosyanı kontrol edelim", { exact: true })
+            .waitFor();
           await page
             .getByRole("button", { name: /^Tarihleri nasıl okuyalım/ })
             .waitFor();
@@ -179,6 +181,42 @@ test(
             .click();
           await page.getByText("Dosyan hazır", { exact: true }).waitFor();
           assert.equal(await page.evaluate(() => window.previewCalls), 1);
+        },
+      );
+      await t.test(
+        "belirsiz iade ve indirim sütunu sıfır varsayımına zorlanmaz",
+        async () => {
+          await page.evaluate((i) => window.showImport(i), {
+            ...inspection,
+            headers: [...inspection.headers, "Discount", "Refund"],
+            suggestedColumns: Object.fromEntries(
+              Object.entries(inspection.suggestedColumns).filter(
+                ([key]) => !["discount_amount", "refund_amount"].includes(key),
+              ),
+            ),
+          });
+          await page
+            .getByText("Dosyanı kontrol edelim", { exact: true })
+            .waitFor();
+          assert.equal(await page.evaluate(() => window.previewCalls), 0);
+          assert.equal(
+            await page
+              .getByRole("button", { name: /^Satır indirim tutarı:/ })
+              .count(),
+            1,
+          );
+          assert.equal(
+            await page
+              .getByRole("button", { name: /^Satır iade tutarı:/ })
+              .count(),
+            1,
+          );
+          assert.equal(
+            await page
+              .getByRole("checkbox", { name: /Bu dosyada indirim ve iade yok/ })
+              .getAttribute("aria-checked"),
+            "false",
+          );
         },
       );
       await t.test(

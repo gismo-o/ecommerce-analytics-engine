@@ -220,7 +220,7 @@ test(
         assert.equal(body.paidOrders, 5);
         assert.equal(body.grossSales, 1220);
         assert.equal(body.refunds, 50);
-        await page.getByText("Aktarım önizlemesi", { exact: true }).waitFor();
+        await page.getByText("Sonucu kontrol et", { exact: true }).waitFor();
       }
       async function preview() {
         const response = page.waitForResponse(previewUrl);
@@ -285,7 +285,7 @@ test(
         .click();
       await choose("Sayıları nasıl okuyalım?", "1,234.56 — nokta ondalık");
       assert.equal(
-        await page.getByText("Aktarım önizlemesi", { exact: true }).count(),
+        await page.getByText("Sonucu kontrol et", { exact: true }).count(),
         0,
       );
       await choose("Kaydedilmiş eşleme", "CSV düzeni 2");

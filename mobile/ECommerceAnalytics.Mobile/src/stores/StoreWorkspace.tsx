@@ -515,69 +515,79 @@ export function StoreWorkspace({
                 </View>
                 {dataTab ? (
                   <>
-                    <View style={s.card}>
-                      <Text style={s.heading}>
-                        {pendingFile || preview
-                          ? "Satış dosyan"
-                          : "Satış dosyanı ekle"}
-                      </Text>
-                      {!pendingFile && !preview && (
-                        <Text style={s.body}>
-                          Dosyanı seç. Sütunları ve biçimi tanıyıp rapor
-                          önizlemeni hazırlayalım.
-                        </Text>
-                      )}
-                      <Button
-                        label={
-                          pendingFile || preview
-                            ? "Başka dosya seç"
-                            : "CSV dosyamı seç"
-                        }
+                    {pendingFile || preview ? (
+                      <Pressable
+                        accessibilityRole="button"
                         disabled={busy}
-                        action={() => act(pickCsv)}
-                        secondary={!!pendingFile || !!preview}
-                      />
-                      {!pendingFile && !preview && (
-                        <>
-                          <Text style={s.small}>
-                            Tam satış geçmişini içeren UTF-8 CSV. En fazla 2 MB
-                            / 10.000 satır. Müşteri adı, e-posta, adres veya
-                            kart bilgisi ekleme.
+                        onPress={() => act(pickCsv)}
+                      >
+                        <Text style={s.link}>Başka dosya seç</Text>
+                      </Pressable>
+                    ) : (
+                      <View style={s.card}>
+                        <Text style={s.heading}>
+                          {pendingFile || preview
+                            ? "Satış dosyan"
+                            : "Satış dosyanı ekle"}
+                        </Text>
+                        {!pendingFile && !preview && (
+                          <Text style={s.body}>
+                            Dosyanı seç. Sütunları ve biçimi tanıyıp rapor
+                            önizlemeni hazırlayalım.
                           </Text>
-                          <Pressable
-                            accessibilityRole="button"
-                            disabled={busy}
-                            onPress={() => act(saveTemplate)}
-                          >
-                            <Text style={s.link}>CSV şablonunu indir</Text>
-                          </Pressable>
-                          {!store.activeImportId && (
+                        )}
+                        <Button
+                          label={
+                            pendingFile || preview
+                              ? "Başka dosya seç"
+                              : "CSV dosyamı seç"
+                          }
+                          disabled={busy}
+                          action={() => act(pickCsv)}
+                          secondary={!!pendingFile || !!preview}
+                        />
+                        {!pendingFile && !preview && (
+                          <>
+                            <Text style={s.small}>
+                              Tam satış geçmişini içeren UTF-8 CSV. En fazla 2
+                              MB / 10.000 satır. Müşteri adı, e-posta, adres
+                              veya kart bilgisi ekleme.
+                            </Text>
                             <Pressable
                               accessibilityRole="button"
                               disabled={busy}
-                              onPress={() =>
-                                act(async () => {
-                                  setAcknowledged(false);
-                                  setPendingFile(null);
-                                  setMappingMemory(null);
-                                  setRowErrors([]);
-                                  setFileName(
-                                    "ornek-satislar.csv — kurgu veriler",
-                                  );
-                                  setPreview(
-                                    await client!.preview(store, sampleSales),
-                                  );
-                                })
-                              }
+                              onPress={() => act(saveTemplate)}
                             >
-                              <Text style={s.link}>
-                                Örnek CSV ile akışı dene
-                              </Text>
+                              <Text style={s.link}>CSV şablonunu indir</Text>
                             </Pressable>
-                          )}
-                        </>
-                      )}
-                    </View>
+                            {!store.activeImportId && (
+                              <Pressable
+                                accessibilityRole="button"
+                                disabled={busy}
+                                onPress={() =>
+                                  act(async () => {
+                                    setAcknowledged(false);
+                                    setPendingFile(null);
+                                    setMappingMemory(null);
+                                    setRowErrors([]);
+                                    setFileName(
+                                      "ornek-satislar.csv — kurgu veriler",
+                                    );
+                                    setPreview(
+                                      await client!.preview(store, sampleSales),
+                                    );
+                                  })
+                                }
+                              >
+                                <Text style={s.link}>
+                                  Örnek CSV ile akışı dene
+                                </Text>
+                              </Pressable>
+                            )}
+                          </>
+                        )}
+                      </View>
+                    )}
                     {pendingFile && client ? (
                       <CsvMappingEditor
                         key={`${store.id}:${pendingFile.id}`}
@@ -616,10 +626,18 @@ export function StoreWorkspace({
                     <ImportErrors errors={rowErrors} />
                     {preview ? (
                       <View style={s.card}>
-                        <Text style={s.heading}>Aktarım önizlemesi</Text>
-                        <Text style={s.body}>
-                          {fileName} · {preview.rows} satır
-                        </Text>
+                        <Text style={s.heading}>Sonucu kontrol et</Text>
+                        {!pendingFile && (
+                          <Text style={s.body}>
+                            {fileName} · {preview.rows} satır
+                          </Text>
+                        )}
+                        <View style={s.previewTotal}>
+                          <Text style={s.body}>Net ürün satışı</Text>
+                          <Text style={s.totalValue}>
+                            {money(preview.netSales, false, store.currency)}
+                          </Text>
+                        </View>
                         {[
                           ["Ödenmiş sipariş", String(preview.paidOrders)],
                           [
@@ -629,10 +647,6 @@ export function StoreWorkspace({
                           [
                             "İade",
                             money(preview.refunds, false, store.currency),
-                          ],
-                          [
-                            "Net satış",
-                            money(preview.netSales, false, store.currency),
                           ],
                           [
                             "Bekleyen / iptal satırı",
@@ -846,6 +860,8 @@ export function StoreWorkspace({
   );
 }
 const s = StyleSheet.create({
+  previewTotal: { gap: 8, paddingVertical: 12 },
+  totalValue: { color: "#14233C", fontSize: 32, fontWeight: "700" },
   safe: {
     flex: 1,
     backgroundColor: "#F4F7FB",
