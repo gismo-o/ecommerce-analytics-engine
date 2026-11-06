@@ -217,6 +217,12 @@ test(
               .getAttribute("aria-checked"),
             "false",
           );
+          const zeroChoice = page.getByRole("checkbox", {
+            name: /Bu dosyada indirim ve iade yok/,
+          });
+          await zeroChoice.click();
+          await page.getByRole("checkbox", { name: /Bu dosyada indirim ve iade yok/, checked: true }).waitFor();
+          assert.equal(await zeroChoice.getAttribute("aria-checked"), "true");
         },
       );
       await t.test(

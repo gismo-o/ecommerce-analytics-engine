@@ -31,6 +31,7 @@ export function ImportChoice({
         accessibilityRole="button"
         accessibilityLabel={`${label}: ${selected}`}
         accessibilityState={{ disabled }}
+        aria-expanded={open}
         disabled={disabled}
         onPress={() => setOpen(true)}
         style={s.input}
@@ -99,6 +100,7 @@ export function ImportCheck({
       accessibilityRole="checkbox"
       accessibilityLabel={label}
       accessibilityState={{ checked, disabled }}
+      aria-checked={checked}
       disabled={disabled}
       onPress={onChange}
       style={s.check}

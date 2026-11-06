@@ -673,6 +673,7 @@ export function StoreWorkspace({
                         <Pressable
                           accessibilityRole="checkbox"
                           accessibilityState={{ checked: acknowledged }}
+                          aria-checked={acknowledged}
                           onPress={() => setAcknowledged(!acknowledged)}
                           style={s.note}
                         >
@@ -732,6 +733,7 @@ export function StoreWorkspace({
                     <Pressable
                       accessibilityRole="button"
                       accessibilityState={{ expanded: storeSettings }}
+                      aria-expanded={storeSettings}
                       onPress={() => setStoreSettings(!storeSettings)}
                     >
                       <Text style={s.link}>

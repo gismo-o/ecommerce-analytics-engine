@@ -350,6 +350,7 @@ export function CsvMappingEditor({
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: advanced }}
+        aria-expanded={advanced}
         disabled={locked}
         onPress={() => setAdvanced(!advanced)}
       >

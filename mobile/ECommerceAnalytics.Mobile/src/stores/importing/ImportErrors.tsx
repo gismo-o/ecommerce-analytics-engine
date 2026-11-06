@@ -30,6 +30,7 @@ export function ImportErrors({ errors }: { errors: CsvFieldError[] }) {
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: details }}
+        aria-expanded={details}
         onPress={() => setDetails(!details)}
       >
         <Text style={s.link}>
