@@ -60,6 +60,8 @@ export function ImportJobsPanel({
   onPublished: (job: ImportJob) => Promise<void>;
   onSessionExpired: () => void;
 }) {
+  const latestStore = useRef(store);
+  latestStore.current = store;
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
@@ -76,6 +78,16 @@ export function ImportJobsPanel({
   const notified = useRef(new Set<string>());
   const callbacks = useRef({ onPublished, onSessionExpired });
   callbacks.current = { onPublished, onSessionExpired };
+  async function notifyPublished(job: ImportJob) {
+    if (notified.current.has(job.id)) return;
+    notified.current.add(job.id);
+    try {
+      await callbacks.current.onPublished(job);
+    } catch (e) {
+      notified.current.delete(job.id);
+      throw e;
+    }
+  }
   useEffect(() => {
     watched.current.clear();
     notified.current.clear();
@@ -109,12 +121,13 @@ export function ImportJobsPanel({
           }
           if (
             job.status === "succeeded" &&
-            watched.current.has(job.id) &&
+            (watched.current.has(job.id) ||
+              (job.result !== null &&
+                job.result.version > latestStore.current.version)) &&
             !notified.current.has(job.id)
           ) {
-            await callbacks.current.onPublished(job);
+            await notifyPublished(job);
             if (!active) return;
-            notified.current.add(job.id);
           }
         }
       } catch (e) {
@@ -147,8 +160,7 @@ export function ImportJobsPanel({
           : await client.retryImport(store, job.id);
       if (!mounted.current) return;
       if (pending(result)) watched.current.add(result.id);
-      if (result.status === "succeeded")
-        await callbacks.current.onPublished(result);
+      if (result.status === "succeeded") await notifyPublished(result);
       setReload((n) => n + 1);
     } catch (e) {
       if (!mounted.current) return;

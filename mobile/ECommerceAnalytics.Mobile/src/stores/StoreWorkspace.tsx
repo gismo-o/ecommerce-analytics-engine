@@ -271,7 +271,8 @@ export function StoreWorkspace({
   }
   async function pickCsv() {
     if (preview?.jobId) {
-      await client!.cancelImport(store!, preview.jobId);
+      const result = await client!.cancelImport(store!, preview.jobId);
+      if (result.status === "succeeded") setWatchJobId(result.id);
       setJobsRevision((n) => n + 1);
     }
     setPreview(null);
@@ -853,11 +854,14 @@ export function StoreWorkspace({
                           disabled={busy}
                           action={() =>
                             void act(async () => {
-                              if (preview.jobId)
-                                await client!.cancelImport(
+                              if (preview.jobId) {
+                                const result = await client!.cancelImport(
                                   store,
                                   preview.jobId,
                                 );
+                                if (result.status === "succeeded")
+                                  setWatchJobId(result.id);
+                              }
                               setPreview(null);
                               setMappingMemory(null);
                               setPendingFile(null);

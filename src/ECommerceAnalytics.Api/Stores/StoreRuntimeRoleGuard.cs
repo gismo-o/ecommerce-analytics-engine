@@ -27,6 +27,9 @@ internal sealed class StoreRuntimeRoleGuard(DatabaseConnectionFactory factory) :
         cmd.CommandText = "SELECT bool_and(has_table_privilege(current_user,'commerce.import_mapping_profiles',p)) FROM unnest(ARRAY['SELECT','INSERT','DELETE']) AS permissions(p)";
         if (await cmd.ExecuteScalarAsync(ct) is not true)
             throw new InvalidOperationException("Eşleme profili izinleri eksik. Migration 0008'i uygula ve çalışma hesabının izinlerini güncelle.");
+        cmd.CommandText = "SELECT bool_and(has_schema_privilege(current_user,n,'USAGE')) FROM unnest(ARRAY['accounts','commerce','operations']) AS schemas(n)";
+        if (await cmd.ExecuteScalarAsync(ct) is not true)
+            throw new InvalidOperationException("Özel veri şemalarının kullanım izni eksik. Çalışma hesabının izinlerini güncelle.");
         cmd.CommandText = "SELECT bool_and(has_table_privilege(current_user,t,p)) FROM unnest(ARRAY['commerce.import_jobs','operations.import_dispatch']) AS tables(t) CROSS JOIN unnest(ARRAY['SELECT','INSERT','UPDATE','DELETE']) AS permissions(p)";
         if (await cmd.ExecuteScalarAsync(ct) is not true)
             throw new InvalidOperationException("Aktarım işi izinleri eksik. Migration 0009'u uygula ve çalışma hesabının izinlerini güncelle.");
