@@ -42,6 +42,25 @@ npx expo start --web --localhost --port 8081
 Uygulama: **http://localhost:8081**. Posta kutusu: **http://localhost:8025**.
 `EXPO_PUBLIC_` değişkenlerine yalnızca herkese açık adresler yazılır; parola konulmaz.
 
+### Derlemede dosya kilidi: MSB3027 / MSB3021
+
+Çalışan API, kendi DLL dosyalarını Windows'ta kilitler. Aynı çıktı klasörüne yeniden
+derleme yapılınca bu hatalar görülebilir. API'nin açık olduğu terminalde `Ctrl+C`
+yap; Visual Studio hata ayıklayıcısıyla çalışıyorsa hata ayıklamayı durdur.
+Ardından `run-store-beta.ps1` dosyasını tekrar çalıştır.
+
+Script, bu projenin açık Release API sürecini derlemeden önce kontrol eder.
+Bulursa PID değerini göstererek durur; süreci kendiliğinden kapatmaz.
+Gerekirse açık API süreçlerinin yolunu görmek için:
+
+```powershell
+Get-Process -Name "ECommerceAnalytics.Api" -ErrorAction SilentlyContinue |
+    Select-Object Id, ProcessName, Path
+```
+
+Listede bu projeye ait süreci durdur. Çalışan API'yi kapatmak için `bin` veya `obj`
+klasörünü silmek gerekmez.
+
 ## “Sunucuya ulaşılamadı” hatası
 
 Bu mesaj API'den yanıt alınamadığını gösterir. API kapalı, adres yanlış veya
