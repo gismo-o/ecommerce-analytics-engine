@@ -140,25 +140,55 @@ export class StoreClient {
       Array.isArray(body.errors) ? body.errors : [],
     );
   }
-  async login(
+  async register(email: string, password: string, inviteCode?: string) {
+    return this.accountCommand("/register", {
+      email: email.trim(),
+      password,
+      inviteCode,
+    });
+  }
+  async requestAccountEmail(
     email: string,
-    password: string,
-    register: boolean,
-    inviteCode?: string,
+    kind: "forgot-password" | "resend-confirmation",
   ) {
-    const body = JSON.stringify({ email: email.trim(), password, inviteCode });
+    return this.accountCommand(`/${kind}`, { email: email.trim() });
+  }
+  async consumeAccountLink(
+    action: { kind: "confirm" | "reset"; userId: string; code: string },
+    newPassword?: string,
+  ) {
+    return this.accountCommand(
+      action.kind === "confirm" ? "/confirm-email" : "/reset-password",
+      {
+        userId: action.userId,
+        code: action.code,
+        ...(newPassword ? { newPassword } : {}),
+      },
+    );
+  }
+  private async accountCommand(path: string, body: unknown) {
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
     };
     if (this.web) headers["X-CSRF-TOKEN"] = await this.csrfToken();
-    if (register) {
-      const created = await this.raw("/api/account/register", {
-        method: "POST",
-        headers,
-        body,
-      });
-      if (!created.ok) await this.error(created);
+    const response = await this.raw("/api/account" + path, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(body),
+    });
+    if (!response.ok) {
+      if (response.status === 403) this.csrf = "";
+      await this.error(response);
     }
+    this.csrf = "";
+    return response.json();
+  }
+  async login(email: string, password: string) {
+    const body = JSON.stringify({ email: email.trim(), password });
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+    };
+    if (this.web) headers["X-CSRF-TOKEN"] = await this.csrfToken();
     const response = await this.raw(
       `/api/account/login${this.web ? "?useCookies=true" : ""}`,
       { method: "POST", headers, body },

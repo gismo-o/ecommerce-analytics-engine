@@ -123,7 +123,7 @@ test("browser login uses cookies and identity-bound CSRF without persisting bear
     return response({ id: "store" });
   };
   const c = new StoreClient("http://localhost:5156", true, v, send);
-  await c.login("a@example.test", "long test passphrase", false);
+  await c.login("a@example.test", "long test passphrase");
   await c.create("Ada", "TRY", "UTC");
   assert.equal(
     new Headers(

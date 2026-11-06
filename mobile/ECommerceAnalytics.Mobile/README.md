@@ -101,3 +101,9 @@ Lisans: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
 Dahil edilen `src/data/snapshots.json`, bu kaynaktan türetilmiş ve yukarıdaki kurallarla
 işlenmiş toplu raporlardır. Kaynak Excel Git'e eklenmez. Yeniden üretmek için
 `scripts/import-online-retail.ps1 -UpdateBundledSnapshot` kullanılır.
+
+## Account Verification and Recovery
+
+The account flow now requires email verification and supports password recovery.
+See [local inbox, trusted account links and production mail settings](../../docs/operations/account-email.md).
+Development connection controls are hidden in production builds.

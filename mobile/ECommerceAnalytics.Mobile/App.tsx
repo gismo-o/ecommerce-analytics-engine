@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Linking,
   Modal,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -36,6 +37,12 @@ import {
 
 import { CurrencyContext, useMoney } from "./src/currency";
 import { StoreWorkspace } from "./src/stores/StoreWorkspace";
+import { AccountLinkScreen } from "./src/accounts/AccountLinkScreen";
+import {
+  accountWebOrigin,
+  parseAccountLink,
+  type AccountLink,
+} from "./src/accounts/links";
 
 const bundled = snapshots as unknown as Dataset;
 const C = {
@@ -807,6 +814,60 @@ function Source({
 function Main() {
   const money = useMoney();
   const [workspace, setWorkspace] = useState(false);
+  const [accountLink, setAccountLink] = useState<{
+    action: AccountLink;
+    apiBase: string;
+  } | null>(null);
+  const [linkError, setLinkError] = useState("");
+  function openAccountLink(value: string, configuredApi?: string) {
+    const action = parseAccountLink(value, accountWebOrigin());
+    const apiBase =
+      configuredApi ??
+      process.env.EXPO_PUBLIC_STORE_API_URL ??
+      (Platform.OS === "web" && __DEV__ ? "http://localhost:5156" : "");
+    if (!apiBase)
+      throw new Error(
+        "Hesap bağlantısı için uygulamanın sunucu adresi yapılandırılmalıdır.",
+      );
+    setLinkError("");
+    setWorkspace(false);
+    setAccountLink({ action, apiBase });
+  }
+  useEffect(() => {
+    function receive(value: string | null) {
+      if (!value || !value.includes("#account/")) return;
+      try {
+        openAccountLink(value);
+      } catch (e) {
+        setLinkError((e as Error).message);
+      }
+      if (Platform.OS === "web")
+        window.history.replaceState(
+          null,
+          "",
+          window.location.pathname + window.location.search,
+        );
+    }
+    if (Platform.OS === "web") {
+      receive(window.location.href);
+      const listener = () => receive(window.location.href);
+      window.addEventListener("hashchange", listener);
+      return () => window.removeEventListener("hashchange", listener);
+    }
+    let active = true;
+    Linking.getInitialURL()
+      .then((value) => {
+        if (active) receive(value ?? null);
+      })
+      .catch(() => {
+        if (active) setLinkError("Hesap bağlantısı açılamadı.");
+      });
+    const subscription = Linking.addEventListener("url", (e) => receive(e.url));
+    return () => {
+      active = false;
+      subscription.remove();
+    };
+  }, []);
   const [tab, setTab] = useState<Tab>("overview");
   const [period, setPeriod] = useState("all");
   const [api, setApi] = useState(process.env.EXPO_PUBLIC_RETAIL_API_URL ?? "");
@@ -893,6 +954,26 @@ function Main() {
             <Pill>MAĞAZAM →</Pill>
           </Pressable>
         </View>
+        {accountLink && (
+          <Modal
+            animationType="slide"
+            onRequestClose={() => setAccountLink(null)}
+          >
+            <AccountLinkScreen
+              action={accountLink.action}
+              apiBase={accountLink.apiBase}
+              onClose={() => {
+                setAccountLink(null);
+                setWorkspace(true);
+              }}
+            />
+          </Modal>
+        )}
+        {linkError ? (
+          <View style={s.card}>
+            <Text style={s.errorText}>{linkError}</Text>
+          </View>
+        ) : null}
         {workspace && (
           <Modal
             animationType="slide"
@@ -900,6 +981,7 @@ function Main() {
           >
             <StoreWorkspace
               onClose={() => setWorkspace(false)}
+              onOpenAccountLink={openAccountLink}
               renderReport={(r) => (
                 <CurrencyContext.Provider value={r.currency}>
                   <PrivateAnalytics

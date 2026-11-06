@@ -17,6 +17,7 @@ import { ApiError, StoreClient, type Preview, type Store } from "./client";
 import { sessionVault } from "./vault";
 import { money, monthName } from "../data";
 import type { Report } from "../types";
+import { AccountAccess } from "../accounts/AccountAccess";
 import { sampleSales, salesTemplate as template } from "./template";
 
 const currencies = ["TRY", "GBP", "EUR", "USD"];
@@ -99,8 +100,10 @@ async function saveTemplate() {
 export function StoreWorkspace({
   onClose,
   renderReport,
+  onOpenAccountLink,
 }: {
   onClose: () => void;
+  onOpenAccountLink: (link: string, apiBase: string) => void;
   renderReport: (r: Report) => React.ReactNode;
 }) {
   const defaultBase =
@@ -116,11 +119,6 @@ export function StoreWorkspace({
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const [register, setRegister] = useState(false);
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [again, setAgain] = useState("");
-  const [invite, setInvite] = useState("");
   const [stores, setStores] = useState<Store[]>([]);
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState("");
@@ -314,96 +312,15 @@ export function StoreWorkspace({
               Satış dosyanı ekle; geliri, ürünleri ve müşteri alışkanlıklarını
               kendi verilerinle izle.
             </Text>
-            <View style={s.card}>
-              <View style={s.choices}>
-                {[false, true].map((v) => (
-                  <Pressable
-                    key={String(v)}
-                    onPress={() => {
-                      setRegister(v);
-                      setPassword("");
-                      setAgain("");
-                      setError("");
-                    }}
-                    style={[s.choice, register === v && s.activeChoice]}
-                  >
-                    <Text style={s.choiceText}>
-                      {v ? "Hesap oluştur" : "Giriş yap"}
-                    </Text>
-                  </Pressable>
-                ))}
-              </View>
-              <Field
-                label="E-posta"
-                value={email}
-                onChangeText={setEmail}
-                autoCapitalize="none"
-                autoCorrect={false}
-                keyboardType="email-address"
-                autoComplete="email"
-                maxLength={254}
-              />
-              <Field
-                label="Parola"
-                value={password}
-                onChangeText={setPassword}
-                secureTextEntry
-                autoComplete={register ? "new-password" : "current-password"}
-                maxLength={128}
-              />
-              {register ? (
-                <>
-                  <Text style={s.small}>
-                    En az 12 karakter. Birkaç kelimelik uzun bir parola
-                    seçebilirsin.
-                  </Text>
-                  <Field
-                    label="Parolayı tekrar yaz"
-                    value={again}
-                    onChangeText={setAgain}
-                    secureTextEntry
-                    maxLength={128}
-                  />
-                  <Field
-                    label="Davet kodu — beta için"
-                    value={invite}
-                    onChangeText={setInvite}
-                    autoCapitalize="none"
-                    maxLength={128}
-                  />
-                </>
-              ) : null}
-              <Button
-                label={register ? "Hesabımı oluştur" : "Güvenli giriş yap"}
-                disabled={
-                  busy ||
-                  !client ||
-                  !email ||
-                  password.length < 12 ||
-                  (register && password !== again)
-                }
-                action={() =>
-                  act(async () => {
-                    const user = await client!.login(
-                      email,
-                      password,
-                      register,
-                      invite,
-                    );
-                    setPassword("");
-                    setAgain("");
-                    setInvite("");
-                    setAccount(user);
-                    setStores(await client!.stores());
-                  })
-                }
-              />
-              <Text style={s.small}>
-                Özel beta sürümü. E-posta doğrulaması ve parola kurtarma henüz
-                sunulmuyor; bu hesapta başka yerde kullandığın parolayı
-                kullanma.
-              </Text>
-            </View>
+            <AccountAccess
+              client={client}
+              onOpenLink={onOpenAccountLink}
+              onAuthenticated={async (user) => {
+                const list = await client!.stores();
+                setAccount(user);
+                setStores(list);
+              }}
+            />
             {!client ? (
               <View style={s.note}>
                 <Text style={s.heading}>Mağaza bağlantısı hazırlanıyor</Text>
@@ -414,12 +331,14 @@ export function StoreWorkspace({
                 </Text>
               </View>
             ) : null}
-            <Pressable onPress={() => setSettings(!settings)}>
-              <Text style={s.link}>
-                Geliştirici bağlantı ayarları {settings ? "−" : "+"}
-              </Text>
-            </Pressable>
-            {settings ? (
+            {__DEV__ && (
+              <Pressable onPress={() => setSettings(!settings)}>
+                <Text style={s.link}>
+                  Geliştirici bağlantı ayarları {settings ? "−" : "+"}
+                </Text>
+              </Pressable>
+            )}
+            {__DEV__ && settings ? (
               <View style={s.card}>
                 <Field
                   label="HTTPS API adresi"
