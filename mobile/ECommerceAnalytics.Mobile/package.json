@@ -5,11 +5,13 @@
   "main": "index.ts",
   "scripts": {
     "start": "expo start",
+    "start:phone": "expo start --go --lan --clear",
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "test": "node --import tsx --test test/*.test.ts",
+    "test:browser": "node --test test/browser/*.test.mjs",
     "export:web": "expo export --platform web"
   },
   "dependencies": {
@@ -31,6 +33,8 @@
   "devDependencies": {
     "@types/node": "^24.19.2",
     "@types/react": "~19.3.0",
+    "esbuild": "0.28.2",
+    "playwright": "1.62.1",
     "tsx": "^4.20.6",
     "typescript": "~6.0.3"
   }

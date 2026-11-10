@@ -9,6 +9,10 @@ using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
+using ECommerceAnalytics.Application.Accounts;
+using ECommerceAnalytics.Infrastructure.Accounts.Mail;
 
 namespace ECommerceAnalytics.Api.Stores;
 
@@ -35,13 +39,29 @@ public static class StorePlatform
         services.AddDbContext<AccountDbContext>(o => o.UseNpgsql(connectionString));
         services.Configure<PasswordHasherOptions>(o => o.IterationCount = 220_000);
         services.AddScoped<RefreshTokenReplayStore>();
+        services.AddScoped<AccountRecoveryService>();
+        services.AddScoped<IAccountIdentityOperations, AccountIdentityOperations>();
+        services.AddScoped<AccountEmailComposer>();
+        services.AddScoped<EmailOutboxDispatcher>();
+        services.AddScoped<ITransactionalEmailTransport, SmtpEmailTransport>();
+        services.AddOptions<AccountMailOptions>().Configure(o =>
+        { if (builder.Environment.IsEnvironment("Testing")) o.WorkerEnabled = false; })
+            .Bind(builder.Configuration.GetSection(AccountMailOptions.Section))
+            .Validate(o => AccountMailOptions.IsValid(o, local), "Invalid account email transport or trusted link origin. See docs/operations/account-email.md.")
+            .ValidateOnStart();
+        services.AddHostedService<AccountEmailWorker>();
         services.AddIdentityApiEndpoints<StoreUser>(o =>
         {
+            o.SignIn.RequireConfirmedEmail = true;
+            o.Tokens.EmailConfirmationTokenProvider = "CommerceConfirmation";
+            o.Tokens.PasswordResetTokenProvider = "CommerceRecovery";
             o.Password.RequiredLength = 12; o.Password.RequireDigit = false;
             o.Password.RequireLowercase = false; o.Password.RequireUppercase = false; o.Password.RequireNonAlphanumeric = false;
             o.User.RequireUniqueEmail = true;
             o.Lockout.MaxFailedAccessAttempts = 5; o.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
-        }).AddEntityFrameworkStores<AccountDbContext>();
+        }).AddEntityFrameworkStores<AccountDbContext>()
+          .AddTokenProvider<ConfirmationTokenProvider>("CommerceConfirmation")
+          .AddTokenProvider<RecoveryTokenProvider>("CommerceRecovery");
         services.Configure<BearerTokenOptions>(IdentityConstants.BearerScheme, o =>
         { o.BearerTokenExpiration = TimeSpan.FromMinutes(10); o.RefreshTokenExpiration = TimeSpan.FromDays(7); });
         services.ConfigureApplicationCookie(o =>
@@ -89,6 +109,9 @@ public static class StorePlatform
             o.AddPolicy("StoreUpload", c => RateLimitPartition.GetFixedWindowLimiter(
                 c.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "anonymous", _ => new FixedWindowRateLimiterOptions
                 { PermitLimit = 5, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+            o.AddPolicy("AccountRecovery", c => RateLimitPartition.GetFixedWindowLimiter(
+                c.Connection.RemoteIpAddress?.ToString() ?? "unknown", _ => new FixedWindowRateLimiterOptions
+                { PermitLimit = 4, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
             o.AddPolicy("StoreRead", c => RateLimitPartition.GetFixedWindowLimiter(
                 c.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? c.Connection.RemoteIpAddress?.ToString() ?? "unknown", _ => new FixedWindowRateLimiterOptions
                 { PermitLimit = 120, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
@@ -121,8 +144,15 @@ public static class StorePlatform
             if (context.User.Identity?.IsAuthenticated == true)
             {
                 var manager = context.RequestServices.GetRequiredService<SignInManager<StoreUser>>();
-                if (await manager.ValidateSecurityStampAsync(context.User) is null)
-                { context.Response.StatusCode = 401; return; }
+                if (await manager.ValidateSecurityStampAsync(context.User) is not { EmailConfirmed: true })
+                {
+                    if (context.GetEndpoint()?.Metadata.GetMetadata<IAuthorizeData>() is not null)
+                    { context.Response.StatusCode = 401; return; }
+                    // Public recovery/login must remain usable after password reset or revocation.
+                    context.User = new ClaimsPrincipal(new ClaimsIdentity());
+                    if (context.Request.Cookies.Keys.Any(k => k.EndsWith("Commerce.Session", StringComparison.Ordinal)))
+                        await context.SignOutAsync(IdentityConstants.ApplicationScheme);
+                }
             }
             if (context.Request.Method is not ("GET" or "HEAD" or "OPTIONS") &&
                 (context.Request.Cookies.Keys.Any(k => k.EndsWith("Commerce.Session", StringComparison.Ordinal)) ||
@@ -135,6 +165,8 @@ public static class StorePlatform
             try { await next(context); }
             catch (StoreFlowException ex)
             { context.Response.StatusCode = ex.Status; await context.Response.WriteAsJsonAsync(new { code = ex.Code, title = ex.Message }); }
+            catch (AccountActionException ex)
+            { context.Response.StatusCode = 400; await context.Response.WriteAsJsonAsync(new { code = "account_action", title = ex.Message }); }
             catch (BadHttpRequestException ex) when (ex.StatusCode is 400 or 413)
             { context.Response.StatusCode = ex.StatusCode; await context.Response.WriteAsJsonAsync(new { code = "invalid_body", title = "İstek gövdesi okunamadı veya boyut sınırını aştı." }); }
         });

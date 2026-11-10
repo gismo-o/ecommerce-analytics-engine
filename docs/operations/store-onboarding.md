@@ -10,8 +10,8 @@ is explicitly enabled. The historical UCI demo remains independently accessible.
 
 ```powershell
 git fetch origin
-git switch feat/store-csv-onboarding
-git pull --ff-only origin feat/store-csv-onboarding
+git switch feat/account-email-recovery
+git pull --ff-only origin feat/account-email-recovery
 docker compose up -d --wait postgres
 . .\scripts\set-local-dev-connection.ps1
 .\scripts\run-store-beta.ps1
@@ -28,11 +28,12 @@ başka bir süreç varsa önce onu durdur; çalışan `.exe` üzerine build yapm
 cd mobile/ECommerceAnalytics.Mobile
 npm ci
 $env:EXPO_PUBLIC_STORE_API_URL = "http://localhost:5156"
-npx expo start --web --localhost
+npx expo start --web --localhost --port 8081
 ```
 
 1. Uygulamanın üstündeki **Mağazam** düğmesine bas.
-2. **Hesap oluştur** ile kendi deneme hesabını oluştur. Parola en az 12 karakterdir.
+2. **Hesap oluştur** ile kendi deneme hesabını oluştur. Yerel gelen kutusunda
+   (http://localhost:8025) e-postanı doğrula; sonra giriş yap. Parola en az 12 karakterdir.
    Yerel Development ortamında davet kodunu boş bırakabilirsin.
 3. Örneğin **Deneme Mağazam**, `TRY`, `Europe/Istanbul` seç.
 4. **Örnek CSV ile akışı dene** veya **CSV dosyamı seç** düğmesini kullan.
@@ -166,7 +167,8 @@ when the store beta is enabled outside Development/Testing; the labelled UCI arc
 and minimal health endpoints remain public.
 
 This beta uses a single API instance for ephemeral previews and local rate limits.
-Before public registration, add verified email/recovery, account deletion/support,
+Email verification and recovery are implemented in issue #55; see
+[account email setup](account-email.md). Before public registration, add account deletion/support,
 abuse monitoring, distributed limits/previews for multiple instances, retention/
 backup recovery operations and real-device accessibility/touch verification. Production
 invite-only registration is intentional; do not present this as a finished public SaaS.
@@ -190,7 +192,8 @@ npm run export:web
 ```
 
 Prepare the test database first using the existing `scripts/verify-project.ps1` flow.
-No physical-device test, email delivery, hosted deployment, store-platform connector,
+Local captured email delivery is tested. No physical-device test, live provider email
+delivery, hosted deployment, store-platform connector,
 security audit or signed mobile binary is claimed by these automated checks.
 
 Design references: [ASP.NET Core Identity](https://learn.microsoft.com/en-us/aspnet/core/security/authentication/identity-api-authorization?view=aspnetcore-10.0),

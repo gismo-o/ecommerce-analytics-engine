@@ -174,3 +174,6 @@ isteğe bağlıdır. Fiziksel cihaz kontrolü ve imzalı uygulama yayını ayrı
 The mobile **Mağazam** flow adds account sign-in, owned stores, bounded CSV validation
 and confirmed private sales snapshots. It is separate from the UCI demo.
 See [local setup, CSV contract and hosting gates](docs/operations/store-onboarding.md).
+
+Account email confirmation and password recovery use a transactional, encrypted
+email outbox. See [development inbox and operator setup](docs/operations/account-email.md).

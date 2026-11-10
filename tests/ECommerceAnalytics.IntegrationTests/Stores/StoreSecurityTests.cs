@@ -7,6 +7,7 @@ using ECommerceAnalytics.Application.Stores;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Npgsql;
+using ECommerceAnalytics.IntegrationTests.Accounts;
 
 namespace ECommerceAnalytics.IntegrationTests.Stores;
 
@@ -40,6 +41,7 @@ public sealed class StoreSecurityTests : IAsyncLifetime
         var client = Client();
         var body = new { email = Email(who), password = Password };
         (await client.PostAsJsonAsync("/api/account/register", body)).EnsureSuccessStatusCode();
+        await AccountMailTestHelper.ConfirmQueuedAsync(_factory, client, body.email);
         var response = await client.PostAsJsonAsync("/api/account/login", body); response.EnsureSuccessStatusCode();
         var tokens = await response.Content.ReadFromJsonAsync<JsonElement>();
         client.DefaultRequestHeaders.Authorization = new("Bearer", tokens.GetProperty("accessToken").GetString());
@@ -49,6 +51,32 @@ public sealed class StoreSecurityTests : IAsyncLifetime
     { Assert.Equal(status, r.StatusCode); return await r.Content.ReadFromJsonAsync<JsonElement>(); }
     private static StringContent FileContent(string csv = Csv) => new(csv, Encoding.UTF8, "text/csv");
     private static async Task<string> StoreId(HttpClient client) => (await Body(await client.PostAsJsonAsync("/api/stores/", new { name = "Test mağaza", currency = "TRY", timeZone = "Europe/Istanbul" }), HttpStatusCode.Created)).GetProperty("id").GetString()!;
+
+    [Theory]
+    [InlineData("http://localhost:8081", true)]
+    [InlineData("http://127.0.0.1:8081", true)]
+    [InlineData("https://untrusted.example", false)]
+    public async Task Browser_origins_receive_only_their_allowed_cors_headers(string origin, bool allowed)
+    {
+        using var client = Client();
+        client.DefaultRequestHeaders.Add("Origin", origin);
+        var response = await client.GetAsync("/api/account/me");
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Null(response.Headers.Location);
+        Assert.Equal(allowed, response.Headers.Contains("Access-Control-Allow-Origin"));
+        if (allowed)
+        {
+            Assert.Equal(origin, Assert.Single(response.Headers.GetValues("Access-Control-Allow-Origin")));
+            Assert.Equal("true", Assert.Single(response.Headers.GetValues("Access-Control-Allow-Credentials")));
+        }
+        using var preflight = new HttpRequestMessage(HttpMethod.Options, "/api/account/login?useCookies=true");
+        preflight.Headers.Add("Access-Control-Request-Method", "POST");
+        preflight.Headers.Add("Access-Control-Request-Headers", "content-type,x-csrf-token");
+        var options = await client.SendAsync(preflight);
+        Assert.Equal(HttpStatusCode.NoContent, options.StatusCode);
+        Assert.Equal(allowed, options.Headers.Contains("Access-Control-Allow-Origin"));
+        if (allowed) Assert.Equal(origin, Assert.Single(options.Headers.GetValues("Access-Control-Allow-Origin")));
+    }
 
     [Fact]
     public async Task Other_account_cannot_read_import_confirm_delete_or_report_on_owned_store()
@@ -110,6 +138,7 @@ public sealed class StoreSecurityTests : IAsyncLifetime
         client.DefaultRequestHeaders.Add("X-CSRF-TOKEN", before.GetProperty("token").GetString());
         var body = new { email = Email("cookie"), password = Password };
         (await client.PostAsJsonAsync("/api/account/register", body)).EnsureSuccessStatusCode();
+        await AccountMailTestHelper.ConfirmQueuedAsync(_factory, client, body.email);
         (await client.PostAsJsonAsync("/api/account/login?useCookies=true", body)).EnsureSuccessStatusCode();
         client.DefaultRequestHeaders.Remove("X-CSRF-TOKEN");
         Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsJsonAsync("/api/stores/", new { name = "Forgery", currency = "TRY", timeZone = "UTC" })).StatusCode);

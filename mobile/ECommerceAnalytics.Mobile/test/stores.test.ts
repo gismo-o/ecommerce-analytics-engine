@@ -32,6 +32,22 @@ const response = (body: unknown, status = 200) =>
     headers: { "Content-Type": "application/json" },
   });
 
+test("varsayılan fetch tarayıcının genel bağlamında çalışır ve anonim 401 ağ hatası sayılmaz", async (t) => {
+  t.mock.method(globalThis, "fetch", async function (this: unknown) {
+    if (this !== globalThis) throw new TypeError("Illegal invocation");
+    return response({}, 401);
+  });
+  const client = new StoreClient("http://localhost:5156", true, vault());
+  assert.equal(await client.restore(), null);
+  const injected = new StoreClient(
+    "http://localhost:5156",
+    true,
+    vault(),
+    globalThis.fetch,
+  );
+  assert.equal(await injected.restore(), null);
+});
+
 test("private credentials require HTTPS on a phone; browser localhost is the sole HTTP exception", () => {
   assert.equal(
     privateApiUrl("https://api.example/", false),
@@ -123,7 +139,7 @@ test("browser login uses cookies and identity-bound CSRF without persisting bear
     return response({ id: "store" });
   };
   const c = new StoreClient("http://localhost:5156", true, v, send);
-  await c.login("a@example.test", "long test passphrase", false);
+  await c.login("a@example.test", "long test passphrase");
   await c.create("Ada", "TRY", "UTC");
   assert.equal(
     new Headers(

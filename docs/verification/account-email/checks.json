@@ -1,0 +1,114 @@
+{
+  "issue": 55,
+  "baseCommit": "28ce737bd061d818aa7d81378a2ccb580d63af91",
+  "recordedAtUtc": "2026-11-06T00:19:40.954251+00:00",
+  "dotnetSdk": "10.0.403",
+  "postgreSql": "18.6",
+  "unit": {
+    "total": 88,
+    "passed": 88,
+    "failed": 0,
+    "notExecuted": 0
+  },
+  "integration": {
+    "total": 239,
+    "passed": 239,
+    "failed": 0,
+    "notExecuted": 0
+  },
+  "mobile": {
+    "passed": 14,
+    "failed": 0,
+    "typecheck": true,
+    "webExport": true,
+    "androidHermesExport": true
+  },
+  "database": {
+    "freshCluster": true,
+    "actualDbUpApplyCheckReapply": true,
+    "referenceFixturesPreserved": true
+  },
+  "smtp": {
+    "succeeded": true,
+    "transport": "MailKit SMTP -> isolated Mailpit 1.33.0",
+    "databaseRole": "non-superuser without BYPASSRLS",
+    "messagesCaptured": 3,
+    "externalMessagesSent": 0,
+    "flow": "registration -> blocked login -> email confirmation -> login -> email reset -> old session rejection -> new login -> notification",
+    "checks": [
+      {
+        "path": "/api/account/register",
+        "status": 202
+      },
+      {
+        "path": "/api/account/login",
+        "status": 401
+      },
+      {
+        "path": "/api/account/confirm-email",
+        "status": 200
+      },
+      {
+        "path": "/api/account/login",
+        "status": 200
+      },
+      {
+        "path": "/api/account/forgot-password",
+        "status": 202
+      },
+      {
+        "path": "/api/account/reset-password",
+        "status": 200
+      },
+      {
+        "path": "/api/stores/",
+        "status": 401
+      },
+      {
+        "path": "/api/account/login",
+        "status": 200
+      }
+    ]
+  },
+  "limits": {
+    "hostedCiEvidence": "Pull request checks and workflow artifacts",
+    "browserInteractionPerformed": false,
+    "physicalDeviceTested": false,
+    "productionEmailProviderConfigured": false,
+    "deploymentPerformed": false
+  },
+  "sourceSha256": {
+    ".github/workflows/ci.yml": "f41d2d832a100d03af6d2412038fb41045187c79774a4527189d5c54888d8e18",
+    "README.md": "10cc74a1e2e76329877a6317cbbfbe1b66acad25cf04dbc4e3b93fa3340ff42e",
+    "compose.email.yaml": "a3c6b3a876c8bc945e474232efe0a9299ebed7bc877f312a4e77d842f84a5b5a",
+    "database/migrations/0007_create_account_email_outbox.sql": "a489ccd18b36ca2363d71f450e2d002ac4843859fc5bcd8d972cf47087b791de",
+    "docs/operations/account-email.md": "2cf6a531db387d776721a2069a84aaee2bf2017b97eb976d1099bc33348ee697",
+    "docs/operations/store-onboarding.md": "32b3e2e5ad674328af303b3bcb2ae29e9d36a5e1b5525656aa10328bfa4f488b",
+    "mobile/ECommerceAnalytics.Mobile/App.tsx": "a6dde09cf90db4319d9d13c262b7f487eb3959fcd216e3fcf241616bfc4e29a8",
+    "mobile/ECommerceAnalytics.Mobile/README.md": "dd0daf39bc77c513c22481abc5c045d5c6800b3dbf0598db63d1014634f5bea1",
+    "mobile/ECommerceAnalytics.Mobile/src/accounts/AccountAccess.tsx": "97b5c9a2f85b208317ff53ce365ab9bc7e5f8ed055c94411ccebb93b1660b55f",
+    "mobile/ECommerceAnalytics.Mobile/src/accounts/AccountLinkScreen.tsx": "3ca3045c65f2e68e233b876dc8a21e60c8b65f7ce672a8cd833a0e7380548064",
+    "mobile/ECommerceAnalytics.Mobile/src/accounts/links.ts": "46d0613d12f239f2328e2e20009b2cf2c72cc7f382da0430cc087ff87f498ad9",
+    "mobile/ECommerceAnalytics.Mobile/src/stores/StoreWorkspace.tsx": "092dde9f0447f4a23831faa01dcf766a920c602df2e2dbda410724039c992091",
+    "mobile/ECommerceAnalytics.Mobile/src/stores/client.ts": "c139cd01620c224ac3e4912cd959bbd2e6b4ecc034a8c9188a7cb381f27b933a",
+    "mobile/ECommerceAnalytics.Mobile/test/accounts.test.ts": "f7a9dbf2b4f9ea68bbfd16ff90809ad398b1958a3a1754854f368be0eb60c0f8",
+    "mobile/ECommerceAnalytics.Mobile/test/stores.test.ts": "a98c203b2a2d5dd486d727207136bcf62efbd78bf2181d06a5262e173ea19cd3",
+    "scripts/run-store-beta.ps1": "ce77c00c9e943a3a70262408bf0826c24c3669210ed83445142c044e1298e4cd",
+    "src/ECommerceAnalytics.Api/Stores/AccountEmailWorker.cs": "9f97e362ff285cc939ab196fd26bc1278c2ca38492173ae4b141606fa4d45e69",
+    "src/ECommerceAnalytics.Api/Stores/AccountEndpoints.cs": "a1fb9d5f2d7abf611dda693ca1f6eb50447beb657b8f3466a78dbe26c726b7dc",
+    "src/ECommerceAnalytics.Api/Stores/StorePlatform.cs": "acca8c8ba37f14255187944f223f7ef0007e440ff205b6684528c8346162a869",
+    "src/ECommerceAnalytics.Api/Stores/StoreRuntimeRoleGuard.cs": "12279026871531ab999732e014dc10aa4ff9a33443ee3b532d2715c47e4b277a",
+    "src/ECommerceAnalytics.Application/Accounts/AccountRecovery.cs": "b710e6f1a19b0e4813befa31d049cb67edda4e82bf850b0573b2b7f51473616d",
+    "src/ECommerceAnalytics.Infrastructure/Accounts/AccountIdentityOperations.cs": "ac9c2dda9963aaac78e9c2ba68063479653b62bc4507e187f5d789b10449619b",
+    "src/ECommerceAnalytics.Infrastructure/Accounts/AccountTokenProviders.cs": "50b1d0b409464d5a98aa3b817ca4491d8791a55e97ccc9de09f7767c3c6a7326",
+    "src/ECommerceAnalytics.Infrastructure/Accounts/Mail/AccountEmailComposer.cs": "e47609a43990c5f34a02d05b2e8c4aba1ac78bbaa4da2ba0cb602c8fde00d683",
+    "src/ECommerceAnalytics.Infrastructure/Accounts/Mail/AccountMailOptions.cs": "a404774253ed6c60440b9098dfbaf14a1259b904d9cbc8ebf4bb6a1368db2e98",
+    "src/ECommerceAnalytics.Infrastructure/Accounts/Mail/EmailOutboxDispatcher.cs": "6372b3198eb96e8a69e3035853df486b78dd5dd017a97a48cdcf9a2a089a4355",
+    "src/ECommerceAnalytics.Infrastructure/Accounts/Mail/SmtpEmailTransport.cs": "16d97a66fe4302239fee1d565ba3cdc8e8cc9ef63911c218082bdf2f60b6eed8",
+    "src/ECommerceAnalytics.Infrastructure/ECommerceAnalytics.Infrastructure.csproj": "26cfa62afffad4d97cca0380958864d2f97a3f860935b3d34e5e1dc80d7ff73c",
+    "tests/ECommerceAnalytics.IntegrationTests/Accounts/AccountMailTestHelper.cs": "2398d3e2dab0c5f68b59269d4be9e648b52c2bb590d094d35be51b1a994b46fc",
+    "tests/ECommerceAnalytics.IntegrationTests/Accounts/AccountRecoveryTests.cs": "8ef8394a74db55e2fb681ff87351f6b7fb712b382c4affac54327546951499e1",
+    "tests/ECommerceAnalytics.IntegrationTests/Stores/StoreSecurityTests.cs": "2b353f0500874592f01b2091570f06616099a442aa67c0bd54c1dc7d937b2638",
+    "tests/ECommerceAnalytics.UnitTests/Accounts/AccountMailTests.cs": "6380309a300916c118a3bef9cdf596c87cef6404c12cb45d900f322d25fa4300"
+  }
+}
