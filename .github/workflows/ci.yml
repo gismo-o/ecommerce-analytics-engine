@@ -20,6 +20,8 @@ jobs:
     env:
       DOTNET_CLI_TELEMETRY_OPTOUT: "1"
       DOTNET_NOLOGO: "1"
+      EXPO_NO_TELEMETRY: "1"
+      EXPO_OFFLINE: "1"
       POSTGRES_DB: ecommerce_analytics_tests
       POSTGRES_USER: ecommerce_dev
       POSTGRES_PASSWORD: ci_disposable_password

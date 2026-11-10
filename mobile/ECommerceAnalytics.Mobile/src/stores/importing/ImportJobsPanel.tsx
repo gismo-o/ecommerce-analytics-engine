@@ -233,7 +233,7 @@ export function ImportJobsPanel({
               onPress={() => onResume(job)}
             />
             <Action
-              label="Hazır dosyayı kaldır"
+              label={job.preview.source ? "Önizlemeyi kaldır" : "Hazır dosyayı kaldır"}
               disabled={locked}
               onPress={() => void command(job, "cancel")}
             />
