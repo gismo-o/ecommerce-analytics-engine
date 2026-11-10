@@ -36,6 +36,7 @@ import {
 } from "./src/data";
 
 import { CurrencyContext, useMoney } from "./src/currency";
+import { storeConnectionReturn } from "./src/stores/connections/links";
 import { StoreWorkspace } from "./src/stores/StoreWorkspace";
 import { AccountLinkScreen } from "./src/accounts/AccountLinkScreen";
 import {
@@ -814,6 +815,9 @@ function Source({
 function Main() {
   const money = useMoney();
   const [workspace, setWorkspace] = useState(false);
+  const [connectionReturnId, setConnectionReturnId] = useState<string | null>(
+    null,
+  );
   const [accountLink, setAccountLink] = useState<{
     action: AccountLink;
     apiBase: string;
@@ -831,13 +835,23 @@ function Main() {
       );
     setLinkError("");
     setWorkspace(false);
+    setConnectionReturnId(null);
     setAccountLink({ action, apiBase });
   }
   useEffect(() => {
     function receive(value: string | null) {
-      if (!value || !value.includes("#account/")) return;
+      if (
+        !value ||
+        (!value.includes("#account/") && !value.includes("#store-connection/"))
+      )
+        return;
       try {
-        openAccountLink(value);
+        const storeId = storeConnectionReturn(value, accountWebOrigin());
+        if (storeId) {
+          setConnectionReturnId(storeId);
+          setAccountLink(null);
+          setWorkspace(true);
+        } else openAccountLink(value);
       } catch (e) {
         setLinkError((e as Error).message);
       }
@@ -977,10 +991,17 @@ function Main() {
         {workspace && (
           <Modal
             animationType="slide"
-            onRequestClose={() => setWorkspace(false)}
+            onRequestClose={() => {
+              setWorkspace(false);
+              setConnectionReturnId(null);
+            }}
           >
             <StoreWorkspace
-              onClose={() => setWorkspace(false)}
+              onClose={() => {
+                setWorkspace(false);
+                setConnectionReturnId(null);
+              }}
+              initialStoreId={connectionReturnId}
               onOpenAccountLink={openAccountLink}
               renderReport={(r) => (
                 <CurrencyContext.Provider value={r.currency}>

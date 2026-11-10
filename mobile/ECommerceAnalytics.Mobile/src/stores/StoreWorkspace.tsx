@@ -30,6 +30,7 @@ import { CsvMappingEditor } from "./importing/CsvMappingEditor";
 import { ImportCheck } from "./importing/ImportControls";
 import { ImportJobsPanel } from "./importing/ImportJobsPanel";
 import { ImportErrors } from "./importing/ImportErrors";
+import { ShopifyConnectionCard } from "./connections/ShopifyConnectionCard";
 import type { MappingMemory } from "./importing/types";
 
 const currencies = ["TRY", "GBP", "EUR", "USD"];
@@ -113,8 +114,10 @@ export function StoreWorkspace({
   onClose,
   renderReport,
   onOpenAccountLink,
+  initialStoreId,
 }: {
   onClose: () => void;
+  initialStoreId?: string | null;
   onOpenAccountLink: (link: string, apiBase: string) => void;
   renderReport: (r: Report) => React.ReactNode;
 }) {
@@ -206,6 +209,11 @@ export function StoreWorkspace({
           if (current === generation.current) {
             setAccount(user);
             setStores(list);
+            const returned = list.find((item) => item.id === initialStoreId);
+            if (returned) {
+              setStore(returned);
+              setDataTab(true);
+            }
           }
         }
       })
@@ -218,7 +226,7 @@ export function StoreWorkspace({
     return () => {
       ++generation.current;
     };
-  }, [base]);
+  }, [base, initialStoreId]);
   async function act(work: () => Promise<void>) {
     if (busy || running.current) return;
     running.current = true;
@@ -417,6 +425,13 @@ export function StoreWorkspace({
                 const list = await client!.stores();
                 setAccount(user);
                 setStores(list);
+                const returned = list.find(
+                  (item) => item.id === initialStoreId,
+                );
+                if (returned) {
+                  setStore(returned);
+                  setDataTab(true);
+                }
                 setError("");
               }}
             />
@@ -611,6 +626,19 @@ export function StoreWorkspace({
                 )}
                 {dataTab ? (
                   <>
+                    {client ? (
+                      <ShopifyConnectionCard
+                        key={`connection:${account.id}:${store.id}:${base}`}
+                        client={client}
+                        store={store}
+                        disabled={busy}
+                        onSessionExpired={expireSession}
+                        onAuthorize={(url) => {
+                          if (Platform.OS === "web")
+                            window.location.assign(url);
+                        }}
+                      />
+                    ) : null}
                     {pendingFile || preview ? (
                       <Pressable
                         accessibilityRole="button"

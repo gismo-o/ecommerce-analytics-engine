@@ -130,3 +130,6 @@ geçmiş dosyasını değiştirir. Sonraki aşama tek bir mağaza platformunun A
 ilk geçmiş aktarımı, imzalı webhook kabulü ve kaçan olayların API ile karşılaştırılmasıdır.
 Platform olayları için kalıcı olay kimliği ve artımlı güncelleme sözleşmesi ayrıca
 kurulmalıdır; tam dosya kuyruğuna tek sipariş gönderilmemelidir.
+
+Shopify bağlantı ve erişim yaşam döngüsünün ilk adımı [bağlantı rehberinde](shopify-connection.md)
+açıklanır. Sipariş aktarımı henüz bu bağlantının kapsamına dahil değildir.

@@ -375,6 +375,19 @@ test(
       await upload("sample-store-sales-reordered.csv");
       await publish();
       await page.getByText(/Yeni dosya düzeni hatırlanamadı/).waitFor();
+      const ownedStoreId = await page.evaluate(async (base) => {
+        const list = await (
+          await fetch(base + "/api/stores/", { credentials: "include" })
+        ).json();
+        return list[0].id;
+      }, apiBase);
+      await page.goto("about:blank");
+      await page.goto(webBase + "/#store-connection/" + ownedStoreId);
+      await page.getByText("Eşleme denemesi", { exact: true }).waitFor();
+      await page
+        .getByRole("button", { name: "CSV dosyamı seç", exact: true })
+        .waitFor();
+      assert.equal(await page.evaluate(() => window.location.hash), "");
       assert.deepEqual(failures, []);
       console.log(
         JSON.stringify({
@@ -390,6 +403,7 @@ test(
           readyPreviewResumedAfterReload: true,
           queuedJobSurvivedApiRestart: restartedWithQueuedJob,
           importHistoryVerified: true,
+          connectionReturnSelectedOwnedStore: true,
         }),
       );
     } finally {

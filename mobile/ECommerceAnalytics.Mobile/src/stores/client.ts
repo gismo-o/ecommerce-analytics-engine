@@ -1,3 +1,4 @@
+import { shopifyAuthorizationUrl, shopifyDomain } from "./connections/links";
 import { validatePrivateReport } from "./validation";
 import type { Report } from "../types";
 import { fromByteArray } from "base64-js";
@@ -61,6 +62,20 @@ export type ImportJob = {
 export function jobPreview(job: ImportJob): Preview {
   return { ...job.preview, jobId: job.id, jobStatus: job.status };
 }
+export type StoreConnectionView = {
+  provider: "shopify";
+  status: "connecting" | "connected" | "reconnect_required" | "disconnected";
+  shopDomain: string;
+  shopName: string | null;
+  currency: string | null;
+  timeZone: string | null;
+  verifiedAt: string | null;
+  orderSyncSupported: boolean;
+};
+export type StoreConnectionState = {
+  available: boolean;
+  connection: StoreConnectionView | null;
+};
 export type Session = {
   base: string;
   accessToken: string;
@@ -429,6 +444,36 @@ export class StoreClient {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ rememberMapping }),
+    });
+  }
+  shopifyConnection(store: Store) {
+    return this.request<StoreConnectionState>(
+      `/api/stores/${store.id}/connections/shopify`,
+    );
+  }
+  async startShopify(store: Store, input: string) {
+    if (!this.web)
+      throw new ApiError(409, "Shopify bağlantısını web panelinde başlat.");
+    const shop = shopifyDomain(input);
+    const result = await this.request<{ authorizationUrl: string }>(
+      `/api/stores/${store.id}/connections/shopify/start`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ shop }),
+      },
+    );
+    return shopifyAuthorizationUrl(result.authorizationUrl, shop, this.base);
+  }
+  verifyShopify(store: Store) {
+    return this.request<StoreConnectionView>(
+      `/api/stores/${store.id}/connections/shopify/verify`,
+      { method: "POST" },
+    );
+  }
+  disconnectShopify(store: Store) {
+    return this.request<void>(`/api/stores/${store.id}/connections/shopify`, {
+      method: "DELETE",
     });
   }
   async report(store: Store, period: string): Promise<Report> {
