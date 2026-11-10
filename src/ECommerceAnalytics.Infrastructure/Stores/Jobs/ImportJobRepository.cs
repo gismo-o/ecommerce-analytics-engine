@@ -6,6 +6,8 @@ using ECommerceAnalytics.Application.Stores;
 using ECommerceAnalytics.Application.Stores.Importing;
 using ECommerceAnalytics.Application.Stores.Jobs;
 using ECommerceAnalytics.Infrastructure.Persistence;
+using ECommerceAnalytics.Infrastructure.Stores.Connections.Shopify;
+using ECommerceAnalytics.Application.Stores.Connections;
 using Npgsql;
 
 namespace ECommerceAnalytics.Infrastructure.Stores.Jobs;
@@ -20,9 +22,9 @@ public sealed partial class ImportJobRepository(DatabaseConnectionFactory factor
                   AND (q.lease_until IS NULL OR q.lease_until<=clock_timestamp()) THEN 'expired'
              WHEN j.status='preparing' AND q.lease_until>clock_timestamp() THEN 'fetching'
              WHEN j.status='queued' AND q.lease_until>clock_timestamp() THEN 'processing' ELSE j.status END AS Status,
-        j.error_code AS ErrorCode,q.attempts,
+        j.error_code AS ErrorCode,q.attempts,(j.auto_refresh_generation IS NOT NULL) AS Automatic,
         (j.status='failed' AND j.error_code='temporary_failure' AND (j.payload IS NOT NULL OR j.fetch_spec IS NOT NULL)
-           AND j.expires_at>clock_timestamp() AND q.attempts<5) AS CanRetry
+           AND j.expires_at>clock_timestamp() AND q.attempts<5 AND j.auto_refresh_generation IS NULL) AS CanRetry
         """;
     private static CommandDefinition Cmd(string sql, object args, NpgsqlTransaction tx, CancellationToken ct) => new(sql, args, tx, cancellationToken: ct);
     private sealed class Row
@@ -30,13 +32,14 @@ public sealed partial class ImportJobRepository(DatabaseConnectionFactory factor
         public Guid Id { get; set; } public Guid StoreId { get; set; } public long BaseVersion { get; set; }
         public string Summary { get; set; } = ""; public string Status { get; set; } = "";
         public DateTime CreatedAt { get; set; } public DateTime ExpiresAt { get; set; }
-        public bool HasMapping { get; set; } public string? Result { get; set; }
+        public bool HasMapping { get; set; } public string? Result { get; set; } public bool Automatic { get; set; }
         public string? ErrorCode { get; set; } public int Attempts { get; set; } public bool CanRetry { get; set; }
     }
     private sealed class State
     {
         public string Status { get; set; } = ""; public bool Expired { get; set; }
         public bool HasPayload { get; set; } public string? ErrorCode { get; set; }
+        public Guid? AutoRefreshGeneration { get; set; }
     }
     private sealed class Dispatch
     {
@@ -45,6 +48,7 @@ public sealed partial class ImportJobRepository(DatabaseConnectionFactory factor
     private sealed class Input
     {
         public int FinancialVersion { get; set; }
+        public Guid? AutoRefreshGeneration { get; set; }
         public string Payload { get; set; } = ""; public long BaseVersion { get; set; }
         public string Sha256 { get; set; } = ""; public bool Remember { get; set; } public DateTime ExpiresAt { get; set; }
     }
@@ -52,15 +56,15 @@ public sealed partial class ImportJobRepository(DatabaseConnectionFactory factor
     {
         var preview = JsonSerializer.Deserialize<PreviewResponse>(row.Summary, Json) ?? throw new InvalidOperationException("Aktarım özeti okunamadı.");
         preview = preview with { Id = row.Id, ExpiresAt = row.ExpiresAt, BaseVersion = row.BaseVersion };
-        var error = row.Status == "expired" || (row.Status == "failed" && row.ErrorCode == "temporary_failure" && !row.CanRetry) ? "input_expired" : row.ErrorCode;
+        var error = row.Status == "expired" || (row.Status == "failed" && row.ErrorCode == "temporary_failure" && !row.CanRetry && !row.Automatic) ? "input_expired" : row.ErrorCode;
         return new(row.Id, row.StoreId, row.Status, row.CreatedAt, row.ExpiresAt, row.Attempts, row.CanRetry,
-            row.HasMapping, error, ImportJobPolicy.Message(error), preview,
-            row.Result is null ? null : JsonSerializer.Deserialize<PublishResult>(row.Result, Json));
+            row.HasMapping, error, row.Automatic && row.Status is "failed" or "expired" ? AutomaticRefreshPolicy.Message(error) : ImportJobPolicy.Message(error), preview,
+            row.Result is null ? null : JsonSerializer.Deserialize<PublishResult>(row.Result, Json), row.Automatic);
     }
     private static async Task<long?> LockStore(NpgsqlConnection c, NpgsqlTransaction tx, string owner, Guid store, CancellationToken ct) =>
         await c.QuerySingleOrDefaultAsync<long?>(Cmd("SELECT version FROM commerce.stores WHERE owner_id=@owner AND id=@store FOR UPDATE", new { owner, store }, tx, ct));
     private static async Task<State?> LockState(NpgsqlConnection c, NpgsqlTransaction tx, string owner, Guid store, Guid id, CancellationToken ct) =>
-        await c.QuerySingleOrDefaultAsync<State>(Cmd("SELECT status,expires_at<=clock_timestamp() AS Expired,(payload IS NOT NULL OR fetch_spec IS NOT NULL) AS HasPayload,error_code AS ErrorCode FROM commerce.import_jobs WHERE owner_id=@owner AND store_id=@store AND id=@id FOR UPDATE", new { owner, store, id }, tx, ct));
+        await c.QuerySingleOrDefaultAsync<State>(Cmd("SELECT status,expires_at<=clock_timestamp() AS Expired,(payload IS NOT NULL OR fetch_spec IS NOT NULL) AS HasPayload,error_code AS ErrorCode,auto_refresh_generation AS AutoRefreshGeneration FROM commerce.import_jobs WHERE owner_id=@owner AND store_id=@store AND id=@id FOR UPDATE", new { owner, store, id }, tx, ct));
     private static async Task<Dispatch> LockDispatch(NpgsqlConnection c, NpgsqlTransaction tx, string owner, Guid store, Guid id, CancellationToken ct) =>
         await c.QuerySingleAsync<Dispatch>(Cmd("SELECT lease_id AS LeaseId,coalesce(lease_until>clock_timestamp(),false) AS Live,attempts FROM operations.import_dispatch WHERE owner_id=@owner AND store_id=@store AND job_id=@id FOR UPDATE", new { owner, store, id }, tx, ct));
     private static async Task<ImportJob?> Get(NpgsqlConnection c, NpgsqlTransaction tx, string owner, Guid store, Guid id, CancellationToken ct)
@@ -138,12 +142,14 @@ public sealed partial class ImportJobRepository(DatabaseConnectionFactory factor
         var dispatch = await LockDispatch(c, tx, owner, store, id, ct);
         if (action == "cancel" && state.Status is not ("succeeded" or "cancelled"))
         {
+            if (state.AutoRefreshGeneration is not null) await AutomaticRefreshGuard.StopAsync(c, tx, owner, store, null, ct, state.AutoRefreshGeneration);
             await c.ExecuteAsync(Cmd("UPDATE commerce.import_jobs SET status='cancelled',payload=NULL,fetch_spec=NULL,error_code=NULL,updated_at=clock_timestamp() WHERE owner_id=@owner AND store_id=@store AND id=@id; UPDATE operations.import_dispatch SET due_at=NULL,lease_id=NULL,lease_until=NULL,cleaned_at=clock_timestamp() WHERE owner_id=@owner AND store_id=@store AND job_id=@id", new { owner, store, id }, tx, ct));
         }
         else if (action == "queue" && state.Status == "preparing")
             throw new StoreFlowException(409, "job_state", "Siparişler henüz hazırlanıyor. Önizleme hazır olduğunda onaylayabilirsin.");
         else if ((action is "queue" or "retry") && state.Status is not ("succeeded" or "queued" or "preparing"))
         {
+            if (state.AutoRefreshGeneration is not null) throw new StoreFlowException(409,"automatic_stopped","Shopify bağlantısından otomatik güncellemeyi yeniden açabilirsin.");
             if (state.Expired) throw new StoreFlowException(410, "input_expired", ImportJobPolicy.Message("input_expired")!);
             if (action == "queue" && state.Status != "ready") throw new StoreFlowException(409, "job_state", "Bu aktarım onaylanabilir durumda değil.");
             if (action == "retry" && (state.Status != "failed" || state.ErrorCode != "temporary_failure" || !state.HasPayload || dispatch.Attempts >= ImportJobPolicy.MaxAttempts))
@@ -162,14 +168,16 @@ public sealed partial class ImportJobRepository(DatabaseConnectionFactory factor
         var dispatch = await LockDispatch(c, tx, lease.OwnerId, lease.StoreId, lease.JobId, ct);
         if (dispatch.LeaseId != lease.LeaseId || !dispatch.Live) return false;
         if (state.Expired) throw new StoreFlowException(410, "input_expired", ImportJobPolicy.Message("input_expired")!);
-        var input = await c.QuerySingleAsync<Input>(Cmd("SELECT financial_version AS FinancialVersion,payload::text AS Payload,base_version AS BaseVersion,content_sha256 AS Sha256,remember_mapping AS Remember,expires_at AS ExpiresAt FROM commerce.import_jobs WHERE owner_id=@OwnerId AND store_id=@StoreId AND id=@JobId", lease, tx, ct));
+        var input = await c.QuerySingleAsync<Input>(Cmd("SELECT financial_version AS FinancialVersion,auto_refresh_generation AS AutoRefreshGeneration,payload::text AS Payload,base_version AS BaseVersion,content_sha256 AS Sha256,remember_mapping AS Remember,expires_at AS ExpiresAt FROM commerce.import_jobs WHERE owner_id=@OwnerId AND store_id=@StoreId AND id=@JobId", lease, tx, ct));
+        await AutomaticRefreshGuard.RequireAsync(c, tx, lease.OwnerId, lease.StoreId, input.AutoRefreshGeneration, ct);
         var payload = JsonSerializer.Deserialize<ImportJobPayload>(input.Payload, Json) ?? throw new InvalidOperationException("Aktarım verisi okunamadı.");
         if (input.FinancialVersion == 2 && payload.Lines.Any(x => x.Taxes is null))
             throw new StoreFlowException(422, "shopify_financials", ImportJobPolicy.Message("shopify_financials")!);
         var preview = new ImportPreview(lease.JobId, lease.StoreId, lease.OwnerId, input.BaseVersion, input.Sha256, input.ExpiresAt, payload.Lines, payload.Mapping, input.Remember, payload.Source, payload.Binding);
-        var published = await StoreRepository.PublishInTransactionAsync(c, tx, preview, ct);
+        var published = await StoreRepository.PublishInTransactionAsync(c, tx, preview, ct, input.AutoRefreshGeneration);
         var result = JsonSerializer.Serialize(published, Json);
         await c.ExecuteAsync(Cmd("UPDATE commerce.import_jobs SET status='succeeded',payload=NULL,fetch_spec=NULL,result=@result::jsonb,error_code=NULL,updated_at=clock_timestamp() WHERE owner_id=@OwnerId AND store_id=@StoreId AND id=@JobId; UPDATE operations.import_dispatch SET due_at=NULL,lease_id=NULL,lease_until=NULL,cleaned_at=clock_timestamp() WHERE owner_id=@OwnerId AND store_id=@StoreId AND job_id=@JobId", new { lease.OwnerId, lease.StoreId, lease.JobId, result }, tx, ct));
+        if(input.AutoRefreshGeneration is {} generation) await AutomaticRefreshGuard.SucceededAsync(c, tx, lease.OwnerId, lease.StoreId, generation, ct);
         await tx.CommitAsync(ct); return true;
     }
     public async Task FailClaimedAsync(ImportJobLease lease, string code, bool transient, CancellationToken ct)
@@ -181,11 +189,14 @@ public sealed partial class ImportJobRepository(DatabaseConnectionFactory factor
         var dispatch = await LockDispatch(c, tx, lease.OwnerId, lease.StoreId, lease.JobId, ct);
         if (dispatch.LeaseId != lease.LeaseId) return;
         var retry = transient && !state.Expired && dispatch.Attempts < ImportJobPolicy.AutomaticAttempts;
-        var retain = transient && !state.Expired && dispatch.Attempts < ImportJobPolicy.MaxAttempts;
+        var retain = transient && !state.Expired && dispatch.Attempts < ImportJobPolicy.MaxAttempts
+            && (state.AutoRefreshGeneration is null || retry);
         var status = state.Expired ? "expired" : retry ? state.Status : "failed";
         code = state.Expired ? "input_expired" : transient ? (dispatch.Attempts >= ImportJobPolicy.MaxAttempts ? "retry_limit" : "temporary_failure") : code;
+        if(state.AutoRefreshGeneration is not null && transient && !retry && !state.Expired) code="retry_limit";
         var delay = TimeSpan.FromSeconds(Math.Min(60, 5 * Math.Pow(2, Math.Max(0, dispatch.Attempts - 1))));
         await c.ExecuteAsync(Cmd("UPDATE commerce.import_jobs SET status=@status,error_code=@code,payload=CASE WHEN @retain THEN payload ELSE NULL END,fetch_spec=CASE WHEN @retain THEN fetch_spec ELSE NULL END,updated_at=clock_timestamp() WHERE owner_id=@OwnerId AND store_id=@StoreId AND id=@JobId; UPDATE operations.import_dispatch SET due_at=CASE WHEN @retry THEN clock_timestamp()+@delay ELSE NULL END,lease_id=NULL,lease_until=NULL WHERE owner_id=@OwnerId AND store_id=@StoreId AND job_id=@JobId", new { lease.OwnerId, lease.StoreId, lease.JobId, status, code, retain, retry, delay }, tx, ct));
+        if(state.AutoRefreshGeneration is not null && !retry) await AutomaticRefreshGuard.StopAsync(c, tx, lease.OwnerId, lease.StoreId, code, ct, state.AutoRefreshGeneration);
         await tx.CommitAsync(ct);
     }
     private static async Task ExpireStore(NpgsqlConnection c, NpgsqlTransaction tx, string owner, Guid store, CancellationToken ct)
@@ -212,6 +223,8 @@ public sealed partial class ImportJobRepository(DatabaseConnectionFactory factor
         if (state.Expired) await ExpireStore(c, tx, reference.OwnerId, reference.StoreId, ct);
         else if (state.Status is ("queued" or "preparing") && dispatch.Attempts >= ImportJobPolicy.MaxAttempts)
             await c.ExecuteAsync(Cmd("UPDATE commerce.import_jobs SET status='failed',payload=NULL,fetch_spec=NULL,error_code='retry_limit',updated_at=clock_timestamp() WHERE owner_id=@OwnerId AND store_id=@StoreId AND id=@JobId; UPDATE operations.import_dispatch SET due_at=NULL,lease_id=NULL,lease_until=NULL WHERE owner_id=@OwnerId AND store_id=@StoreId AND job_id=@JobId", reference, tx, ct));
+        if(state.AutoRefreshGeneration is not null && (state.Expired || dispatch.Attempts>=ImportJobPolicy.MaxAttempts))
+            await AutomaticRefreshGuard.StopAsync(c,tx,reference.OwnerId,reference.StoreId,state.Expired ? "input_expired" : "retry_limit",ct,state.AutoRefreshGeneration);
         await c.ExecuteAsync(Cmd("DELETE FROM commerce.import_jobs WHERE owner_id=@OwnerId AND store_id=@StoreId AND id=@JobId AND created_at<clock_timestamp()-interval '30 days' AND payload IS NULL AND fetch_spec IS NULL", reference, tx, ct));
         await tx.CommitAsync(ct);
     }

@@ -20,6 +20,11 @@ public static class StoreConnectionEndpoints
         if(!StorePlatform.Enabled(app.Configuration)) return;
         var group=app.MapGroup("/api/stores/{storeId:guid}/connections/shopify").RequireAuthorization().RequireCors("StoreClient").RequireRateLimiting("StoreRead");
         group.MapGet("/",async(Guid storeId,HttpContext c,StoreConnectionService service,CancellationToken ct)=>Results.Ok(await service.GetAsync(Owner(c),storeId,ct)));
+        group.MapPut("/automatic-refresh",async(Guid storeId,SetAutomaticRefresh body,HttpContext c,StoreService stores,IAutomaticRefreshRepository refresh,CancellationToken ct)=>
+        {
+            await stores.RequireAsync(Owner(c),storeId,ct);
+            return Results.Ok(await refresh.SetAsync(Owner(c),storeId,body.Enabled,ct));
+        }).RequireRateLimiting("StoreConnect");
         group.MapPost("/orders", async (Guid storeId, HttpContext c, IShopifyConnectionFlow flow,
             ECommerceAnalytics.Application.Stores.Jobs.IImportJobRepository jobs, StoreService stores, CancellationToken ct) =>
         {

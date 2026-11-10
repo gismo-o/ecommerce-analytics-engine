@@ -173,3 +173,7 @@ Resmi kaynaklar: [standalone OAuth](https://shopify.dev/docs/apps/build/authenti
 ## Siparişleri alma
 
 Bağlantı tamamlandıktan sonra [sipariş aktarımı](shopify-order-import.md) ile son 30 günü hazırlayabilirsin. Yeni akış migration 0011 gerektirir; mevcut raporların kullanıcı onayı gelmeden değişmez.
+
+İlk raporu yayımladıktan sonra [otomatik güncellemeyi](shopify-automatic-refresh.md)
+ayrıca açabilirsin. Bu seçenek migration `0013` gerektirir. Açık onaydan sonra
+doğrulanan son 30 günlük raporlar yaklaşık saatte bir yenilenir.

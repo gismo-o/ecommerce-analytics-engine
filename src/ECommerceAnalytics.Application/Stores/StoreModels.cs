@@ -33,8 +33,10 @@ public sealed record PreviewResponse(Guid Id, DateTimeOffset ExpiresAt, long Bas
 public sealed record PublishResult(Guid ImportId, long Version, bool AlreadyPublished, string? MappingMemory = null);
 public sealed record ConfirmImport(bool RememberMapping = false);
 
+public sealed record StoreSnapshot(Store Store, IReadOnlyList<SalesLine> Lines, ImportSource? Source);
 public interface IStoreRepository
 {
+    Task<StoreSnapshot> ReadSnapshotAsync(string ownerId, Guid storeId, CancellationToken ct);
     Task<IReadOnlyList<Store>> ListAsync(string ownerId, CancellationToken ct);
     Task<Store?> GetAsync(string ownerId, Guid storeId, CancellationToken ct);
     Task<Store> CreateAsync(string ownerId, CreateStore request, CancellationToken ct);
