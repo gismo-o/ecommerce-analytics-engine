@@ -80,6 +80,21 @@ public sealed class StoreImportTests
         Assert.Equal(810m, summary.GetProperty("netSales").GetDecimal());
     }
     [Fact]
+    public void Volume_ranking_includes_a_low_revenue_product_outside_the_sales_ranking()
+    {
+        var template = Assert.Single(Parse(Row).Lines) with { DiscountAmount = 0, RefundAmount = 0 };
+        var lines = Enumerable.Range(0, 100).Select(i => template with { Sku = $"P{i:D3}", LineNumber = i + 1 })
+            .Append(template with { Sku = "UCUZ", LineNumber = 101, Quantity = 99, UnitPrice = 1 }).ToArray();
+        var store = new Store(Guid.NewGuid(), "Deneme", "TRY", "Europe/Istanbul", Guid.NewGuid(), 1, DateTime.UtcNow);
+        var report = JsonSerializer.SerializeToElement(StoreReportBuilder.Build(store, lines, "all"));
+        Assert.DoesNotContain(report.GetProperty("products").EnumerateArray(), p => p.GetProperty("sku").GetString() == "UCUZ");
+        var volume = report.GetProperty("productsByUnits");
+        Assert.Equal(100, volume.GetArrayLength());
+        Assert.Equal("UCUZ", volume[0].GetProperty("sku").GetString());
+        Assert.Equal("P000", volume[1].GetProperty("sku").GetString());
+    }
+
+    [Fact]
     public void Segment_rankings_include_customers_outside_the_overall_top_hundred()
     {
         var template = Assert.Single(Parse(Row).Lines);

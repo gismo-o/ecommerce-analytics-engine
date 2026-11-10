@@ -1,4 +1,4 @@
-import type { Customer, Report } from "../types";
+import type { Customer, Product, Report } from "../types";
 export function validatePrivateReport(
   raw: unknown,
   store: { id: string; currency: string },
@@ -8,6 +8,8 @@ export function validatePrivateReport(
   const finite = (x: unknown) => typeof x === "number" && Number.isFinite(x);
   const validCustomer = (c: Customer) => c != null && typeof c.id === "string" &&
     finite(c.netSales) && finite(c.frequency) && finite(c.recencyDays);
+  const validProduct = (p: Product) => p != null && typeof p.sku === "string" &&
+    typeof p.name === "string" && finite(p.netSales) && finite(p.unitsSold);
   const amounts = [
     "grossSales",
     "credits",
@@ -68,14 +70,9 @@ export function validatePrivateReport(
         !finite(d.netSales) ||
         !finite(d.grossSales),
     ) ||
-    r.products.some(
-      (p) =>
-        !p ||
-        typeof p.sku !== "string" ||
-        typeof p.name !== "string" ||
-        !finite(p.netSales) ||
-        !finite(p.unitsSold),
-    ) ||
+    r.products.some(p => !validProduct(p)) ||
+    (r.productsByUnits != null && (!Array.isArray(r.productsByUnits) ||
+      r.productsByUnits.length > 100 || r.productsByUnits.some(p => !validProduct(p)))) ||
     r.customers.some(c => !validCustomer(c)) ||
     r.segments.some(group => !group || (group.customers != null && (
       source != null || !Array.isArray(group.customers) || !Number.isSafeInteger(group.count) ||
