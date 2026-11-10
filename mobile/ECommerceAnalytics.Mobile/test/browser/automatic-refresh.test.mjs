@@ -18,7 +18,7 @@ test("Otomatik rapor güncellemesi açık onay ister ve tek işlemle durdurulur"
     function App(){const[state,setState]=useState(initial);const[busy,setBusy]=useState(false);
       window.fixture=(ready)=>setState({...initial,canEnable:ready});
       return <div style={{padding:20,fontFamily:"Arial,sans-serif"}}><h2>Shopify raporların</h2>
-      <AutomaticRefreshPanel state={state} disabled={busy} onChange={async(enabled)=>{
+      <AutomaticRefreshPanel timeZone="Europe/Istanbul" state={state} disabled={busy} onChange={async(enabled)=>{
         window.changes.push(enabled);setBusy(true);
         try{if(window.failChange)throw new Error("Sunucuya ulaşılamadı. Tekrar deneyebilirsin.");
         setState({...state,enabled,nextRunAt:enabled?"2026-11-10T16:00:00Z":null});}finally{setBusy(false);}
@@ -39,6 +39,7 @@ test("Otomatik rapor güncellemesi açık onay ister ve tek işlemle durdurulur"
       await mkdir(artifacts,{recursive:true});await page.screenshot({path:resolve(artifacts,"automatic-refresh-consent.png")});
       await page.getByRole("button",{name:"Onayla ve otomatiği aç",exact:true}).click();await page.getByText("Otomatik güncelleme açık",{exact:true}).waitFor();
       assert.deepEqual(await page.evaluate(()=>window.changes),[true]);await page.getByText(/yaklaşık saatte bir/).waitFor();
+      await page.getByText(/Sonraki kontrol: .*19:00 .*Europe\/Istanbul/).waitFor();
       await page.screenshot({path:resolve(artifacts,"automatic-refresh-enabled.png")});
     });
     await t.test("kapatma isteği tek işlemle gönderilir",async()=>{

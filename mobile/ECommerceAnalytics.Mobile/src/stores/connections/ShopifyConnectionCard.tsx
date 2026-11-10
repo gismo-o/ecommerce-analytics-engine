@@ -226,7 +226,7 @@ export function ShopifyConnectionCard({
                     }
                   })} /></View>
               ) : <Text style={s.body}>Sipariş aktarımı sunucuda henüz açılmadı.</Text>}
-              {state.automaticRefresh ? <AutomaticRefreshPanel state={state.automaticRefresh} disabled={locked}
+              {state.automaticRefresh ? <AutomaticRefreshPanel timeZone={store.timeZone} state={state.automaticRefresh} disabled={locked}
                 onChange={async (enabled) => {
                   await act(async () => {
                     await client.setAutomaticRefresh(store, enabled); await load();

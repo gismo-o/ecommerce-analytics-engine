@@ -1,4 +1,5 @@
 import { ProductTaxDetails } from "./finance/ProductTaxDetails";
+import { storeTime } from "./storeTime";
 import { ImportSourceNotice } from "./connections/ImportSourceNotice";
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -377,6 +378,7 @@ export function StoreWorkspace({
     setWatchJobId(null);
   }
   const showForm = account && (creating || stores.length === 0) && !store;
+  const publishedTime = store && report ? storeTime(report.publishedAt, store.timeZone) : null;
   return (
     <SafeAreaView style={s.safe}>
       <View style={s.header}>
@@ -983,10 +985,12 @@ export function StoreWorkspace({
                             </Pressable>
                           ))}
                         </ScrollView>
-                        {report.source ? <ImportSourceNotice source={report.source} timeZone={store.timeZone} /> : <Text style={s.small}>
-                          {report.startDate} – {report.endDate} (bitiş hariç).
-                          Son yayımlanan tam dosyadan hesaplandı; canlı platform bağlantısı değildir.
-                        </Text>}
+                        <Text style={s.small}>Rapor dönemi: {report.startDate} – {report.endDate} (bitiş hariç).</Text>
+                        <Text style={s.small}>
+                          {report.source ? "Shopify raporu" : "CSV raporu"} · {store.timeZone}
+                          {publishedTime && ` · Yayımlanma: ${publishedTime}`}
+                        </Text>
+                        {report.source ? <ImportSourceNotice source={report.source} timeZone={store.timeZone} /> : null}
                         {renderReport(report)}
                       </>
                     ) : !busy ? (

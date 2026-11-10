@@ -1,9 +1,11 @@
 import React, { useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { storeTime } from "../storeTime";
 import type { AutomaticRefreshState } from "../client";
 
-export function AutomaticRefreshPanel({ state, disabled, onChange }: {
+export function AutomaticRefreshPanel({ state, timeZone, disabled, onChange }: {
   state: AutomaticRefreshState;
+  timeZone: string;
   disabled: boolean;
   onChange: (enabled: boolean) => Promise<void>;
 }) {
@@ -22,11 +24,13 @@ export function AutomaticRefreshPanel({ state, disabled, onChange }: {
     return <Pressable accessibilityRole="button" accessibilityState={{ disabled }} disabled={disabled}
       onPress={work} style={[s.button, disabled && { opacity: 0.5 }]}><Text style={s.link}>{label}</Text></Pressable>;
   }
+  const next = storeTime(state.nextRunAt, timeZone);
+  const last = storeTime(state.lastSucceededAt, timeZone);
   return <View style={s.panel}>
     <Text style={s.title}>Otomatik güncelleme {state.enabled ? "açık" : "kapalı"}</Text>
     {state.enabled ? <>
       <Text style={s.body}>Son 30 günün raporları yaklaşık saatte bir yenilenir. Uygulamayı açık tutman gerekmez.</Text>
-      <Text style={s.body}>{state.activeJobId ? "Yeni siparişler kontrol ediliyor. Son başarılı raporların kullanılabilir." : state.nextRunAt ? `Sonraki kontrol: ${new Date(state.nextRunAt).toLocaleString("tr-TR")}` : "Sonraki kontrol hazırlanıyor."}</Text>
+      <Text style={s.body}>{state.activeJobId ? "Yeni siparişler kontrol ediliyor. Son başarılı raporların kullanılabilir." : next ? `Sonraki kontrol: ${next} (${timeZone})` : "Sonraki kontrol hazırlanıyor."}</Text>
       {action("Otomatik güncellemeyi kapat", () => void change(false))}
     </> : state.canEnable ? <>
       <Text style={s.body}>Her seferinde sipariş alıp onaylaman gerekmesin. Açarsan doğrulanan raporlar sunucuda yenilenir.</Text>
@@ -36,7 +40,7 @@ export function AutomaticRefreshPanel({ state, disabled, onChange }: {
         {action("Vazgeç", () => setConfirm(false))}
       </> : action("Raporları otomatik güncelle", () => setConfirm(true))}
     </> : <Text style={s.body}>Önce Shopify'dan ilk raporunu alıp onayla. Sonra otomatik güncellemeyi açabilirsin.</Text>}
-    {state.lastSucceededAt ? <Text style={s.body}>Son otomatik güncelleme: {new Date(state.lastSucceededAt).toLocaleString("tr-TR")}</Text> : null}
+    {last ? <Text style={s.body}>Son otomatik güncelleme: {last} ({timeZone})</Text> : null}
     {state.message ? <Text style={s.body}>{state.message}</Text> : null}
     {error ? <Text style={s.error} accessibilityRole="alert">{error}</Text> : null}
   </View>;
