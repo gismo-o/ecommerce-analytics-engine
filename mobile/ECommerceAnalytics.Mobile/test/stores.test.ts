@@ -92,6 +92,12 @@ test("a private report must match the account-selected store, currency and perio
     cohorts: snapshots.reports.all.cohorts.slice(-6),
     countries: [],
   };
+  const withAnonymous = (orderCount: number, netSales: number) => ({
+    ...report, summary: { ...report.summary, anonymousSaleLines: 2, anonymousSales: { orderCount, netSales } },
+  });
+  assert.equal(validatePrivateReport(withAnonymous(1, 180), store, "all").summary.anonymousSales?.netSales, 180);
+  assert.throws(() => validatePrivateReport(withAnonymous(3, 180), store, "all"));
+  assert.throws(() => validatePrivateReport(withAnonymous(1, -1), store, "all"));
   assert.equal(validatePrivateReport(report, store, "all").currency, "TRY");
   assert.throws(() =>
     validatePrivateReport({ ...report, storeId: "other-store" }, store, "all"),

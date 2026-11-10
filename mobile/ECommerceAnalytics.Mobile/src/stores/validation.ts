@@ -22,6 +22,12 @@ export function validatePrivateReport(
     [tax.salesTax, tax.refundedTax, tax.netTax].every(value => finite(value) && value >= 0 && value <= 1e12 && Math.abs(value * 100 - Math.round(value * 100)) < 1e-6) &&
     tax.refundedTax <= tax.salesTax && Math.round(tax.salesTax * 100) - Math.round(tax.refundedTax * 100) === Math.round(tax.netTax * 100)
   );
+  const anonymous = r?.summary?.anonymousSales;
+  const validAnonymous = anonymous === undefined || (anonymous != null &&
+    Number.isSafeInteger(anonymous.orderCount) && anonymous.orderCount >= 0 &&
+    anonymous.orderCount <= r.summary.invoiceCount && anonymous.orderCount <= r.summary.anonymousSaleLines &&
+    finite(anonymous.netSales) && anonymous.netSales >= 0 && anonymous.netSales <= r.summary.netSales &&
+    (anonymous.orderCount > 0 || (anonymous.netSales === 0 && r.summary.anonymousSaleLines === 0)));
   const source = r?.source;
   const validSource = source == null || (
     source.kind === "shopify" && typeof source.shopDomain === "string" &&
@@ -34,7 +40,7 @@ export function validatePrivateReport(
     Array.isArray(r.cohorts) && r.cohorts.length === 0 && Array.isArray(r.customers) && r.customers.every(c => c?.segment === "active")
   );
   if (
-    !validSource || !validTax || !r ||
+    !validAnonymous || !validSource || !validTax || !r ||
     r.rulesVersion !== "store-csv-v1" ||
     r.storeId !== store.id ||
     r.currency !== store.currency ||

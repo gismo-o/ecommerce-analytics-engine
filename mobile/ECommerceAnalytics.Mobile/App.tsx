@@ -512,8 +512,10 @@ function Customers({
   const [view, setView] = useState<"rfm" | "cohorts">("rfm");
   const [segment, setSegment] = useState("all");
   const partial = report.source?.kind === "shopify";
+  const selectedGroup = partial ? undefined : report.segments.find(group => group.key === segment);
+  const totalCustomers = selectedGroup?.count ?? report.summary.customerCount;
   const customers = report.customers.filter(
-    (c) => partial || segment === "all" || c.segment === segment,
+    (c) => !selectedGroup || c.segment === selectedGroup.key,
   );
   return (
     <>
@@ -539,10 +541,10 @@ function Customers({
           >
             <Pressable
               onPress={() => setSegment("all")}
-              style={[s.filterChip, segment === "all" && s.filterSelected]}
+              style={[s.filterChip, !selectedGroup && s.filterSelected]}
             >
               <Text
-                style={[s.chipText, segment === "all" && { color: "white" }]}
+                style={[s.chipText, !selectedGroup && { color: "white" }]}
               >
                 Tümü
               </Text>
@@ -551,23 +553,29 @@ function Customers({
               <Pressable
                 key={g.key}
                 onPress={() => setSegment(g.key)}
-                style={[s.filterChip, segment === g.key && s.filterSelected]}
+                style={[s.filterChip, selectedGroup?.key === g.key && s.filterSelected]}
               >
                 <Text
-                  style={[s.chipText, segment === g.key && { color: "white" }]}
+                  style={[s.chipText, selectedGroup?.key === g.key && { color: "white" }]}
                 >
                   {segmentNames[g.key]} · {count(g.count)}
                 </Text>
               </Pressable>
             ))}
           </ScrollView>
+          {report.storeId && report.summary.anonymousSales && report.summary.anonymousSales.orderCount > 0 && (
+            <View style={s.card}>
+              <Text style={s.h2}>Müşteri kodu olmayan satışlar</Text>
+              <Text style={s.body}>{count(report.summary.anonymousSales.orderCount)} ödenmiş sipariş · {money(report.summary.anonymousSales.netSales)} net satış</Text>
+              <Text style={s.subtle}>Seçili dönemin satış toplamı bu siparişleri içerir. Müşteri kodu eksik olduğu için aşağıdaki listede görünmezler.</Text>
+            </View>
+          )}
           <Text style={s.subtle}>
-            Gruplar tüm döneme ait müşterileri, liste net satışta ilk 100 kişiyi
-            kapsar.
+            Seçili dönemde {selectedGroup ? "bu gruptaki" : "bilinen"} {count(totalCustomers)} müşteriden {count(customers.length)} kişi listeleniyor.
           </Text>
           <View style={s.card}>
             {customers.length === 0 ? (
-              <Empty text="Bu grupta listelenecek müşteri bulunamadı." />
+              <Empty text={totalCustomers > 0 ? "Bu gruptan hiçbir müşteri net satışa göre ilk 100 içinde yer almıyor." : "Bu dönemde listelenecek müşteri bulunamadı."} />
             ) : (
               customers.map((c) => (
                 <Pressable
@@ -601,14 +609,14 @@ function Customers({
               ))
             )}
           </View>
-          <View style={s.note}>
+          {!partial && <View style={s.note}>
             <Text style={s.noteTitle}>Müşterileri nasıl grupluyoruz?</Text>
             <Text style={s.noteText}>
               Sadık: en az 3 fatura, son alışveriş en fazla 60 gün önce. Yeni:
               tek fatura, en fazla 30 gün önce. Riskte: 90 günden uzun süredir
               alışveriş yok. Gün farkı seçili dönem bitişine göredir.
             </Text>
-          </View>
+          </View>}
         </>
       ) : (
         <>

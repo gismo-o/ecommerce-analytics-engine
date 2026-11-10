@@ -38,6 +38,7 @@ public static class StoreReportBuilder
         decimal Net(IEnumerable<SalesLine> x) => x.Sum(l => l.Gross - l.RefundAmount);
         var gross = Gross(selected);
         var refunds = selected.Sum(x => x.RefundAmount);
+        var anonymousLines = selected.Where(line => line.CustomerCode is null).ToArray();
         var invoices = selected.Select(x => x.OrderNumber).Distinct().Count();
         var customers = selected.Where(x => x.CustomerCode is not null).GroupBy(x => x.CustomerCode!)
             .Select(g =>
@@ -71,7 +72,8 @@ public static class StoreReportBuilder
             summary = new { taxes = SalesFinancialRules.SummarizeTaxes(lines, selected), grossSales = gross, credits = refunds, netSales = gross - refunds,
                 invoiceCount = invoices, customerCount = customers.Length, unitsSold = selected.Sum(x => (long)x.Quantity),
                 averageInvoice = invoices == 0 ? 0 : Math.Round(gross / invoices, 2),
-                creditRate = gross == 0 ? 0 : Math.Round(refunds * 100 / gross, 2), anonymousSaleLines = selected.Count(x => x.CustomerCode is null) },
+                creditRate = gross == 0 ? 0 : Math.Round(refunds * 100 / gross, 2), anonymousSaleLines = anonymousLines.Length,
+                anonymousSales = new { orderCount = anonymousLines.Select(line => line.OrderNumber).Distinct().Count(), netSales = Net(anonymousLines) } },
             daily,
             products = selected.GroupBy(x => x.Sku).Select(g => new { sku = g.Key,
                 name = g.OrderByDescending(x => x.OrderedAt).ThenBy(x => x.OrderNumber, StringComparer.Ordinal).First().ProductName,
