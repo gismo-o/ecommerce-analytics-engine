@@ -182,7 +182,7 @@ test(
       const previewUrl = (r) =>
         r.url().endsWith("/import-jobs/mapped") &&
         r.request().method() === "POST";
-      async function upload(name) {
+      async function upload(name, heading = "Dosyan hazır") {
         const response = page.waitForResponse(previewUrl);
         const chooser = page.waitForEvent("filechooser");
         await page
@@ -192,7 +192,7 @@ test(
           await chooser
         ).setFiles(resolve(repo, "database/imports/" + name));
         await checkPreview(await response);
-        await page.getByText("Dosyan hazır", { exact: true }).waitFor();
+        await page.getByText(heading, { exact: true }).waitFor();
         assert.equal(
           await page
             .getByRole("button", { name: /^Tarihleri nasıl okuyalım/ })
@@ -276,7 +276,20 @@ test(
           .getByRole("button", { name: "Raporlar", exact: true })
           .waitFor();
       }
-      await upload("sample-store-sales.csv");
+      // İlk yanıtta yalnızca son kullanma saatini geçmişe al. Yenileme gerçek API'yi kullanır.
+      await page.route("**/import-jobs/mapped", async route => {
+        const response = await route.fetch();
+        const job = await response.json();
+        job.preview.expiresAt = "2020-01-01T00:00:00Z";
+        await route.fulfill({ response, json: job });
+      }, { times: 1 });
+      await upload("sample-store-sales.csv", "Önizlemeyi yenilemen gerekiyor");
+      assert.equal(await page.getByRole("checkbox", { name: /Bu dosya tam satış/ }).isDisabled(), true);
+      assert.equal(await page.getByRole("button", { name: "Onayla ve raporları oluştur" }).isDisabled(), true);
+      const renewed = page.waitForResponse(previewUrl);
+      await page.getByRole("button", { name: "Önizlemeyi yenile", exact: true }).click();
+      await checkPreview(await renewed);
+      await page.getByText("Dosyan hazır", { exact: true }).waitFor();
       await page.reload();
       await page.getByRole("button", { name: "Kendi mağazamı aç" }).click();
       await page.getByText("Eşleme denemesi →", { exact: true }).click();

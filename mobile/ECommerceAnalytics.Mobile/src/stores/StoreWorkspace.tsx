@@ -4,6 +4,7 @@ import { ImportSourceNotice } from "./connections/ImportSourceNotice";
 import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  AppState,
   Platform,
   Pressable,
   ScrollView,
@@ -148,6 +149,26 @@ export function StoreWorkspace({
   const [period, setPeriod] = useState("all");
   const [dataTab, setDataTab] = useState(false);
   const [preview, setPreview] = useState<Preview | null>(null);
+  const [blockedPreview, setBlockedPreview] = useState<{ id: string; reason: string } | null>(null);
+  const markStale = React.useCallback((id: string) => {
+    setBlockedPreview({ id, reason: "Etkin rapor değişti." });
+  }, []);
+  useEffect(() => {
+    if (!preview) return;
+    const deadline = Date.parse(preview.expiresAt);
+    const check = () => {
+      if (!(Date.now() < deadline))
+        setBlockedPreview({ id: preview.id, reason: "Önizlemenin süresi doldu." });
+    };
+    check();
+    const timeout = setTimeout(check, Math.max(0, deadline - Date.now()));
+    const subscription = AppState.addEventListener("change", state => { if (state === "active") check(); });
+    return () => { clearTimeout(timeout); subscription.remove(); };
+  }, [preview]);
+  const previewProblem = preview && store && (
+    store.version > preview.baseVersion ? "Etkin rapor değişti." :
+    blockedPreview?.id === preview.id ? blockedPreview.reason : ""
+  );
   const [fileName, setFileName] = useState("");
   const [watchJobId, setWatchJobId] = useState<string | null>(null);
   const [jobsRevision, setJobsRevision] = useState(0);
@@ -243,7 +264,10 @@ export function StoreWorkspace({
       setError((e as Error).message);
       if (e instanceof ApiError) {
         setRowErrors(e.errors);
-        if ([409, 410].includes(e.status)) {
+        if (preview && e.status === 410 && ["input_expired", "preview_expired"].includes(e.code)) {
+          setBlockedPreview({ id: preview.id, reason: "Önizlemenin süresi doldu." });
+          setAcknowledged(false);
+        } else if ([409, 410].includes(e.status)) {
           setPreview(null);
           setMappingMemory(null);
           setPendingFile(null);
@@ -732,6 +756,7 @@ export function StoreWorkspace({
                         bytes={pendingFile.bytes}
                         fileName={pendingFile.name}
                         disabled={busy}
+                        needsRenewal={!!previewProblem}
                         onInvalidate={() => {
                           setPreview(null);
                           setMappingMemory(null);
@@ -782,12 +807,12 @@ export function StoreWorkspace({
                             }
                           />
                         ) : null}
-                        {client && preview.baseVersion > 0 && (
-                          store.version > preview.baseVersion
-                            ? <Text style={s.body}>Etkin rapor değişti. Güncel karşılaştırma için yeniden önizle.</Text>
-                            : <PreviewComparison key={`${base}:${account.id}:${store.id}:${preview.id}:${preview.baseVersion}`}
-                                client={client} store={store} preview={preview} report={report} onSessionExpired={expireSession} />
-                        )}
+                        {previewProblem ? <Text accessibilityRole="alert" style={s.body}>
+                          {previewProblem} {pendingFile ? "Aynı dosya ve seçimlerle önizlemeyi yenile." : preview.source ? "Shopify siparişlerini yeniden alıp kontrol et." : "Yeni bir önizleme için satış dosyanı tekrar seç."}
+                        </Text> : client && preview.baseVersion > 0 ? (
+                          <PreviewComparison key={`${base}:${account.id}:${store.id}:${preview.id}:${preview.baseVersion}`}
+                            client={client} store={store} preview={preview} report={report} onSessionExpired={expireSession} onStale={markStale} />
+                        ) : null}
                         <View style={s.previewTotal}>
                           <Text style={s.body}>{preview.taxes ? "Vergi hariç net ürün satışı" : "Net ürün satışı"}</Text>
                           <Text style={s.totalValue}>
@@ -819,7 +844,7 @@ export function StoreWorkspace({
                           </View>
                         ))}
                         {preview.taxes ? <ProductTaxDetails taxes={preview.taxes} formatMoney={value => money(value, false, store.currency)} /> : null}
-                        <Text style={s.small}>
+                        {!previewProblem && <Text style={s.small}>
                           Önizleme{" "}
                           {new Date(preview.expiresAt).toLocaleString("tr-TR", {
                             day: "2-digit",
@@ -828,24 +853,29 @@ export function StoreWorkspace({
                             minute: "2-digit",
                           })}{" "}
                           tarihine kadar geçerli. Şu anda raporların değişmedi.
-                        </Text>
+                        </Text>}
                         <Pressable
                           accessibilityRole="checkbox"
-                          accessibilityState={{ checked: acknowledged }}
-                          aria-checked={acknowledged}
+                          disabled={!!previewProblem}
+                          accessibilityState={{ checked: acknowledged && !previewProblem, disabled: !!previewProblem }}
+                          aria-checked={acknowledged && !previewProblem}
                           onPress={() => setAcknowledged(!acknowledged)}
                           style={s.note}
                         >
                           <Text style={s.body}>
-                            {acknowledged ? "☑" : "☐"}{" "}
+                            {acknowledged && !previewProblem ? "☑" : "☐"}{" "}
                             {preview.source ? "Aktif raporlarımın yalnızca bu 30 günlük Shopify dönemiyle değişeceğini biliyorum. Önceki verilerle birleştirilmez." : "Bu dosya tam satış geçmişimdir. Onayladığımda aktif raporların bu dosyayla değişeceğini biliyorum."}
                           </Text>
                         </Pressable>
                         <Button
                           label="Onayla ve raporları oluştur"
-                          disabled={busy || !acknowledged}
+                          disabled={busy || !acknowledged || !!previewProblem}
                           action={() =>
                             act(async () => {
+                              if (!(Date.now() < Date.parse(preview.expiresAt))) {
+                                setBlockedPreview({ id: preview.id, reason: "Önizlemenin süresi doldu." });
+                                return;
+                              }
                               if (preview.jobId) {
                                 await client!.queueImport(
                                   store,

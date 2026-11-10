@@ -42,6 +42,7 @@ export function CsvMappingEditor({
   bytes,
   fileName,
   disabled,
+  needsRenewal = false,
   onInvalidate,
   onPreview,
   onRememberChange,
@@ -52,6 +53,7 @@ export function CsvMappingEditor({
   bytes: Uint8Array;
   fileName: string;
   disabled: boolean;
+  needsRenewal?: boolean;
   onInvalidate: () => void;
   onPreview: (preview: Preview, memory: MappingMemory) => void;
   onRememberChange: (remember: boolean) => void;
@@ -300,11 +302,11 @@ export function CsvMappingEditor({
     <View style={s.card}>
       <View style={s.row}>
         <View style={s.badge}>
-          <Text style={s.badgeText}>{hasPreview ? "✓" : "↥"}</Text>
+          <Text style={s.badgeText}>{hasPreview && !needsRenewal ? "✓" : "↥"}</Text>
         </View>
         <View style={s.flex}>
           <Text style={s.heading}>
-            {hasPreview
+            {needsRenewal ? "Önizlemeyi yenilemen gerekiyor" : hasPreview
               ? "Dosyan hazır"
               : busy
                 ? "Rapor önizlemesi hazırlanıyor…"
@@ -340,7 +342,7 @@ export function CsvMappingEditor({
           yok.
         </Text>
       )}
-      {hasPreview && (
+      {hasPreview && !needsRenewal && (
         <Text style={s.body}>
           Aşağıdaki tutarları kontrol et. Dosya ayarlarını istersen
           inceleyebilirsin.
@@ -442,7 +444,7 @@ export function CsvMappingEditor({
           </Text>
         </View>
       )}
-      {!hasPreview && !busy && (
+      {(!hasPreview || needsRenewal) && !busy && (
         <>
           {!canPreview && (
             <Text style={s.small}>
@@ -462,7 +464,7 @@ export function CsvMappingEditor({
             <Text style={s.buttonText}>
               {rowErrors.length
                 ? "Düzeltmeleri kontrol et"
-                : "Önizlemeyi hazırla"}
+                : needsRenewal ? "Önizlemeyi yenile" : "Önizlemeyi hazırla"}
             </Text>
           </Pressable>
         </>

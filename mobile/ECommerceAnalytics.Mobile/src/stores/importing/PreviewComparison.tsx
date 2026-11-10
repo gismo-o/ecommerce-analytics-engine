@@ -9,10 +9,11 @@ type Props = {
   store: Store;
   preview: Preview;
   report: Report | null;
+  onStale: (id: string) => void;
   onSessionExpired: () => void;
 };
 
-export function PreviewComparison({ client, store, preview, report, onSessionExpired }: Props) {
+export function PreviewComparison({ client, store, preview, report, onSessionExpired, onStale }: Props) {
   const cached = report?.period === "all" && report.storeId === store.id &&
     report.currency === store.currency && report.snapshotVersion === preview.baseVersion ? report : null;
   const [loaded, setLoaded] = useState<Report | null>(null);
@@ -23,14 +24,15 @@ export function PreviewComparison({ client, store, preview, report, onSessionExp
     client.report(store, "all").then(result => {
       if (!active) return;
       if (result.snapshotVersion === preview.baseVersion) setLoaded(result);
-      else setMessage("Etkin rapor değişti. Güncel karşılaştırma için yeniden önizle.");
+      else if (result.snapshotVersion !== undefined && result.snapshotVersion > preview.baseVersion) onStale(preview.id);
+      else setMessage("Bu rapor sürümüyle karşılaştırma yapılamıyor.");
     }).catch(error => {
       if (!active) return;
       if (error instanceof ApiError && error.status === 401) onSessionExpired();
       else setMessage("Etkin rapor okunamadığı için karşılaştırma gösterilemiyor.");
     });
     return () => { active = false; };
-  }, [client, store, preview.baseVersion, cached, onSessionExpired]);
+  }, [client, store, preview.baseVersion, cached, onSessionExpired, onStale, preview.id]);
 
   const baseline = cached ?? loaded;
   if (!baseline) return <Text style={s.body}>{message || "Etkin raporla karşılaştırılıyor…"}</Text>;
