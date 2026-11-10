@@ -36,7 +36,7 @@ public sealed class ImportJobDispatcher(IImportDispatchQueue queue, IImportJobRe
         catch (Exception ex)
         {
             var transient = ex is TimeoutException or OperationCanceledException || ex is NpgsqlException { IsTransient: true } || ex is StoreFlowException { Status: 503 };
-            var code = ex is StoreFlowException flow && flow.Code is "snapshot_changed" or "import_limit" or "input_expired" or "automatic_stopped" or "shopify_empty" or "shopify_limit" or "shopify_currency" or "shopify_reconnect" or "shopify_unsupported" or "shopify_response" or "shopify_tax_included" or "shopify_financials"
+            var code = ex is StoreFlowException flow && flow.Code is "snapshot_changed" or "import_limit" or "input_expired" or "automatic_stopped" or "shopify_empty" or "shopify_limit" or "shopify_currency" or "shopify_order_access" or "shopify_reconnect" or "shopify_unsupported" or "shopify_response" or "shopify_tax_included" or "shopify_financials"
                 ? flow.Code : transient ? "temporary_failure" : "processing_failed";
             // SQL hata ayrıntısı satış veya müşteri alanı içerebilir; yalnızca sınırlı hata kodunu yaz.
             logger.LogWarning("Aktarım {JobId}, deneme {Attempt}: {ErrorCode}", lease.JobId, lease.Attempts, code);
