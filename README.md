@@ -168,3 +168,12 @@ ayrı GBP `retail` şeması ve React Native/Expo mobil istemci eklenir.
 [veri kaynağı ve hesaplama kuralları](docs/database/online-retail.md).
 Mobil istemci dahil edilen gerçek-veri raporlarıyla başlayabilir; .NET API bağlantısı
 isteğe bağlıdır. Fiziksel cihaz kontrolü ve imzalı uygulama yayını ayrı adımlardır.
+
+## Private Store CSV Beta
+
+The mobile **Mağazam** flow adds account sign-in, owned stores, bounded CSV validation
+and confirmed private sales snapshots. It is separate from the UCI demo.
+See [local setup, CSV contract and hosting gates](docs/operations/store-onboarding.md).
+
+Account email confirmation and password recovery use a transactional, encrypted
+email outbox. See [development inbox and operator setup](docs/operations/account-email.md).

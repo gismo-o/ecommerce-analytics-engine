@@ -23,6 +23,7 @@ using ECommerceAnalytics.Infrastructure.Analytics.Revenue.Summary;
 using ECommerceAnalytics.Infrastructure.Analytics.Revenue.Trends;
 using ECommerceAnalytics.Infrastructure.Persistence;
 using Microsoft.Extensions.Options;
+using ECommerceAnalytics.Api.Stores;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddScoped<ECommerceAnalytics.Infrastructure.Retail.PublicRetailRepository>();
@@ -40,6 +41,7 @@ if (string.IsNullOrWhiteSpace(connectionString))
 }
 
 // Uygulama boyunca paylaşılan bağlantı havuzu.
+builder.AddStorePlatform(connectionString);
 builder.Services.AddSingleton<DatabaseConnectionFactory>(
     _ => new DatabaseConnectionFactory(connectionString));
 
@@ -134,83 +136,92 @@ if (app.Environment.IsDevelopment())
     });
 }
 
-app.UseHttpsRedirection();
 app.UseCors();
+app.UseStorePlatform();
+app.UseHttpsRedirection();
+app.MapStoreAccounts();
+app.MapPrivateStores();
+app.MapStoreImports();
 
 app.MapOperationalHealthEndpoints();
 ECommerceAnalytics.Api.Retail.PublicRetailEndpoints.MapPublicRetailEndpoints(app);
 
-// Günlük ve aylık gelir analizi.
-app.MapGet("/api/analytics/revenue", async (
-    HttpRequest request,
-    IRevenueService revenueService,
-    CancellationToken cancellationToken) =>
+// Private beta hosts expose only owned store data and the explicitly public UCI archive.
+if (!StorePlatform.Enabled(app.Configuration) || app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testing"))
 {
-    if (!RevenueRequestParser.TryParse(
-        request.Query,
-        out var query,
-        out var errors))
+    // Günlük ve aylık gelir analizi.
+    app.MapGet("/api/analytics/revenue", async (
+        HttpRequest request,
+        IRevenueService revenueService,
+        CancellationToken cancellationToken) =>
     {
-        return Results.ValidationProblem(
-            errors,
-            type: "about:blank",
-            title: "İstek parametreleri geçersiz.",
-            statusCode: StatusCodes.Status400BadRequest);
-    }
+        if (!RevenueRequestParser.TryParse(
+            request.Query,
+            out var query,
+            out var errors))
+        {
+            return Results.ValidationProblem(
+                errors,
+                type: "about:blank",
+                title: "İstek parametreleri geçersiz.",
+                statusCode: StatusCodes.Status400BadRequest);
+        }
 
-    var response = await revenueService.GetRevenueAsync(
-        query!,
-        cancellationToken);
+        var response = await revenueService.GetRevenueAsync(
+            query!,
+            cancellationToken);
 
-    return Results.Ok(response);
-})
-.WithName("GetRevenueAnalytics")
-.Produces<RevenueResponse>(StatusCodes.Status200OK)
-.ProducesValidationProblem(StatusCodes.Status400BadRequest)
-.ProducesProblem(StatusCodes.Status500InternalServerError);
+        return Results.Ok(response);
+    })
+    .WithName("GetRevenueAnalytics")
+    .Produces<RevenueResponse>(StatusCodes.Status200OK)
+    .ProducesValidationProblem(StatusCodes.Status400BadRequest)
+    .ProducesProblem(StatusCodes.Status500InternalServerError);
 
-// Güncellik bilgisiyle önceden hesaplanmış gelir özeti.
-app.MapRevenueSummaryEndpoints();
+    // Güncellik bilgisiyle önceden hesaplanmış gelir özeti.
+    app.MapRevenueSummaryEndpoints();
 
-// Kümülatif gelir ve hareketli ortalama.
-app.MapRevenueTrendEndpoints();
+    // Kümülatif gelir ve hareketli ortalama.
+    app.MapRevenueTrendEndpoints();
 
-// Ürün sıralaması ve kategori performansı.
-app.MapSalesAnalyticsEndpoints();
+    // Ürün sıralaması ve kategori performansı.
+    app.MapSalesAnalyticsEndpoints();
 
-// Müşteri RFM analizi.
-app.MapRfmEndpoints();
+    // Müşteri RFM analizi.
+    app.MapRfmEndpoints();
 
-// Müşteri cohort ve retention analizi.
-app.MapCohortEndpoints();
+    // Müşteri cohort ve retention analizi.
+    app.MapCohortEndpoints();
 
-var summaries = new[]
-{
-    "Freezing",
-    "Bracing",
-    "Chilly",
-    "Cool",
-    "Mild",
-    "Warm",
-    "Balmy",
-    "Hot",
-    "Sweltering",
-    "Scorching"
-};
+    var summaries = new[]
+    {
+        "Freezing",
+        "Bracing",
+        "Chilly",
+        "Cool",
+        "Mild",
+        "Warm",
+        "Balmy",
+        "Hot",
+        "Sweltering",
+        "Scorching"
+    };
 
-app.MapGet("/weatherforecast", () =>
-{
-    var forecast = Enumerable.Range(1, 5)
-        .Select(index => new WeatherForecast(
-            DateOnly.FromDateTime(DateTime.Now.AddDays(index)),
-            Random.Shared.Next(-20, 55),
-            summaries[Random.Shared.Next(summaries.Length)]
-        ))
-        .ToArray();
+    app.MapGet("/weatherforecast", () =>
+    {
+        var forecast = Enumerable.Range(1, 5)
+            .Select(index => new WeatherForecast(
+                DateOnly.FromDateTime(DateTime.Now.AddDays(index)),
+                Random.Shared.Next(-20, 55),
+                summaries[Random.Shared.Next(summaries.Length)]
+            ))
+            .ToArray();
 
-    return forecast;
-})
-.WithName("GetWeatherForecast");
+        return forecast;
+    })
+    .WithName("GetWeatherForecast");
+
+}
 
 app.Run();
 

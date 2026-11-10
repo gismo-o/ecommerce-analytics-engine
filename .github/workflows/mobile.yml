@@ -25,4 +25,16 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+      - name: Tarayıcı testini hazırla
+        run: npx playwright install --with-deps --only-shell chromium
+      - name: Gerçek tarayıcı isteklerini doğrula
+        run: npm run test:browser
       - run: npm run export:web
+      - name: Aktarım ekranı görüntülerini sakla
+        if: always()
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: import-ux-${{ github.run_id }}
+          path: artifacts/import-ux/
+          if-no-files-found: warn
+          retention-days: 7

@@ -2,7 +2,7 @@
   "expo": {
     "name": "Commerce Analytics",
     "slug": "commerce-analytics-mobile",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "backgroundColor": "#F4F7FB",
@@ -14,6 +14,10 @@
       "package": "com.ecommerceanalytics.mobile",
       "edgeToEdgeEnabled": true
     },
-    "web": { "name": "Commerce Analytics", "bundler": "metro" }
+    "web": {
+      "name": "Commerce Analytics",
+      "bundler": "metro"
+    },
+    "plugins": ["expo-secure-store"]
   }
 }

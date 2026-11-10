@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Linking,
   Modal,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -29,11 +30,19 @@ import type { Customer, Dataset, Manifest, Product, Report } from "./src/types";
 import {
   count,
   loadRemote,
-  money,
   monthName,
   normalizeApiUrl,
   segmentNames,
 } from "./src/data";
+
+import { CurrencyContext, useMoney } from "./src/currency";
+import { StoreWorkspace } from "./src/stores/StoreWorkspace";
+import { AccountLinkScreen } from "./src/accounts/AccountLinkScreen";
+import {
+  accountWebOrigin,
+  parseAccountLink,
+  type AccountLink,
+} from "./src/accounts/links";
 
 const bundled = snapshots as unknown as Dataset;
 const C = {
@@ -99,6 +108,7 @@ function Empty({ text }: { text: string }) {
 }
 
 function Trend({ report }: { report: Report }) {
+  const money = useMoney();
   const { width } = useWindowDimensions();
   const chartWidth = Math.min(width, 480) - 84;
   const h = 142;
@@ -122,7 +132,10 @@ function Trend({ report }: { report: Report }) {
   const active = selected === null ? null : report.daily[selected];
   return (
     <View style={s.card}>
-      <SectionTitle title="Satış eğilimi" detail="Net satış · GBP" />
+      <SectionTitle
+        title="Satış eğilimi"
+        detail={`Net satış · ${report.currency}`}
+      />
       <View style={s.chartTop}>
         <View>
           <Text style={s.caption}>
@@ -240,6 +253,7 @@ function Overview({
   report: Report;
   onProducts: () => void;
 }) {
+  const money = useMoney();
   const m = report.summary;
   return (
     <>
@@ -258,7 +272,11 @@ function Overview({
         <Text style={s.heroValue} adjustsFontSizeToFit numberOfLines={1}>
           {money(m.netSales)}
         </Text>
-        <Text style={s.heroSub}>Brüt satış − iptal/kredi notları</Text>
+        <Text style={s.heroSub}>
+          {report.storeId
+            ? "Brüt satış − iadeler"
+            : "Brüt satış − iptal/kredi notları"}
+        </Text>
         <View style={s.heroDivider} />
         <View style={s.rowBetween}>
           <View>
@@ -266,16 +284,18 @@ function Overview({
             <Text style={s.heroDetail}>{money(m.grossSales, true)}</Text>
           </View>
           <View>
-            <Text style={s.heroSmall}>İptal/kredi notları</Text>
+            <Text style={s.heroSmall}>
+              {report.storeId ? "İade tutarı" : "İptal/kredi notları"}
+            </Text>
             <Text style={s.heroDetail}>{money(m.credits, true)}</Text>
           </View>
-          <Pill dark>GBP</Pill>
+          <Pill dark>{report.currency}</Pill>
         </View>
       </LinearGradient>
       <View style={s.kpiGrid}>
         {[
           {
-            label: "Satış faturası",
+            label: report.storeId ? "Ödenmiş sipariş" : "Satış faturası",
             value: count(m.invoiceCount),
             icon: "receipt-outline" as IconName,
             tint: "#EDF1FF",
@@ -296,7 +316,7 @@ function Overview({
             color: "#BD7B2F",
           },
           {
-            label: "Ortalama fatura",
+            label: report.storeId ? "Ortalama sipariş" : "Ortalama fatura",
             value: money(m.averageInvoice),
             icon: "wallet-outline" as IconName,
             tint: "#F0EDFC",
@@ -322,7 +342,7 @@ function Overview({
         <View style={s.flex}>
           <Text style={s.insightTitle}>Rakamların arkasında</Text>
           <Text style={s.insightText}>
-            İptal/kredi notları brüt satışın %
+            {report.storeId ? "İadeler" : "İptal/kredi notları"} brüt satışın %
             {m.creditRate.toLocaleString("tr-TR")}’i. Net satış, kâr anlamına
             gelmez.
           </Text>
@@ -367,28 +387,30 @@ function Overview({
           </View>
         ))}
       </View>
-      <View style={s.card}>
-        <SectionTitle title="Satışların coğrafyası" detail="Net satış" />
-        {report.countries.slice(0, 5).map((c, i) => (
-          <View key={c.name} style={s.countryRow}>
-            <View style={s.rowBetween}>
-              <Text style={s.body}>{c.name}</Text>
-              <Text style={s.listValue}>{money(c.netSales, true)}</Text>
+      {report.countries.length > 0 && (
+        <View style={s.card}>
+          <SectionTitle title="Satışların coğrafyası" detail="Net satış" />
+          {report.countries.slice(0, 5).map((c, i) => (
+            <View key={c.name} style={s.countryRow}>
+              <View style={s.rowBetween}>
+                <Text style={s.body}>{c.name}</Text>
+                <Text style={s.listValue}>{money(c.netSales, true)}</Text>
+              </View>
+              <View style={s.barTrack}>
+                <View
+                  style={[
+                    s.barFill,
+                    {
+                      width: `${(Math.max(0, c.netSales) / Math.max(1, report.countries[0]?.netSales)) * 100}%`,
+                      backgroundColor: i ? "#98CFC1" : C.teal,
+                    },
+                  ]}
+                />
+              </View>
             </View>
-            <View style={s.barTrack}>
-              <View
-                style={[
-                  s.barFill,
-                  {
-                    width: `${(Math.max(0, c.netSales) / Math.max(1, report.countries[0]?.netSales)) * 100}%`,
-                    backgroundColor: i ? "#98CFC1" : C.teal,
-                  },
-                ]}
-              />
-            </View>
-          </View>
-        ))}
-      </View>
+          ))}
+        </View>
+      )}
     </>
   );
 }
@@ -400,6 +422,7 @@ function ProductList({
   report: Report;
   onSelect: (p: Product) => void;
 }) {
+  const money = useMoney();
   const [search, setSearch] = useState("");
   const [metric, setMetric] = useState<"netSales" | "unitsSold">("netSales");
   const items = useMemo(
@@ -482,6 +505,7 @@ function Customers({
   report: Report;
   onSelect: (c: Customer) => void;
 }) {
+  const money = useMoney();
   const [view, setView] = useState<"rfm" | "cohorts">("rfm");
   const [segment, setSegment] = useState("all");
   const customers = report.customers.filter(
@@ -554,7 +578,8 @@ function Customers({
                   <View style={s.flex}>
                     <Text style={s.productName}>Müşteri #{c.id}</Text>
                     <Text style={s.caption}>
-                      {c.frequency} fatura · {c.recencyDays} gün önce
+                      {c.frequency} {report.storeId ? "sipariş" : "fatura"} ·
+                      Dönem sonuna göre {c.recencyDays} gün
                     </Text>
                   </View>
                   <View style={s.alignEnd}>
@@ -787,6 +812,62 @@ function Source({
 }
 
 function Main() {
+  const money = useMoney();
+  const [workspace, setWorkspace] = useState(false);
+  const [accountLink, setAccountLink] = useState<{
+    action: AccountLink;
+    apiBase: string;
+  } | null>(null);
+  const [linkError, setLinkError] = useState("");
+  function openAccountLink(value: string, configuredApi?: string) {
+    const action = parseAccountLink(value, accountWebOrigin());
+    const apiBase =
+      configuredApi ??
+      process.env.EXPO_PUBLIC_STORE_API_URL ??
+      (Platform.OS === "web" && __DEV__ ? "http://localhost:5156" : "");
+    if (!apiBase)
+      throw new Error(
+        "Hesap bağlantısı için uygulamanın sunucu adresi yapılandırılmalıdır.",
+      );
+    setLinkError("");
+    setWorkspace(false);
+    setAccountLink({ action, apiBase });
+  }
+  useEffect(() => {
+    function receive(value: string | null) {
+      if (!value || !value.includes("#account/")) return;
+      try {
+        openAccountLink(value);
+      } catch (e) {
+        setLinkError((e as Error).message);
+      }
+      if (Platform.OS === "web")
+        window.history.replaceState(
+          null,
+          "",
+          window.location.pathname + window.location.search,
+        );
+    }
+    if (Platform.OS === "web") {
+      receive(window.location.href);
+      const listener = () => receive(window.location.href);
+      window.addEventListener("hashchange", listener);
+      return () => window.removeEventListener("hashchange", listener);
+    }
+    let active = true;
+    Linking.getInitialURL()
+      .then((value) => {
+        if (active) receive(value ?? null);
+      })
+      .catch(() => {
+        if (active) setLinkError("Hesap bağlantısı açılamadı.");
+      });
+    const subscription = Linking.addEventListener("url", (e) => receive(e.url));
+    return () => {
+      active = false;
+      subscription.remove();
+    };
+  }, []);
   const [tab, setTab] = useState<Tab>("overview");
   const [period, setPeriod] = useState("all");
   const [api, setApi] = useState(process.env.EXPO_PUBLIC_RETAIL_API_URL ?? "");
@@ -865,8 +946,53 @@ function Main() {
               <Text style={s.brandSub}>ANALYTICS</Text>
             </View>
           </View>
-          <Pill>{api ? "API MODU" : "TARİHSEL VERİ"}</Pill>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setWorkspace(true)}
+            accessibilityLabel="Kendi mağazamı aç"
+          >
+            <Pill>MAĞAZAM →</Pill>
+          </Pressable>
         </View>
+        {accountLink && (
+          <Modal
+            animationType="slide"
+            onRequestClose={() => setAccountLink(null)}
+          >
+            <AccountLinkScreen
+              action={accountLink.action}
+              apiBase={accountLink.apiBase}
+              onClose={() => {
+                setAccountLink(null);
+                setWorkspace(true);
+              }}
+            />
+          </Modal>
+        )}
+        {linkError ? (
+          <View style={s.card}>
+            <Text style={s.errorText}>{linkError}</Text>
+          </View>
+        ) : null}
+        {workspace && (
+          <Modal
+            animationType="slide"
+            onRequestClose={() => setWorkspace(false)}
+          >
+            <StoreWorkspace
+              onClose={() => setWorkspace(false)}
+              onOpenAccountLink={openAccountLink}
+              renderReport={(r) => (
+                <CurrencyContext.Provider value={r.currency}>
+                  <PrivateAnalytics
+                    key={`${r.storeId}:${r.snapshotVersion}:${r.period}`}
+                    report={r}
+                  />
+                </CurrencyContext.Provider>
+              )}
+            />
+          </Modal>
+        )}
         <ScrollView
           key={tab}
           style={s.scroll}
@@ -880,7 +1006,7 @@ function Main() {
             />
           }
         >
-          <Text style={s.eyebrow}>MAĞAZANIN BÜYÜK RESMİ</Text>
+          <Text style={s.eyebrow}>ÖRNEK MAĞAZA · TARİHSEL VERİ</Text>
           <Text style={s.title}>{title}</Text>
           <Text style={s.subtitle}>
             {tab === "source"
@@ -1081,7 +1207,9 @@ function Main() {
                   <View style={s.dataRow}>
                     <Text style={s.body}>İptal/kredi notu adedi</Text>
                     <Text style={s.dataValue}>
-                      {count(product.creditedUnits)}
+                      {product.creditedUnits == null
+                        ? "Bilgi yok"
+                        : count(product.creditedUnits)}
                     </Text>
                   </View>
                 </>
@@ -1115,6 +1243,65 @@ function Main() {
         </Modal>
       </View>
     </SafeAreaView>
+  );
+}
+
+function PrivateAnalytics({ report }: { report: Report }) {
+  const money = useMoney();
+  const [view, setView] = useState("overview");
+  const [selected, setSelected] = useState<Product | Customer | null>(null);
+  if (selected)
+    return (
+      <View style={s.card}>
+        <Pressable onPress={() => setSelected(null)}>
+          <Text style={s.textLink}>← Listeye dön</Text>
+        </Pressable>
+        <Text style={s.h2}>
+          {"sku" in selected ? selected.name : `Müşteri ${selected.id}`}
+        </Text>
+        <Text style={s.detailValue}>{money(selected.netSales)}</Text>
+        <Text style={s.body}>
+          {"sku" in selected
+            ? `${selected.sku} · ${count(selected.unitsSold)} adet`
+            : `${selected.frequency} sipariş · Dönem sonuna göre ${selected.recencyDays} gün`}
+        </Text>
+        {"sku" in selected && (
+          <Text style={s.footnote}>
+            Dosyada iade adedi bulunmadığı için iade edilen ürün adedi
+            hesaplanmaz. İade tutarı net satıştan düşülmüştür.
+          </Text>
+        )}
+      </View>
+    );
+  return (
+    <>
+      <View style={s.switchRow}>
+        {[
+          ["overview", "Genel bakış"],
+          ["products", "Ürünler"],
+          ["customers", "Müşteriler"],
+        ].map(([key, label]) => (
+          <Pressable
+            key={key}
+            onPress={() => setView(key)}
+            style={[s.switchButton, view === key && s.switchActive]}
+          >
+            <Text style={[s.switchText, view === key && s.switchTextActive]}>
+              {label}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+      {view === "overview" && (
+        <Overview report={report} onProducts={() => setView("products")} />
+      )}
+      {view === "products" && (
+        <ProductList report={report} onSelect={setSelected} />
+      )}
+      {view === "customers" && (
+        <Customers report={report} onSelect={setSelected} />
+      )}
+    </>
   );
 }
 

@@ -1,7 +1,11 @@
 # Commerce Analytics Mobile
 
 Gerçek UCI Online Retail verisinden hesaplanan raporları gösteren React Native / Expo uygulaması.
-Issue #51, branch `feat/real-retail-mobile`. Mevcut .NET API'ye bağlanabilir.
+Issue #51 tarihsel demo; issue #53 özel mağaza/CSV betası. Mevcut .NET API'ye bağlanabilir.
+
+**Kendi mağazanı denemek için:** [hesap, mağaza ve CSV aktarımı yönergesi](../../docs/operations/store-onboarding.md).
+Uygulamadaki **Mağazam** düğmesi bu akışı açar. HTTPS telefon hesabı, web çerez oturumu,
+önizleme/onay ve mağaza bazında para birimi desteklenir. Otomatik pazaryeri entegrasyonu yoktur.
 
 ## İlk Çalıştırma
 
@@ -10,7 +14,7 @@ Node.js 24 LTS ve telefonda güncel Expo Go (SDK 58) kullan.
 ```powershell
 cd mobile/ECommerceAnalytics.Mobile
 npm ci
-npx expo start
+npm run start:phone
 ```
 
 Bilgisayar ve telefon aynı Wi-Fi ağında olsun. Android'de Expo Go ile, iPhone'da
@@ -19,6 +23,9 @@ raporlar API/veritabanı kurmadan görüntülenir. Expo Go geliştirici istemcis
 bu adım APK veya mağaza yayını oluşturmaz.
 Geliştirme sırasında Expo Go, uygulama kodunu bilgisayardaki Metro sunucusundan
 alır. Dahil edilen rapor modu ayrıca bir backend API'ye istek göndermez.
+`start:phone` Expo Go için LAN bağlantısını seçer. Web komutundaki `--localhost`
+telefon için kullanılmaz. [Bağlantı sorunu ve SDK kontrolü](../../docs/operations/account-email.md#telefonda-expo-go-ile-açma)
+adımlarını gerektiğinde uygula.
 
 Tarayıcı önizlemesi için `npm run web`. Arayüzün dört bölümü:
 
@@ -54,7 +61,8 @@ API internet üzerinde kullanılacaksa HTTPS adresi gerekir.
 
 API başarısız olursa ekranda hata gösterilir. Uygulama sessizce yerel veriye geçmez.
 Veri ekranından dahil edilen raporlara açıkça dönülebilir. Bağlantı adresi ilk sürümde
-yalnızca uygulama oturumu boyunca tutulur; şifre veya API anahtarı istenmez.
+yalnızca uygulama oturumu boyunca tutulur; bu tarihsel UCI bağlantısında şifre veya API anahtarı istenmez.
+Mağazam akışı ayrı kimlik doğrulama ve HTTPS kuralları kullanır.
 Tarayıcı önizlemesi için yalnızca `http://localhost:8081` ve `http://127.0.0.1:8081`
 origin'lerine perakende GET yanıtlarını okuma izni verilir.
 
@@ -96,3 +104,16 @@ Lisans: CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
 Dahil edilen `src/data/snapshots.json`, bu kaynaktan türetilmiş ve yukarıdaki kurallarla
 işlenmiş toplu raporlardır. Kaynak Excel Git'e eklenmez. Yeniden üretmek için
 `scripts/import-online-retail.ps1 -UpdateBundledSnapshot` kullanılır.
+
+## E-posta doğrulama ve parola yenileme
+
+Giriş için e-posta doğrulaması gerekir. Unutulan parola e-posta bağlantısıyla yenilenebilir.
+[Yerel posta kutusu, bağlantı sorunları ve telefon kurulumu](../../docs/operations/account-email.md)
+aynı belgede anlatılır. Geliştirici bağlantı ayarları yayın paketinde gösterilmez.
+
+## Kendi CSV dosyanla deneme
+
+Dosyanı seç; tanınan sütunlar, tarih ve sayı biçimiyle önizleme otomatik hazırlanır.
+Yalnızca belirsiz veya eksik alanlar için seçim istenir. Ayrıntılı eşleme formu kapalı
+başlar. Onaydan sonra dosya düzeni mağazana özel hatırlanır; tekrar seçmen gerekmez.
+Kurulum ve üç eşdeğer deneme dosyası için [aktarım rehberini](../../docs/operations/flexible-csv-import.md) kullan.

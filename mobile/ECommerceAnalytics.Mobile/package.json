@@ -5,17 +5,25 @@
   "main": "index.ts",
   "scripts": {
     "start": "expo start",
+    "start:phone": "expo start --go --lan --clear",
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
-    "test": "node --import tsx --test test/data.test.ts",
-    "export:web": "expo export --platform web"
+    "test": "node --import tsx --test test/*.test.ts",
+    "test:browser": "node --test test/browser/*.test.mjs",
+    "export:web": "expo export --platform web",
+    "test:integration-browser": "node --test test/integration/*.test.mjs"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.2",
+    "base64-js": "1.5.1",
     "expo": "~58.0.23",
+    "expo-document-picker": "~58.0.4",
+    "expo-file-system": "~58.0.13",
     "expo-linear-gradient": "~58.0.3",
+    "expo-secure-store": "~58.0.2",
+    "expo-sharing": "~58.0.22",
     "expo-status-bar": "~58.0.4",
     "react": "19.3.0",
     "react-dom": "19.3.0",
@@ -27,6 +35,8 @@
   "devDependencies": {
     "@types/node": "^24.19.2",
     "@types/react": "~19.3.0",
+    "esbuild": "0.28.2",
+    "playwright": "1.62.1",
     "tsx": "^4.20.6",
     "typescript": "~6.0.3"
   }

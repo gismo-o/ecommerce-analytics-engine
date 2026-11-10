@@ -1,0 +1,185 @@
+using System.Net;
+using System.Security.Cryptography.X509Certificates;
+using System.Threading.RateLimiting;
+using ECommerceAnalytics.Application.Stores;
+using ECommerceAnalytics.Infrastructure.Accounts;
+using ECommerceAnalytics.Infrastructure.Stores;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.BearerToken;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
+using ECommerceAnalytics.Application.Accounts;
+using ECommerceAnalytics.Infrastructure.Accounts.Mail;
+using ECommerceAnalytics.Application.Stores.Importing;
+using ECommerceAnalytics.Infrastructure.Stores.Importing;
+
+namespace ECommerceAnalytics.Api.Stores;
+
+public static class StorePlatform
+{
+    public static bool Enabled(IConfiguration configuration) => configuration.GetValue<bool>("StoreAccounts:Enabled");
+    public static void AddStorePlatform(this WebApplicationBuilder builder, string connectionString)
+    {
+        if (!Enabled(builder.Configuration)) return;
+        var services = builder.Services;
+        var local = builder.Environment.IsDevelopment() || builder.Environment.IsEnvironment("Testing");
+        var keys = services.AddDataProtection().SetApplicationName("CommerceAnalytics.Stores.v1");
+        if (!local)
+        {
+            var path = builder.Configuration["StoreAccounts:KeyRingPath"];
+            var cert = builder.Configuration["StoreAccounts:KeyCertificatePath"];
+            var invite = builder.Configuration["StoreAccounts:InviteCode"];
+            if (string.IsNullOrWhiteSpace(path) || string.IsNullOrWhiteSpace(cert) || invite?.Length < 32 || invite is null)
+                throw new InvalidOperationException("Private beta requires a persistent encrypted key ring and a strong invite code. See docs/operations/store-onboarding.md.");
+            keys.PersistKeysToFileSystem(new DirectoryInfo(path)).ProtectKeysWithCertificate(
+                X509CertificateLoader.LoadPkcs12FromFile(cert, builder.Configuration["StoreAccounts:KeyCertificatePassword"]));
+            services.AddHostedService<StoreRuntimeRoleGuard>();
+        }
+        services.AddDbContext<AccountDbContext>(o => o.UseNpgsql(connectionString));
+        services.Configure<PasswordHasherOptions>(o => o.IterationCount = 220_000);
+        services.AddScoped<RefreshTokenReplayStore>();
+        services.AddScoped<AccountRecoveryService>();
+        services.AddScoped<IAccountIdentityOperations, AccountIdentityOperations>();
+        services.AddScoped<AccountEmailComposer>();
+        services.AddScoped<EmailOutboxDispatcher>();
+        services.AddScoped<ITransactionalEmailTransport, SmtpEmailTransport>();
+        services.AddOptions<AccountMailOptions>().Configure(o =>
+        { if (builder.Environment.IsEnvironment("Testing")) o.WorkerEnabled = false; })
+            .Bind(builder.Configuration.GetSection(AccountMailOptions.Section))
+            .Validate(o => AccountMailOptions.IsValid(o, local), "Invalid account email transport or trusted link origin. See docs/operations/account-email.md.")
+            .ValidateOnStart();
+        services.AddHostedService<AccountEmailWorker>();
+        services.AddIdentityApiEndpoints<StoreUser>(o =>
+        {
+            o.SignIn.RequireConfirmedEmail = true;
+            o.Tokens.EmailConfirmationTokenProvider = "CommerceConfirmation";
+            o.Tokens.PasswordResetTokenProvider = "CommerceRecovery";
+            o.Password.RequiredLength = 12; o.Password.RequireDigit = false;
+            o.Password.RequireLowercase = false; o.Password.RequireUppercase = false; o.Password.RequireNonAlphanumeric = false;
+            o.User.RequireUniqueEmail = true;
+            o.Lockout.MaxFailedAccessAttempts = 5; o.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+        }).AddEntityFrameworkStores<AccountDbContext>()
+          .AddTokenProvider<ConfirmationTokenProvider>("CommerceConfirmation")
+          .AddTokenProvider<RecoveryTokenProvider>("CommerceRecovery");
+        services.Configure<BearerTokenOptions>(IdentityConstants.BearerScheme, o =>
+        { o.BearerTokenExpiration = TimeSpan.FromMinutes(10); o.RefreshTokenExpiration = TimeSpan.FromDays(7); });
+        services.ConfigureApplicationCookie(o =>
+        {
+            o.Cookie.Name = local ? "Commerce.Session" : "__Host-Commerce.Session";
+            o.Cookie.HttpOnly = true; o.Cookie.SameSite = SameSiteMode.Strict;
+            o.Cookie.SecurePolicy = local ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
+            o.ExpireTimeSpan = TimeSpan.FromHours(8); o.SlidingExpiration = false;
+            o.Events.OnRedirectToLogin = c => { c.Response.StatusCode = 401; return Task.CompletedTask; };
+            o.Events.OnRedirectToAccessDenied = c => { c.Response.StatusCode = 403; return Task.CompletedTask; };
+        });
+        services.AddAntiforgery(o =>
+        {
+            o.HeaderName = "X-CSRF-TOKEN";
+            o.Cookie.Name = local ? "Commerce.Csrf" : "__Host-Commerce.Csrf";
+            o.Cookie.HttpOnly = true; o.Cookie.SameSite = SameSiteMode.Strict;
+            o.Cookie.SecurePolicy = local ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
+        });
+        services.AddAuthorization();
+        services.AddScoped<IStoreRepository, StoreRepository>();
+        services.AddScoped<StoreService>();
+        services.AddScoped<CsvImportService>();
+        services.AddScoped<ICsvMappingProfileRepository, CsvMappingProfileRepository>();
+        services.AddSingleton<ICsvTableReader, CsvTableReader>();
+        services.AddSingleton<ISalesCsvMapper, SalesCsvMapper>();
+        services.AddSingleton<ISalesCsvParser, SalesCsvParser>();
+        services.AddSingleton<IImportPreviewCache, ImportPreviewCache>();
+        services.AddCors(o => o.AddPolicy("StoreClient", p =>
+        {
+            var origins = builder.Configuration.GetSection("StoreAccounts:AllowedOrigins").Get<string[]>() ??
+                (local ? ["http://localhost:8081", "http://127.0.0.1:8081"] : []);
+            foreach (var origin in origins)
+                if (!Uri.TryCreate(origin, UriKind.Absolute, out var u) || (!local && u.Scheme != "https") || u.PathAndQuery != "/" || u.UserInfo.Length > 0)
+                    throw new InvalidOperationException("Store client origins must be explicit HTTPS origins.");
+            p.WithOrigins(origins).WithMethods("GET", "POST", "DELETE")
+                .WithHeaders("Content-Type", "Authorization", "X-CSRF-TOKEN").AllowCredentials();
+        }));
+        services.AddRateLimiter(o =>
+        {
+            o.RejectionStatusCode = 429;
+            o.OnRejected = async (c, ct) =>
+            {
+                c.HttpContext.Response.Headers.RetryAfter = "60";
+                await c.HttpContext.Response.WriteAsJsonAsync(new { code = "rate_limit", title = "Çok fazla istek. Bir dakika sonra tekrar deneyin." }, ct);
+            };
+            o.AddPolicy("StoreAuth", c => RateLimitPartition.GetFixedWindowLimiter(
+                c.Connection.RemoteIpAddress?.ToString() ?? "unknown", _ => new FixedWindowRateLimiterOptions
+                { PermitLimit = 8, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+            o.AddPolicy("StoreUpload", c => RateLimitPartition.GetFixedWindowLimiter(
+                c.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "anonymous", _ => new FixedWindowRateLimiterOptions
+                { PermitLimit = 5, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+            o.AddPolicy("StoreInspect", c => RateLimitPartition.GetFixedWindowLimiter(
+                c.User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous", _ => new FixedWindowRateLimiterOptions
+                { PermitLimit = 10, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+            o.AddPolicy("AccountRecovery", c => RateLimitPartition.GetFixedWindowLimiter(
+                c.Connection.RemoteIpAddress?.ToString() ?? "unknown", _ => new FixedWindowRateLimiterOptions
+                { PermitLimit = 4, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+            o.AddPolicy("StoreRead", c => RateLimitPartition.GetFixedWindowLimiter(
+                c.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? c.Connection.RemoteIpAddress?.ToString() ?? "unknown", _ => new FixedWindowRateLimiterOptions
+                { PermitLimit = 120, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+        });
+    }
+
+    public static void UseStorePlatform(this WebApplication app)
+    {
+        if (!Enabled(app.Configuration)) return;
+        app.UseAuthentication();
+        app.UseRateLimiter();
+        app.Use(async (context, next) =>
+        {
+            if (!context.Request.Path.StartsWithSegments("/api/account") && !context.Request.Path.StartsWithSegments("/api/stores"))
+            { await next(context); return; }
+            context.Response.Headers.CacheControl = "no-store";
+            context.Response.Headers.XContentTypeOptions = "nosniff";
+            var bodyLimit = context.GetEndpoint()?.Metadata.GetMetadata<CsvUploadBodyLimit>()?.MaxBytes ??
+                (context.Request.ContentType?.StartsWith("text/csv", StringComparison.OrdinalIgnoreCase) == true ? StoreService.MaxBytes : 16_384);
+            if (context.Request.ContentLength > bodyLimit)
+            { context.Response.StatusCode = 413; return; }
+            var maxBody = context.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpMaxRequestBodySizeFeature>();
+            if (maxBody is { IsReadOnly: false }) maxBody.MaxRequestBodySize = bodyLimit;
+            var local = (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testing")) &&
+                context.Connection.RemoteIpAddress is { } ip && IPAddress.IsLoopback(ip);
+            if (!context.Request.IsHttps && !local)
+            {
+                context.Response.StatusCode = 400;
+                await context.Response.WriteAsJsonAsync(new { code = "https_required", title = "Hesap ve mağaza işlemleri HTTPS bağlantısı gerektirir." }); return;
+            }
+            if (context.User.Identity?.IsAuthenticated == true)
+            {
+                var manager = context.RequestServices.GetRequiredService<SignInManager<StoreUser>>();
+                if (await manager.ValidateSecurityStampAsync(context.User) is not { EmailConfirmed: true })
+                {
+                    if (context.GetEndpoint()?.Metadata.GetMetadata<IAuthorizeData>() is not null)
+                    { context.Response.StatusCode = 401; return; }
+                    // Public recovery/login must remain usable after password reset or revocation.
+                    context.User = new ClaimsPrincipal(new ClaimsIdentity());
+                    if (context.Request.Cookies.Keys.Any(k => k.EndsWith("Commerce.Session", StringComparison.Ordinal)))
+                        await context.SignOutAsync(IdentityConstants.ApplicationScheme);
+                }
+            }
+            if (context.Request.Method is not ("GET" or "HEAD" or "OPTIONS") &&
+                (context.Request.Cookies.Keys.Any(k => k.EndsWith("Commerce.Session", StringComparison.Ordinal)) ||
+                 context.Request.Headers.Origin.Count > 0 || context.Request.Query["useCookies"] == "true"))
+            {
+                try { await context.RequestServices.GetRequiredService<Microsoft.AspNetCore.Antiforgery.IAntiforgery>().ValidateRequestAsync(context); }
+                catch (Microsoft.AspNetCore.Antiforgery.AntiforgeryValidationException)
+                { context.Response.StatusCode = 403; await context.Response.WriteAsJsonAsync(new { code = "csrf", title = "Oturum doğrulanamadı. Sayfayı yenileyin." }); return; }
+            }
+            try { await next(context); }
+            catch (StoreFlowException ex)
+            { context.Response.StatusCode = ex.Status; await context.Response.WriteAsJsonAsync(new { code = ex.Code, title = ex.Message }); }
+            catch (AccountActionException ex)
+            { context.Response.StatusCode = 400; await context.Response.WriteAsJsonAsync(new { code = "account_action", title = ex.Message }); }
+            catch (BadHttpRequestException ex) when (ex.StatusCode is 400 or 413)
+            { context.Response.StatusCode = ex.StatusCode; await context.Response.WriteAsJsonAsync(new { code = "invalid_body", title = "İstek gövdesi okunamadı veya boyut sınırını aştı." }); }
+        });
+        app.UseAuthorization();
+    }
+}
