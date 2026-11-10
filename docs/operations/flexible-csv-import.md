@@ -13,14 +13,14 @@ Bu akış #57 kapsamında geliştirilmiştir.
 ```powershell
 Set-Location C:\Users\USER\ecommerce-analytics-engine
 git fetch origin
-git switch feat/flexible-csv-import
-git pull --ff-only origin feat/flexible-csv-import
+git switch feat/durable-import-jobs
+git pull --ff-only origin feat/durable-import-jobs
 docker compose up -d --wait postgres
 . .\scripts\set-local-dev-connection.ps1
 .\scripts\run-store-beta.ps1
 ```
 
-Script API'yi derler, migration 0008 dahil bekleyen migration'ları uygular ve
+Script API'yi derler, migration 0009 dahil bekleyen migration'ları uygular ve
 kontrol eder. Mevcut mağazalar ve satışlar korunur. API terminalini açık tut.
 Çalışan API'nin çıktısına yeniden derleme yapma; Windows dosyaları kilitler.
 
@@ -71,7 +71,7 @@ Bu sürüm platforma özel bütün hesaplama biçimlerini otomatik tanımaz.
 Sipariş numarası, tarih, ürün kodu, ürün adı, adet ve birim fiyat zorunludur.
 Müşteri kodu isteğe bağlıdır. Kod eksikse satış gelire girer, müşteri sayısına girmez.
 Müşteri adı, e-posta, adres veya kart bilgisi yükleme. Kullanılmayan sütunlar satış
-kayıtlarına aktarılmaz. Dosya ve örnek satırlar sunucuda kalıcı olarak saklanmaz.
+kayıtlarına aktarılmaz. Ham dosya ve kullanılmayan sütunlar saklanmaz. Doğrulanmış satışlar onay için 24 saatlik geçici iş kaydında tutulur.
 
 Satır numarası eksikse sipariş içindeki dosya sırasına göre numaralandırmayı
 onaylayabilirsin. Bu numara platformun kalıcı satır kimliği yerine geçmez.
@@ -159,19 +159,18 @@ Web çerez/CSRF, telefonda HTTPS, hesap doğrulama, hız sınırları ve gövde 
 korunur. Yalnızca eşlenmiş önizleme uç noktasının JSON sınırı base64 taşımaya göre
 artırılmıştır; çözülen dosya hâlâ 2 MiB sınırındadır. Diğer JSON uç noktaları 16 KiB kalır.
 
-Migration hesabı ile uygulama çalışma hesabı ayrı tutulur. Gerçek ortamda 0008'den
+Migration hesabı ile uygulama çalışma hesabı ayrı tutulur. Gerçek ortamda 0009'dan
 sonra `database/setup/0004_store_runtime_permissions.sql` dosyasını migration hesabıyla
 yeniden çalıştır. API çalışma hesabı tablo sahibi, superuser veya BYPASSRLS olamaz.
 
 ## Sınırlar ve sonraki aşama
 
 Bu akış tam geçmiş dosyasını yayımlar. Artımlı senkronizasyon veya webhook değildir.
-Önizleme 15 dakika boyunca sınırlı süreç belleğinde tutulur; API yeniden başlarsa
-tekrar hazırlanır. Profiller PostgreSQL'de kalıcıdır. Çok örnekli sunucu yayını için
-önizlemelerin kalıcı iş kaydına taşınması gerekir. Bu çalışma yatay ölçekli üretim
-ortamı kurulduğu anlamına gelmez.
+Yeni uygulamada önizleme 24 saatlik kalıcı iş kaydında tutulur. Sayfa veya sunucu
+kapanınca mağazaya dönerek devam edebilirsin. Onaylanan iş sunucuda yürür; durum ve
+sonuç **Aktarım geçmişi** bölümünden izlenir. İptal, tekrar deneme ve saklama sınırları
+[kalıcı aktarım rehberinde](import-jobs.md) açıklanmıştır.
 
-Bir sonraki aşama kalıcı aktarım işleri, iş durumları ve güvenli yeniden denemedir.
 Platform API'leriyle ilk senkronizasyon ve imza doğrulamalı webhook'lar bunun üstüne
 ayrı entegrasyonlar olarak kurulmalıdır. Mağaza kayıtlarının tek bir ortak satış
 modelinde doğrulanması bu geçişi kolaylaştırır.

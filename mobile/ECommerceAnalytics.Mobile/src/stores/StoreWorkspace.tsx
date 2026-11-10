@@ -13,13 +13,22 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import * as DocumentPicker from "expo-document-picker";
 import { File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
-import { ApiError, StoreClient, type Preview, type Store } from "./client";
+import {
+  ApiError,
+  StoreClient,
+  type Preview,
+  type Store,
+  type ImportJob,
+  jobPreview,
+} from "./client";
 import { sessionVault } from "./vault";
 import { money, monthName } from "../data";
 import type { Report } from "../types";
 import { AccountAccess } from "../accounts/AccountAccess";
 import { sampleSales, salesTemplate as template } from "./template";
 import { CsvMappingEditor } from "./importing/CsvMappingEditor";
+import { ImportCheck } from "./importing/ImportControls";
+import { ImportJobsPanel } from "./importing/ImportJobsPanel";
 import { ImportErrors } from "./importing/ImportErrors";
 import type { MappingMemory } from "./importing/types";
 
@@ -133,6 +142,8 @@ export function StoreWorkspace({
   const [dataTab, setDataTab] = useState(false);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [fileName, setFileName] = useState("");
+  const [watchJobId, setWatchJobId] = useState<string | null>(null);
+  const [jobsRevision, setJobsRevision] = useState(0);
   const [mappingMemory, setMappingMemory] = useState<MappingMemory | null>(
     null,
   );
@@ -146,6 +157,20 @@ export function StoreWorkspace({
   const [rowErrors, setRowErrors] = useState<ApiError["errors"]>([]);
   const [acknowledged, setAcknowledged] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const visibleContext = useRef({
+    client,
+    storeId: store?.id,
+    accountId: account?.id,
+    previewId: preview?.jobId,
+    hasFile: !!pendingFile,
+  });
+  visibleContext.current = {
+    client,
+    storeId: store?.id,
+    accountId: account?.id,
+    previewId: preview?.jobId,
+    hasFile: !!pendingFile,
+  };
   const generation = useRef(0);
   const running = useRef(false);
   useEffect(() => {
@@ -237,6 +262,7 @@ export function StoreWorkspace({
     setAcknowledged(false);
     setDeleting(false);
     setStoreSettings(false);
+    setWatchJobId(null);
     setPeriod(selectedPeriod);
     if (selected.activeImportId) {
       setDataTab(false);
@@ -244,6 +270,11 @@ export function StoreWorkspace({
     } else setDataTab(true);
   }
   async function pickCsv() {
+    if (preview?.jobId) {
+      const result = await client!.cancelImport(store!, preview.jobId);
+      if (result.status === "succeeded") setWatchJobId(result.id);
+      setJobsRevision((n) => n + 1);
+    }
     setPreview(null);
     setMappingMemory(null);
     setPendingFile(null);
@@ -291,6 +322,49 @@ export function StoreWorkspace({
       )
         copy.delete();
     }
+  }
+  async function importPublished(job: ImportJob) {
+    if (!client || !store || !account || !job.result) return;
+    const c = client,
+      storeId = store.id,
+      accountId = account.id;
+    const valid = () =>
+      visibleContext.current.client === c &&
+      visibleContext.current.storeId === storeId &&
+      visibleContext.current.accountId === accountId;
+    const list = await c.stores();
+    if (!valid()) return;
+    const updated = list.find((x) => x.id === storeId);
+    if (!updated) return;
+    const nextReport = await c.report(updated, "all");
+    if (!valid()) return;
+    setStores(list);
+    setStore(updated);
+    setReport(nextReport);
+    setPeriod("all");
+    if (!visibleContext.current.hasFile && !visibleContext.current.previewId)
+      setDataTab(false);
+    const memory =
+      job.result.mappingMemory === "saved"
+        ? " Dosya düzeni bu mağaza için hatırlandı."
+        : job.result.mappingMemory === "full"
+          ? " Yeni dosya düzeni hatırlanamadı; kayıtlı düzen sınırına ulaşıldı."
+          : "";
+    setMessage(
+      (job.result.alreadyPublished
+        ? "Bu dosya zaten aktif. Satışlar çoğaltılmadı."
+        : "Satış dosyan aktarıldı. Raporların hazır.") + memory,
+    );
+  }
+  function expireSession() {
+    setPendingFile(null);
+    setPreview(null);
+    setMappingMemory(null);
+    setStore(null);
+    setReport(null);
+    setAccount(null);
+    setStores([]);
+    setWatchJobId(null);
   }
   const showForm = account && (creating || stores.length === 0) && !store;
   return (
@@ -513,6 +587,28 @@ export function StoreWorkspace({
                     }}
                   />
                 </View>
+                {client && (
+                  <ImportJobsPanel
+                    key={`${account.id}:${store.id}`}
+                    client={client}
+                    store={store}
+                    visiblePreviewId={preview?.jobId}
+                    watchId={watchJobId}
+                    revision={jobsRevision}
+                    disabled={busy}
+                    onPublished={importPublished}
+                    onSessionExpired={expireSession}
+                    onResume={(job) => {
+                      setPreview(jobPreview(job));
+                      setPendingFile(null);
+                      setMappingMemory({ remember: job.hasMapping });
+                      setFileName("Kaydedilen satış dosyası");
+                      setAcknowledged(false);
+                      setDataTab(true);
+                      setError("");
+                    }}
+                  />
+                )}
                 {dataTab ? (
                   <>
                     {pendingFile || preview ? (
@@ -574,7 +670,10 @@ export function StoreWorkspace({
                                       "ornek-satislar.csv — kurgu veriler",
                                     );
                                     setPreview(
-                                      await client!.preview(store, sampleSales),
+                                      await client!.prepareTemplate(
+                                        store,
+                                        sampleSales,
+                                      ),
                                     );
                                   })
                                 }
@@ -606,6 +705,7 @@ export function StoreWorkspace({
                           setMappingMemory(memory);
                           setAcknowledged(false);
                           setRowErrors([]);
+                          setJobsRevision((n) => n + 1);
                         }}
                         onRememberChange={(remember) =>
                           setMappingMemory((previous) =>
@@ -632,6 +732,18 @@ export function StoreWorkspace({
                             {fileName} · {preview.rows} satır
                           </Text>
                         )}
+                        {!pendingFile && mappingMemory ? (
+                          <ImportCheck
+                            label="Bu mağaza için dosya düzenini hatırla"
+                            checked={mappingMemory.remember}
+                            disabled={busy}
+                            onChange={() =>
+                              setMappingMemory({
+                                remember: !mappingMemory.remember,
+                              })
+                            }
+                          />
+                        ) : null}
                         <View style={s.previewTotal}>
                           <Text style={s.body}>Net ürün satışı</Text>
                           <Text style={s.totalValue}>
@@ -664,11 +776,13 @@ export function StoreWorkspace({
                         ))}
                         <Text style={s.small}>
                           Önizleme{" "}
-                          {new Date(preview.expiresAt).toLocaleTimeString(
-                            "tr-TR",
-                            { hour: "2-digit", minute: "2-digit" },
-                          )}{" "}
-                          saatine kadar geçerli. Şu anda raporların değişmedi.
+                          {new Date(preview.expiresAt).toLocaleString("tr-TR", {
+                            day: "2-digit",
+                            month: "2-digit",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}{" "}
+                          tarihine kadar geçerli. Şu anda raporların değişmedi.
                         </Text>
                         <Pressable
                           accessibilityRole="checkbox"
@@ -688,6 +802,23 @@ export function StoreWorkspace({
                           disabled={busy || !acknowledged}
                           action={() =>
                             act(async () => {
+                              if (preview.jobId) {
+                                await client!.queueImport(
+                                  store,
+                                  preview.jobId,
+                                  mappingMemory?.remember ?? false,
+                                );
+                                setWatchJobId(preview.jobId);
+                                setJobsRevision((n) => n + 1);
+                                setPreview(null);
+                                setPendingFile(null);
+                                setMappingMemory(null);
+                                setAcknowledged(false);
+                                setMessage(
+                                  "Dosyan onaylandı. Raporların hazırlanırken bu ekranı kapatabilirsin.",
+                                );
+                                return;
+                              }
                               const result = await client!.confirm(
                                 store,
                                 preview.id,
@@ -721,12 +852,23 @@ export function StoreWorkspace({
                           label="Önizlemeyi iptal et"
                           secondary
                           disabled={busy}
-                          action={() => {
-                            setPreview(null);
-                            setMappingMemory(null);
-                            setPendingFile(null);
-                            setAcknowledged(false);
-                          }}
+                          action={() =>
+                            void act(async () => {
+                              if (preview.jobId) {
+                                const result = await client!.cancelImport(
+                                  store,
+                                  preview.jobId,
+                                );
+                                if (result.status === "succeeded")
+                                  setWatchJobId(result.id);
+                              }
+                              setPreview(null);
+                              setMappingMemory(null);
+                              setPendingFile(null);
+                              setAcknowledged(false);
+                              setJobsRevision((n) => n + 1);
+                            })
+                          }
                         />
                       </View>
                     ) : null}

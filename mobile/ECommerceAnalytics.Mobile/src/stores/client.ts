@@ -17,6 +17,8 @@ export type Store = {
   publishedAt: string | null;
 };
 export type Preview = {
+  jobId?: string;
+  jobStatus?: string;
   id: string;
   expiresAt: string;
   baseVersion: number;
@@ -30,6 +32,35 @@ export type Preview = {
   netSales: number;
   currency: string;
 };
+export type ImportJob = {
+  id: string;
+  storeId: string;
+  status:
+    | "ready"
+    | "queued"
+    | "processing"
+    | "succeeded"
+    | "failed"
+    | "cancelled"
+    | "expired";
+  createdAt: string;
+  expiresAt: string;
+  attempts: number;
+  canRetry: boolean;
+  hasMapping: boolean;
+  errorCode: string | null;
+  message: string | null;
+  preview: Preview;
+  result: {
+    importId: string;
+    version: number;
+    alreadyPublished: boolean;
+    mappingMemory: "saved" | "existing" | "full" | "unavailable" | null;
+  } | null;
+};
+export function jobPreview(job: ImportJob): Preview {
+  return { ...job.preview, jobId: job.id, jobStatus: job.status };
+}
 export type Session = {
   base: string;
   accessToken: string;
@@ -303,6 +334,65 @@ export class StoreClient {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ contentBase64: fromByteArray(bytes), definition }),
     });
+  }
+  async prepareMapped(
+    store: Store,
+    bytes: Uint8Array,
+    definition: CsvMappingDefinition,
+  ) {
+    const job = await this.request<ImportJob>(
+      `/api/stores/${store.id}/import-jobs/mapped`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contentBase64: fromByteArray(bytes),
+          definition,
+        }),
+      },
+    );
+    return jobPreview(job);
+  }
+  async prepareTemplate(store: Store, bytes: Uint8Array | string) {
+    const job = await this.request<ImportJob>(
+      `/api/stores/${store.id}/import-jobs`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "text/csv; charset=utf-8" },
+        body: bytes as unknown as BodyInit,
+      },
+    );
+    return jobPreview(job);
+  }
+  importJobs(store: Store) {
+    return this.request<ImportJob[]>(`/api/stores/${store.id}/import-jobs`);
+  }
+  importJob(store: Store, id: string) {
+    return this.request<ImportJob>(
+      `/api/stores/${store.id}/import-jobs/${encodeURIComponent(id)}`,
+    );
+  }
+  queueImport(store: Store, id: string, rememberMapping = false) {
+    return this.request<ImportJob>(
+      `/api/stores/${store.id}/import-jobs/${encodeURIComponent(id)}/confirm`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rememberMapping }),
+      },
+    );
+  }
+  cancelImport(store: Store, id: string) {
+    return this.request<ImportJob>(
+      `/api/stores/${store.id}/import-jobs/${encodeURIComponent(id)}/cancel`,
+      { method: "POST" },
+    );
+  }
+  retryImport(store: Store, id: string) {
+    return this.request<ImportJob>(
+      `/api/stores/${store.id}/import-jobs/${encodeURIComponent(id)}/retry`,
+      { method: "POST" },
+    );
   }
   mappingProfiles(store: Store) {
     return this.request<CsvMappingProfile[]>(

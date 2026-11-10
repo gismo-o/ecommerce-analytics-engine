@@ -33,17 +33,12 @@ public sealed class StoreService(IStoreRepository repository, ISalesCsvParser pa
     }
     internal object CreatePreview(string user, Store store, ParsedSales parsed, string fingerprint, CsvMappingDefinition? mapping = null)
     {
+        parsed = SalesImportRules.ValidateTotals(parsed);
         if (parsed.ErrorCount > 0) return parsed;
-        if (parsed.Lines.Where(x => x.Status == "paid").Sum(x => x.Gross) > 1_000_000_000_000m)
-            return new ParsedSales([], [new(0, "total", "Bu beta sürümünde dosyanın toplam brüt satışı 1 trilyonu aşamaz.")], 1);
         var preview = new ImportPreview(Guid.NewGuid(), store.Id, user, store.Version,
             fingerprint, clock.GetUtcNow().AddMinutes(15), parsed.Lines, mapping);
         previews.Put(preview);
-        var paid = parsed.Lines.Where(x => x.Status == "paid").ToArray();
-        return new PreviewResponse(preview.Id, preview.ExpiresAt, store.Version, parsed.Lines.Count,
-            paid.Select(x => x.OrderNumber).Distinct().Count(), parsed.Lines.Count(x => x.Status == "pending"),
-            parsed.Lines.Count(x => x.Status == "cancelled"), paid.Count(x => x.CustomerCode is null),
-            paid.Sum(x => x.Gross), paid.Sum(x => x.RefundAmount), paid.Sum(x => x.Gross - x.RefundAmount), store.Currency);
+        return SalesImportRules.Summarize(preview, store.Currency);
     }
     public async Task<PublishResult> ConfirmAsync(string user, Guid storeId, Guid previewId, CancellationToken ct, bool rememberMapping = false)
     {

@@ -73,6 +73,8 @@ export function CsvMappingEditor({
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
   const [rowErrors, setRowErrors] = useState<ApiError["errors"]>([]);
+  const preparedJob = useRef<string | null>(null);
+  const cancelling = useRef<Promise<unknown>>(Promise.resolve());
   const generation = useRef(0);
   const running = useRef(false);
   const callbacks = useRef({
@@ -89,6 +91,15 @@ export function CsvMappingEditor({
   };
   const current = (sequence: number) => sequence === generation.current;
   function invalidate() {
+    if (preparedJob.current) {
+      const id = preparedJob.current;
+      preparedJob.current = null;
+      cancelling.current = cancelling.current.then(() =>
+        client.cancelImport(store, id),
+      );
+      // Hata yutulmaz: sonraki önizleme iptal sonucunu bekler ve hatayı ekrana taşır.
+      void cancelling.current.catch(() => {});
+    }
     setHasPreview(false);
     callbacks.current.onInvalidate();
   }
@@ -113,8 +124,15 @@ export function CsvMappingEditor({
     !mappingProblems(plan.definition, i).length;
   async function preview(d: CsvMappingDefinition, sequence: number) {
     invalidate();
-    const result = await client.previewMapped(store, bytes, d);
-    if (!current(sequence)) return;
+    const cancellation = cancelling.current;
+    cancelling.current = Promise.resolve();
+    await cancellation;
+    const result = await client.prepareMapped(store, bytes, d);
+    if (!current(sequence)) {
+      if (result.jobId) await client.cancelImport(store, result.jobId);
+      return;
+    }
+    preparedJob.current = result.jobId ?? null;
     setHasPreview(true);
     callbacks.current.onPreview(result, { remember: rememberRef.current });
   }

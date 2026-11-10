@@ -16,6 +16,7 @@ $localMail = @{
     "AccountMail__Password" = ""
     "AccountMail__LinkBaseUrl" = "http://localhost:8081"
     "AccountMail__WorkerEnabled" = "true"
+    "StoreImportJobs__WorkerEnabled" = "true"
 }
 $previousMail = @{}
 foreach ($name in $localMail.Keys) { $previousMail[$name] = [Environment]::GetEnvironmentVariable($name, "Process") }

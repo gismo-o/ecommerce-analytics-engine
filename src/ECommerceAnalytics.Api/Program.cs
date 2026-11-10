@@ -142,6 +142,7 @@ app.UseHttpsRedirection();
 app.MapStoreAccounts();
 app.MapPrivateStores();
 app.MapStoreImports();
+ECommerceAnalytics.Api.Stores.Jobs.ImportJobEndpoints.MapImportJobs(app);
 
 app.MapOperationalHealthEndpoints();
 ECommerceAnalytics.Api.Retail.PublicRetailEndpoints.MapPublicRetailEndpoints(app);

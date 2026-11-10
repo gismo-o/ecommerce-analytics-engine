@@ -46,36 +46,42 @@ test(
   async () => {
     await mkdir(artifacts, { recursive: true });
     const apiLog = createWriteStream(resolve(artifacts, "api-console.txt"));
-    const child = spawn(
-      "dotnet",
-      [
-        resolve(
-          repo,
-          "src/ECommerceAnalytics.Api/bin/Release/net10.0/ECommerceAnalytics.Api.dll",
-        ),
-      ],
-      {
-        cwd: resolve(repo, "src/ECommerceAnalytics.Api"),
-        env: {
-          ...process.env,
-          ConnectionStrings__AnalyticsDb: connection,
-          ASPNETCORE_ENVIRONMENT: "Development",
-          ASPNETCORE_URLS: "http://127.0.0.1:5156",
-          StoreAccounts__Enabled: "true",
-          RevenueSummary__RefreshEnabled: "false",
-          AccountMail__Host: "127.0.0.1",
-          AccountMail__Port: "1025",
-          AccountMail__Tls: "None",
-          AccountMail__LinkBaseUrl: webBase,
-          AccountMail__WorkerEnabled: "true",
-          Logging__LogLevel__Default: "Warning",
-          Logging__LogLevel__Microsoft: "Warning",
+    function startApi(workerEnabled) {
+      const process = spawn(
+        "dotnet",
+        [
+          resolve(
+            repo,
+            "src/ECommerceAnalytics.Api/bin/Release/net10.0/ECommerceAnalytics.Api.dll",
+          ),
+        ],
+        {
+          cwd: resolve(repo, "src/ECommerceAnalytics.Api"),
+          env: {
+            ...globalThis.process.env,
+            ConnectionStrings__AnalyticsDb: connection,
+            ASPNETCORE_ENVIRONMENT: "Development",
+            ASPNETCORE_URLS: "http://127.0.0.1:5156",
+            StoreAccounts__Enabled: "true",
+            StoreImportJobs__WorkerEnabled: String(workerEnabled),
+            RevenueSummary__RefreshEnabled: "false",
+            AccountMail__Host: "127.0.0.1",
+            AccountMail__Port: "1025",
+            AccountMail__Tls: "None",
+            AccountMail__LinkBaseUrl: webBase,
+            AccountMail__WorkerEnabled: "true",
+            Logging__LogLevel__Default: "Warning",
+            Logging__LogLevel__Microsoft: "Warning",
+          },
+          stdio: ["ignore", "pipe", "pipe"],
         },
-        stdio: ["ignore", "pipe", "pipe"],
-      },
-    );
-    child.stdout.pipe(apiLog);
-    child.stderr.pipe(apiLog);
+      );
+      process.stdout.pipe(apiLog, { end: false });
+      process.stderr.pipe(apiLog, { end: false });
+      return process;
+    }
+    let child = startApi(false);
+    let restartedWithQueuedJob = false;
     let browser;
     const dist = resolve(mobile, "dist");
     const contentTypes = {
@@ -121,7 +127,7 @@ test(
       const page = await browser.newPage({
         viewport: { width: 430, height: 932 },
       });
-      page.setDefaultTimeout(15_000);
+      page.setDefaultTimeout(30_000);
       const failures = [];
       page.on("pageerror", (e) => failures.push(e.message));
       const email = `mapping-browser-${randomUUID()}@example.test`;
@@ -174,7 +180,8 @@ test(
         .getByRole("button", { name: "Mağazayı oluştur", exact: true })
         .click();
       const previewUrl = (r) =>
-        r.url().endsWith("/previews/mapped") && r.request().method() === "POST";
+        r.url().endsWith("/import-jobs/mapped") &&
+        r.request().method() === "POST";
       async function upload(name) {
         const response = page.waitForResponse(previewUrl);
         const chooser = page.waitForEvent("filechooser");
@@ -214,8 +221,10 @@ test(
         await page.getByRole("button", { name: option, exact: true }).click();
       }
       async function checkPreview(result) {
-        assert.equal(result.status(), 200);
-        const body = await result.json();
+        assert.equal(result.status(), 201);
+        const job = await result.json();
+        assert.equal(job.status, "ready");
+        const body = job.preview;
         assert.equal(body.netSales, 1170);
         assert.equal(body.paidOrders, 5);
         assert.equal(body.grossSales, 1220);
@@ -235,7 +244,7 @@ test(
           .click();
         const response = page.waitForResponse(
           (r) =>
-            /\/previews\/[^/]+\/confirm$/.test(r.url()) &&
+            /\/import-jobs\/[^/]+\/confirm$/.test(r.url()) &&
             r.request().method() === "POST",
         );
         await page
@@ -245,16 +254,43 @@ test(
           })
           .click();
         const result = await response;
-        assert.equal(result.status(), 200);
+        assert.equal(result.status(), 202);
         const body = await result.json();
-        assert.equal(body.version, 1);
+        assert.equal(body.status, "queued");
+        if (!restartedWithQueuedJob) {
+          await stop(child);
+          child = startApi(true);
+          await until(
+            async () => (await fetch(apiBase + "/health/ready")).ok,
+            "Yeniden başlayan API hazır olmadı.",
+          );
+          restartedWithQueuedJob = true;
+        }
+        await page
+          .getByText(
+            /Satış dosyan aktarıldı\. Raporların hazır\.|Bu dosya zaten aktif\./,
+          )
+          .waitFor();
         await page.getByText(/Veri sürümü 1/).waitFor();
         await page
           .getByRole("button", { name: "Raporlar", exact: true })
           .waitFor();
       }
       await upload("sample-store-sales.csv");
+      await page.reload();
+      await page.getByRole("button", { name: "Kendi mağazamı aç" }).click();
+      await page.getByText("Eşleme denemesi →", { exact: true }).click();
+      await page.getByText("Hazır bir dosyan var", { exact: true }).waitFor();
+      await page.screenshot({ path: resolve(artifacts, "import-resume.png") });
+      await page
+        .getByRole("button", { name: "Kaldığım yerden devam et", exact: true })
+        .click();
+      await page.getByText("Sonucu kontrol et", { exact: true }).waitFor();
       await publish();
+      await page.getByRole("button", { name: /Aktarım geçmişi/ }).click();
+      await page.getByText("Tamamlandı · 8 satır", { exact: true }).waitFor();
+      await page.screenshot({ path: resolve(artifacts, "import-history.png") });
+      await page.getByRole("button", { name: /Aktarım geçmişi/ }).click();
       await page
         .getByRole("button", { name: "Veri ekle", exact: true })
         .click();
@@ -351,6 +387,9 @@ test(
           profileQuotaDidNotFailPublishedReport: true,
           changedMappingInvalidatedPreview: true,
           externalMessagesSent: 0,
+          readyPreviewResumedAfterReload: true,
+          queuedJobSurvivedApiRestart: restartedWithQueuedJob,
+          importHistoryVerified: true,
         }),
       );
     } finally {

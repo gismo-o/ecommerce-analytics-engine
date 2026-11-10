@@ -35,7 +35,7 @@ public static class CsvImportEndpoints
         group.MapDelete("/mapping-profiles/{profileId:guid}", async (Guid storeId, Guid profileId, HttpContext c, CsvImportService service, CancellationToken ct) =>
             await service.DeleteProfileAsync(Owner(c), storeId, profileId, ct) ? Results.NoContent() : Results.NotFound());
     }
-    private static async Task<byte[]> ReadCsvAsync(HttpRequest request, CancellationToken ct)
+    internal static async Task<byte[]> ReadCsvAsync(HttpRequest request, CancellationToken ct)
     {
         if (request.ContentType?.Split(';')[0].Trim() != "text/csv") throw new StoreFlowException(415, "content_type", "CSV dosyası bekleniyor.");
         if (request.ContentLength > StoreService.MaxBytes) throw new StoreFlowException(413, "file_size", "CSV en fazla 2 MB olabilir.");
