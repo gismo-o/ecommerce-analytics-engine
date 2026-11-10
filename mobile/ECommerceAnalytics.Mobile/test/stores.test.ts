@@ -92,6 +92,13 @@ test("a private report must match the account-selected store, currency and perio
     cohorts: snapshots.reports.all.cohorts.slice(-6),
     countries: [],
   };
+  const ranked = { ...report.customers[0], id: "C101", segment: "at_risk" };
+  const withGroup = (customers: unknown[]) => ({
+    ...report, segments: [{ key: "at_risk", count: 1, customers }],
+  });
+  assert.equal(validatePrivateReport(withGroup([ranked]), store, "all").segments[0].customers?.[0].id, "C101");
+  assert.throws(() => validatePrivateReport(withGroup([{ ...ranked, segment: "new" }]), store, "all"));
+  assert.throws(() => validatePrivateReport(withGroup([]), store, "all"));
   const withAnonymous = (orderCount: number, netSales: number) => ({
     ...report, summary: { ...report.summary, anonymousSaleLines: 2, anonymousSales: { orderCount, netSales } },
   });

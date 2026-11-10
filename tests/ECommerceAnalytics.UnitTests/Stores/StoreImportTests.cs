@@ -80,6 +80,25 @@ public sealed class StoreImportTests
         Assert.Equal(810m, summary.GetProperty("netSales").GetDecimal());
     }
     [Fact]
+    public void Segment_rankings_include_customers_outside_the_overall_top_hundred()
+    {
+        var template = Assert.Single(Parse(Row).Lines);
+        var lines = Enumerable.Range(0, 101).Select(i => template with
+        {
+            OrderNumber = $"O{i:D3}", CustomerCode = $"C{i:D3}", OrderedAt = template.OrderedAt.AddMonths(5)
+        }).Append(template with { CustomerCode = "Eski", UnitPrice = 30 }).ToArray();
+        var store = new Store(Guid.NewGuid(), "Deneme", "TRY", "Europe/Istanbul", Guid.NewGuid(), 1, DateTime.UtcNow);
+        var report = JsonSerializer.SerializeToElement(StoreReportBuilder.Build(store, lines, "all"), new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        var overall = report.GetProperty("customers");
+        Assert.Equal(100, overall.GetArrayLength());
+        Assert.Equal("C099", overall[99].GetProperty("id").GetString());
+        var groups = report.GetProperty("segments").EnumerateArray().ToDictionary(g => g.GetProperty("key").GetString()!);
+        Assert.Equal(101, groups["new"].GetProperty("count").GetInt32());
+        Assert.Equal(100, groups["new"].GetProperty("customers").GetArrayLength());
+        Assert.Equal("Eski", Assert.Single(groups["at_risk"].GetProperty("customers").EnumerateArray()).GetProperty("id").GetString());
+    }
+
+    [Fact]
     public void Onboarding_sample_reconciles_to_independently_recorded_totals()
     {
         using var stream = typeof(StoreImportTests).Assembly.GetManifestResourceStream("StoreSalesSample.csv")!;

@@ -50,7 +50,7 @@ export type Report = {
   daily: { date: string; netSales: number; grossSales: number }[];
   products: Product[];
   customers: Customer[];
-  segments: { key: string; count: number }[];
+  segments: { key: string; count: number; customers?: Customer[] | null }[];
   countries: { name: string; netSales: number }[];
   cohorts: {
     month: string;
