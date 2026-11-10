@@ -9,7 +9,7 @@ import { chromium } from "playwright";
 const mobile = fileURLToPath(new URL("../..", import.meta.url));
 const artifacts = resolve(mobile, "../../artifacts/import-ux");
 test(
-  "Shopify bağlantısı tek alanla başlar ve sipariş aktarılmış gibi gösterilmez",
+  "Shopify bağlantısı tek alanla başlar ve siparişler onaydan önce yayımlanmaz",
   { timeout: 45_000 },
   async (t) => {
     const bundle = await build({
@@ -23,11 +23,11 @@ test(
     import { ShopifyConnectionCard } from "./src/stores/connections/ShopifyConnectionCard";
     const root=createRoot(document.getElementById("root"));let generation=0;
     window.showConnection=(connected=false,available=true)=>{
-      window.started="";window.navigation="";window.disconnected=0;window.expired=0;
-      let connection=connected?{provider:"shopify",status:"connected",shopDomain:"demo.myshopify.com",shopName:"Deneme mağazası",currency:"TRY",timeZone:"Europe/Istanbul",verifiedAt:"2026-11-06T12:00:00Z",orderSyncSupported:false}:null;
+      window.started="";window.navigation="";window.disconnected=0;window.expired=0;window.orderStarts=0;window.prepared=0;
+      let connection=connected?{provider:"shopify",status:"connected",shopDomain:"demo.myshopify.com",shopName:"Deneme mağazası",currency:"TRY",timeZone:"Europe/Istanbul",verifiedAt:"2026-11-06T12:00:00Z",orderSyncSupported:true}:null;
       const client={shopifyConnection:async()=>({available,connection}),startShopify:async(_s,shop)=>{window.started=shop;return "https://demo.myshopify.com/admin/oauth/authorize?client_id=public";},
-        verifyShopify:async()=>connection,disconnectShopify:async()=>{window.disconnected++;connection={...connection,status:"disconnected"};}};
-      root.render(<ShopifyConnectionCard key={++generation} client={client} store={{id:"store-a"}} disabled={false} onAuthorize={(url)=>{window.navigation=url;}} onSessionExpired={()=>window.expired++}/>);
+        prepareShopifyOrders:async()=>{window.orderStarts++;return {id:"job-a",status:"preparing"};},verifyShopify:async()=>connection,disconnectShopify:async()=>{window.disconnected++;connection={...connection,status:"disconnected"};}};
+      root.render(<ShopifyConnectionCard key={++generation} client={client} store={{id:"store-a"}} disabled={false} onAuthorize={(url)=>{window.navigation=url;}} onImportStarted={()=>window.prepared++} onSessionExpired={()=>window.expired++}/>);
     };
   `,
       },
@@ -81,13 +81,17 @@ test(
         },
       );
       await t.test(
-        "bağlantı durumu ve henüz sipariş aktarılmadığı açıkça görünür",
+        "bağlantıdan sonra tek düğmeyle sipariş hazırlama başlar",
         async () => {
           await page.evaluate(() => window.showConnection(true));
           await page.getByText("Shopify'a bağlı", { exact: true }).waitFor();
           await page
-            .getByText(/Siparişler henüz raporlara aktarılmaz/)
+            .getByText(/Son 30 günün siparişlerini dosya yüklemeden al/)
             .waitFor();
+          await page.getByRole("button",{name:"Son 30 günü al",exact:true}).click();
+          await page.waitForFunction(()=>window.prepared===1);
+          assert.equal(await page.evaluate(()=>window.orderStarts),1);
+          await page.getByText(/Siparişler sunucuda hazırlanıyor/).waitFor();
           assert.equal(await page.getByRole("textbox").count(), 0);
           await page.getByRole("button", { name: /Bağlantı ayarları/ }).click();
           await page

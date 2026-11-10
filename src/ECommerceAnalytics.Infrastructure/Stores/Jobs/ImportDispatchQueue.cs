@@ -18,7 +18,7 @@ public sealed class ImportDispatchQueue(DatabaseConnectionFactory factory) : IIm
             )
             UPDATE operations.import_dispatch q SET lease_id=@leaseId,lease_until=clock_timestamp()+interval '2 minutes',attempts=attempts+1
             FROM candidate WHERE q.job_id=candidate.job_id
-            RETURNING q.job_id AS JobId,q.store_id AS StoreId,q.owner_id AS OwnerId,q.lease_id AS LeaseId,q.attempts
+            RETURNING q.job_id AS JobId,q.store_id AS StoreId,q.owner_id AS OwnerId,q.lease_id AS LeaseId,q.attempts,q.work_kind AS Kind
             """, new { leaseId }, cancellationToken: ct));
     }
     public async Task<IReadOnlyList<ImportJobReference>> CleanupCandidatesAsync(CancellationToken ct)

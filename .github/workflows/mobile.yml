@@ -12,6 +12,9 @@ jobs:
   mobile:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    env:
+      EXPO_NO_TELEMETRY: "1"
+      EXPO_OFFLINE: "1"
     defaults:
       run:
         working-directory: mobile/ECommerceAnalytics.Mobile

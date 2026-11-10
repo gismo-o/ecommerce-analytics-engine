@@ -80,6 +80,19 @@ test(
         viewport: { width: 430, height: 932 },
       });
       await page.goto(`http://127.0.0.1:${server.address().port}`);
+      await t.test("Shopify hazırlığı rapor yayımlamaz ve hazır önizleme inceleme bekler", async () => {
+        const source = {kind:"shopify",shopDomain:"demo.myshopify.com",windowStart:"2026-10-01T10:00:00Z",windowEnd:"2026-10-31T10:00:00Z",fetchedAt:"2026-10-31T10:01:00Z"};
+        await page.evaluate(value => window.showJobs(value), {...job,status:"fetching",preview:{...job.preview,source}});
+        await page.getByText("Shopify siparişlerin alınıyor",{exact:true}).waitFor();
+        assert.equal(await page.evaluate(()=>window.published),0);
+        await page.evaluate(()=>{window.jobs=window.jobs.map(j=>({...j,status:"ready"}));});
+        await page.getByText("Shopify siparişlerin hazır",{exact:true}).waitFor();
+        await page.getByRole("button",{name:"Siparişleri incele",exact:true}).click();
+        assert.equal(await page.evaluate(()=>window.resumed),1);
+        assert.equal(await page.evaluate(()=>window.published),0);
+        await mkdir(artifacts,{recursive:true});
+        await page.screenshot({path:resolve(artifacts,"shopify-orders-ready.png")});
+      });
       await t.test(
         "iş sürerken ekran kapanabilir ve başarı bir kez bildirilir",
         async () => {

@@ -20,6 +20,15 @@ public static class StoreConnectionEndpoints
         if(!StorePlatform.Enabled(app.Configuration)) return;
         var group=app.MapGroup("/api/stores/{storeId:guid}/connections/shopify").RequireAuthorization().RequireCors("StoreClient").RequireRateLimiting("StoreRead");
         group.MapGet("/",async(Guid storeId,HttpContext c,StoreConnectionService service,CancellationToken ct)=>Results.Ok(await service.GetAsync(Owner(c),storeId,ct)));
+        group.MapPost("/orders", async (Guid storeId, HttpContext c, IShopifyConnectionFlow flow,
+            ECommerceAnalytics.Application.Stores.Jobs.IImportJobRepository jobs, StoreService stores, CancellationToken ct) =>
+        {
+            var owner = c.User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+            await stores.RequireAsync(owner, storeId, ct);
+            if (!flow.Available) throw new StoreFlowException(503, "shopify_disabled", "Shopify bağlantısı bu sunucuda henüz açılmadı.");
+            var job = await jobs.CreateShopifyAsync(owner, storeId, ct);
+            return Results.Accepted($"/api/stores/{storeId}/import-jobs/{job.Id}", job);
+        }).RequireRateLimiting("StoreConnect");
         group.MapPost("/start",async(Guid storeId,StartShopifyConnection body,HttpContext c,StoreConnectionService service,CancellationToken ct)=>
         {
             var cookie=await c.AuthenticateAsync(IdentityConstants.ApplicationScheme);

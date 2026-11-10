@@ -57,7 +57,8 @@ public sealed class StoreService(IStoreRepository repository, ISalesCsvParser pa
             throw new StoreFlowException(409, "no_sales", "İlk satış dosyanızı yükleyin.");
         var rows = await repository.ReadLinesAsync(user, id, store.ActiveImportId.Value, ct);
         if (rows.Count == 0) throw Missing();
-        return StoreReportBuilder.Build(store, rows, period);
+        var source = await repository.ReadSourceAsync(user, id, store.ActiveImportId.Value, ct);
+        return StoreReportBuilder.Build(store, rows, period, source);
     }
     public Task<bool> DeleteAsync(string user, Guid id, CancellationToken ct) => repository.DeleteAsync(user, id, ct);
     public static StoreFlowException Missing() => new(404, "not_found", "Mağaza bulunamadı.");

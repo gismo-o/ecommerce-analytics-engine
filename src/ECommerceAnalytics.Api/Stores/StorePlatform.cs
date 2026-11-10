@@ -92,13 +92,20 @@ public static class StorePlatform
         services.AddScoped<IStoreRepository, StoreRepository>();
         services.AddScoped<StoreService>();
         services.AddScoped<StoreConnectionService>();
-        services.AddScoped<IShopifyConnectionFlow, ShopifyConnectionFlow>();
+        services.AddScoped<ShopifyConnectionFlow>();
+        services.AddScoped<IShopifyConnectionFlow>(p => p.GetRequiredService<ShopifyConnectionFlow>());
+        services.AddScoped<IShopifyOrderReader, ShopifyOrderReader>();
         services.AddScoped<ShopifyConnectionRepository>();
         services.AddOptions<ShopifyOptions>().Configure(o => { if (builder.Environment.IsEnvironment("Testing")) o.MaintenanceEnabled=false; })
             .Bind(builder.Configuration.GetSection(ShopifyOptions.Section))
             .Validate(o => ShopifyOptions.IsValid(o,local), "Shopify bağlantı ayarları geçersiz. docs/operations/shopify-connection.md belgesini incele.")
             .ValidateOnStart();
         services.AddHttpClient<IShopifyGateway, ShopifyGateway>(client => client.Timeout=Timeout.InfiniteTimeSpan)
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+            { AllowAutoRedirect=false,UseCookies=false,ConnectTimeout=TimeSpan.FromSeconds(5),MaxResponseHeadersLength=16,
+              MaxConnectionsPerServer=8,PooledConnectionLifetime=TimeSpan.FromMinutes(5) })
+            .RedactLoggedHeaders(_=>true);
+        services.AddHttpClient<IShopifyOrdersGateway, ShopifyGateway>(client => client.Timeout=Timeout.InfiniteTimeSpan)
             .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
             { AllowAutoRedirect=false,UseCookies=false,ConnectTimeout=TimeSpan.FromSeconds(5),MaxResponseHeadersLength=16,
               MaxConnectionsPerServer=8,PooledConnectionLifetime=TimeSpan.FromMinutes(5) })

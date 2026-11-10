@@ -6,7 +6,7 @@ using Npgsql;
 
 namespace ECommerceAnalytics.Infrastructure.Stores.Jobs;
 
-public sealed class ImportJobDispatcher(IImportDispatchQueue queue, IImportJobRepository jobs, ILogger<ImportJobDispatcher> logger)
+public sealed class ImportJobDispatcher(IImportDispatchQueue queue, IImportJobRepository jobs, IShopifyOrderReader shopify, ILogger<ImportJobDispatcher> logger)
 {
     private static readonly Meter Meter = new("Commerce.ImportJobs");
     private static readonly Counter<long> Outcomes = Meter.CreateCounter<long>("import_job_outcome");
@@ -19,17 +19,24 @@ public sealed class ImportJobDispatcher(IImportDispatchQueue queue, IImportJobRe
         var lease = await queue.ClaimAsync(ct);
         if (lease is null) return false;
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        deadline.CancelAfter(TimeSpan.FromSeconds(60));
+        deadline.CancelAfter(TimeSpan.FromSeconds(lease.Kind == "shopify" ? 90 : 60));
         try
         {
-            var published = await jobs.PublishClaimedAsync(lease, deadline.Token);
+            bool published;
+            if (lease.Kind == "shopify")
+            {
+                var spec = await jobs.ReadShopifyAsync(lease, deadline.Token);
+                published = spec is not null && await jobs.StageShopifyAsync(lease,
+                    await shopify.ReadAsync(lease.OwnerId, lease.StoreId, spec, deadline.Token), deadline.Token);
+            }
+            else published = await jobs.PublishClaimedAsync(lease, deadline.Token);
             Outcomes.Add(1, new KeyValuePair<string, object?>("outcome", published ? "succeeded" : "lease_lost"));
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
         catch (Exception ex)
         {
-            var transient = ex is TimeoutException or OperationCanceledException || ex is NpgsqlException { IsTransient: true };
-            var code = ex is StoreFlowException flow && flow.Code is "snapshot_changed" or "import_limit" or "input_expired"
+            var transient = ex is TimeoutException or OperationCanceledException || ex is NpgsqlException { IsTransient: true } || ex is StoreFlowException { Status: 503 };
+            var code = ex is StoreFlowException flow && flow.Code is "snapshot_changed" or "import_limit" or "input_expired" or "shopify_empty" or "shopify_limit" or "shopify_currency" or "shopify_reconnect" or "shopify_unsupported" or "shopify_response" or "shopify_tax_included"
                 ? flow.Code : transient ? "temporary_failure" : "processing_failed";
             // SQL hata ayrıntısı satış veya müşteri alanı içerebilir; yalnızca sınırlı hata kodunu yaz.
             logger.LogWarning("Aktarım {JobId}, deneme {Attempt}: {ErrorCode}", lease.JobId, lease.Attempts, code);

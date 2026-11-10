@@ -8,7 +8,9 @@ import {
 } from "../client";
 
 const labels: Record<ImportJob["status"], string> = {
-  ready: "Dosya hazır",
+  preparing: "Shopify siparişleri sırada",
+  fetching: "Shopify siparişlerin alınıyor",
+  ready: "Önizleme hazır",
   queued: "Aktarım sırada",
   processing: "Raporların hazırlanıyor",
   succeeded: "Tamamlandı",
@@ -17,7 +19,7 @@ const labels: Record<ImportJob["status"], string> = {
   expired: "Süresi doldu",
 };
 const pending = (job: ImportJob) =>
-  job.status === "queued" || job.status === "processing";
+  ["preparing", "fetching", "queued", "processing"].includes(job.status);
 function Action({
   label,
   disabled,
@@ -216,22 +218,22 @@ export function ImportJobsPanel({
       ))}
       {recoverable.map((job) => (
         <View key={job.id} style={s.card}>
-          <Text style={s.heading}>Hazır bir dosyan var</Text>
+          <Text style={s.heading}>{job.preview.source ? "Shopify siparişlerin hazır" : "Hazır bir dosyan var"}</Text>
           <Text style={s.body}>
             {job.preview.rows} satır ·{" "}
             {new Date(job.createdAt).toLocaleString("tr-TR")}
           </Text>
           <Text style={s.body}>
-            Tekrar yüklemeden sonucunu inceleyip onaylayabilirsin.
+            Sonucu inceleyip onaylayabilirsin. Şu anda raporların değişmedi.
           </Text>
           <View style={s.actions}>
             <Action
-              label="Kaldığım yerden devam et"
+              label={job.preview.source ? "Siparişleri incele" : "Kaldığım yerden devam et"}
               disabled={locked}
               onPress={() => onResume(job)}
             />
             <Action
-              label="Hazır dosyayı kaldır"
+              label={job.preview.source ? "Önizlemeyi kaldır" : "Hazır dosyayı kaldır"}
               disabled={locked}
               onPress={() => void command(job, "cancel")}
             />
@@ -243,7 +245,7 @@ export function ImportJobsPanel({
           <Text style={s.heading}>Aktarım tamamlanamadı</Text>
           <Text style={s.body}>
             {failed.canRetry
-              ? "Geçici bir sorun oluştu. Aynı dosyayla yeniden deneyebilirsin; mevcut raporların değişmedi."
+              ? "Geçici bir sorun oluştu. Aktarımı yeniden deneyebilirsin; mevcut raporların değişmedi."
               : failed.message}
           </Text>
           {failed.canRetry ? (

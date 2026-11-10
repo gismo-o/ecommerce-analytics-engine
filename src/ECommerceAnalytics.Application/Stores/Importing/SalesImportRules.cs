@@ -20,7 +20,7 @@ public static class SalesImportRules
         return new(p.Id, p.ExpiresAt, p.BaseVersion, p.Lines.Count,
             paid.Select(x => x.OrderNumber).Distinct().Count(), p.Lines.Count(x => x.Status == "pending"),
             p.Lines.Count(x => x.Status == "cancelled"), paid.Count(x => x.CustomerCode is null),
-            paid.Sum(x => x.Gross), paid.Sum(x => x.RefundAmount), paid.Sum(x => x.Gross - x.RefundAmount), currency);
+            paid.Sum(x => x.Gross), paid.Sum(x => x.RefundAmount), paid.Sum(x => x.Gross - x.RefundAmount), currency, p.Source);
     }
     public static string Fingerprint(IReadOnlyList<SalesLine> lines)
     {

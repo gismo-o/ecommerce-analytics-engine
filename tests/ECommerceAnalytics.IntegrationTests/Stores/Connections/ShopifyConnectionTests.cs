@@ -20,7 +20,7 @@ using Npgsql;
 
 namespace ECommerceAnalytics.IntegrationTests.Stores.Connections;
 
-public sealed class ShopifyConnectionTests : IAsyncLifetime
+public sealed partial class ShopifyConnectionTests : IAsyncLifetime
 {
     private readonly string _suffix=Guid.NewGuid().ToString("N");private string _connection="";
     private WebApplicationFactory<Program> _factory=null!;private readonly Gateway _gateway=new();
@@ -55,7 +55,7 @@ public sealed class ShopifyConnectionTests : IAsyncLifetime
         b.UseEnvironment("Testing");b.UseSetting("ConnectionStrings:AnalyticsDb",_connection);b.UseSetting("StoreAccounts:Enabled","true");
         b.UseSetting("Shopify:Enabled",enabled.ToString());b.UseSetting("Shopify:ClientId",enabled?ClientId:"");b.UseSetting("Shopify:ClientSecret",enabled?Secret:"");
         b.UseSetting("Shopify:CallbackUrl","https://localhost/api/integrations/shopify/callback");
-        b.ConfigureServices(s=>{s.RemoveAll<IShopifyGateway>();s.AddSingleton<IShopifyGateway>(_gateway);});
+        b.ConfigureServices(s=>{s.RemoveAll<IShopifyGateway>();s.AddSingleton<IShopifyGateway>(_gateway);s.RemoveAll<IShopifyOrdersGateway>();s.AddSingleton<IShopifyOrdersGateway>(_orders);});
     });
     public Task InitializeAsync()
     {
@@ -130,7 +130,7 @@ public sealed class ShopifyConnectionTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.BadRequest,(await owner.GetAsync(tampered)).StatusCode);Assert.Equal(0,_gateway.Exchanges);
         var response=await owner.GetAsync(callback);Assert.Equal(HttpStatusCode.Redirect,response.StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest,(await owner.GetAsync(callback)).StatusCode);Assert.Equal(1,_gateway.Exchanges);
-        var state=await State(a);Assert.True(state.Available);Assert.Equal("connected",state.Connection!.Status);Assert.False(state.Connection.OrderSyncSupported);
+        var state=await State(a);Assert.True(state.Available);Assert.Equal("connected",state.Connection!.Status);Assert.True(state.Connection.OrderSyncSupported);
         var payload=await Admin<string>("SELECT protected_credentials FROM commerce.store_connections WHERE store_id=@Id",a.Store);
         Assert.DoesNotContain("fixture-access",payload);Assert.DoesNotContain("fixture-refresh",payload);
         var json=await owner.GetStringAsync(Path(a.Store));Assert.DoesNotContain(payload,json);Assert.DoesNotContain("refreshToken",json,StringComparison.OrdinalIgnoreCase);

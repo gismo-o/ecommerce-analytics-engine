@@ -1,6 +1,6 @@
 import { shopifyAuthorizationUrl, shopifyDomain } from "./connections/links";
 import { validatePrivateReport } from "./validation";
-import type { Report } from "../types";
+import type { ImportSource, Report } from "../types";
 import { fromByteArray } from "base64-js";
 import type {
   CsvInspection,
@@ -18,6 +18,7 @@ export type Store = {
   publishedAt: string | null;
 };
 export type Preview = {
+  source?: ImportSource | null;
   jobId?: string;
   jobStatus?: string;
   id: string;
@@ -37,6 +38,8 @@ export type ImportJob = {
   id: string;
   storeId: string;
   status:
+    | "preparing"
+    | "fetching"
     | "ready"
     | "queued"
     | "processing"
@@ -445,6 +448,9 @@ export class StoreClient {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ rememberMapping }),
     });
+  }
+  prepareShopifyOrders(store: Store) {
+    return this.request<ImportJob>(`/api/stores/${store.id}/connections/shopify/orders`, { method: "POST" });
   }
   shopifyConnection(store: Store) {
     return this.request<StoreConnectionState>(

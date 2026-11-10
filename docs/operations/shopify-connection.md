@@ -1,7 +1,7 @@
 # Shopify mağaza bağlantısı
 
-Bu aşama Shopify iznini alır, mağaza kimliğini doğrular ve erişim bilgisini sunucuda
-saklar. Siparişler henüz raporlara aktarılmaz. Mevcut CSV raporları korunur.
+Bağlantı akışı Shopify iznini alır, mağaza kimliğini doğrular ve erişim bilgisini sunucuda
+saklar. Bağlanmak raporları değiştirmez. Siparişleri almak için ayrıca son bölümdeki aktarım akışını kullan.
 Bağlantı kurulması, geçmiş satışların eşitlendiği anlamına gelmez.
 
 ## Kullanıcının gördüğü akış
@@ -40,7 +40,7 @@ yapılmadı ve gerçek erişim anahtarı kullanılmadı.
 Callback adresini Shopify uygulamasının izin verilen dönüş adreslerine aynen ekle.
 İstenen kapsam `read_orders` olur. Para birimi, saat dilimi, mağaza kimliği ve verilen
 izinler GraphQL Admin API `2026-10` ile doğrulanır. Müşteri adı, e-posta, adres veya
-sipariş satırı bu aşamada sorgulanmaz.
+sipariş satırı bağlantı doğrulaması sırasında sorgulanmaz.
 
 Gerçek bağlantıda API ve panel HTTPS üzerinden erişilebilir olmalı. Panelin kullandığı
 API adresiyle callback'in kök adresi aynı olmalı; doğrulama çerezi başka sunucuya
@@ -159,8 +159,7 @@ Tarayıcı testi tek alanlı girişi, doğru durumu, yerel bağlantıyı kesme o
 akışı da çalışmaya devam eder. Bu kontroller gerçek Shopify mağazası kurulumu veya
 Shopify inceleme onayı yerine geçmez.
 
-Sonraki adım, izin verilen sipariş geçmişini sayfalayarak almak ve tutar/iade
-kurallarını ortak satış modeline dönüştürmektir. `read_orders` varsayılan olarak son
+Siparişleri almak için [sipariş aktarımı](shopify-order-import.md) belgesini kullan. Tutar ve iadeler ortak satış modeliyle doğrulanır. `read_orders` varsayılan olarak son
 60 günlük siparişleri kapsar; daha eski geçmiş ayrı `read_all_orders` izni gerektirir.
 Bu nedenle erişilebilir dönem tam satış geçmişiymiş gibi raporlanmamalıdır. Ardından
 uygulama kaldırma/gizlilik bildirimleri, imzalı sipariş/iade webhook'ları ve kaçan
@@ -170,3 +169,7 @@ Resmi kaynaklar: [standalone OAuth](https://shopify.dev/docs/apps/build/authenti
 [erişim anahtarları](https://shopify.dev/docs/apps/build/authentication-authorization/access-tokens),
 [yenileme dayanıklılığı](https://shopify.dev/changelog/posts/more-resilient-refreshes-for-expiring-offline-access-tokens),
 [erişim kapsamları](https://shopify.dev/docs/api/usage/access-scopes).
+
+## Siparişleri alma
+
+Bağlantı tamamlandıktan sonra [sipariş aktarımı](shopify-order-import.md) ile son 30 günü hazırlayabilirsin. Yeni akış migration 0011 gerektirir; mevcut raporların kullanıcı onayı gelmeden değişmez.
