@@ -32,6 +32,7 @@ import { sampleSales, salesTemplate as template } from "./template";
 import { CsvMappingEditor } from "./importing/CsvMappingEditor";
 import { ImportCheck } from "./importing/ImportControls";
 import { ImportJobsPanel } from "./importing/ImportJobsPanel";
+import { PreviewComparison } from "./importing/PreviewComparison";
 import { ImportErrors } from "./importing/ImportErrors";
 import { ShopifyConnectionCard } from "./connections/ShopifyConnectionCard";
 import type { MappingMemory } from "./importing/types";
@@ -367,7 +368,7 @@ export function StoreWorkspace({
         : "Satış dosyan aktarıldı. Raporların hazır.") + memory,
     );
   }
-  function expireSession() {
+  const expireSession = React.useCallback(() => {
     setPendingFile(null);
     setPreview(null);
     setMappingMemory(null);
@@ -376,7 +377,7 @@ export function StoreWorkspace({
     setAccount(null);
     setStores([]);
     setWatchJobId(null);
-  }
+  }, []);
   const showForm = account && (creating || stores.length === 0) && !store;
   const publishedTime = store && report ? storeTime(report.publishedAt, store.timeZone) : null;
   return (
@@ -781,6 +782,12 @@ export function StoreWorkspace({
                             }
                           />
                         ) : null}
+                        {client && preview.baseVersion > 0 && (
+                          store.version > preview.baseVersion
+                            ? <Text style={s.body}>Etkin rapor değişti. Güncel karşılaştırma için yeniden önizle.</Text>
+                            : <PreviewComparison key={`${base}:${account.id}:${store.id}:${preview.id}:${preview.baseVersion}`}
+                                client={client} store={store} preview={preview} report={report} onSessionExpired={expireSession} />
+                        )}
                         <View style={s.previewTotal}>
                           <Text style={s.body}>{preview.taxes ? "Vergi hariç net ürün satışı" : "Net ürün satışı"}</Text>
                           <Text style={s.totalValue}>
