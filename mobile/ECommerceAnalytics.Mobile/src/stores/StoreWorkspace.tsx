@@ -306,16 +306,9 @@ export function StoreWorkspace({
     } else setDataTab(true);
   }
   async function pickCsv() {
-    if (preview?.jobId) {
-      const result = await client!.cancelImport(store!, preview.jobId);
-      if (result.status === "succeeded") setWatchJobId(result.id);
-      setJobsRevision((n) => n + 1);
-    }
-    setPreview(null);
-    setMappingMemory(null);
-    setPendingFile(null);
-    setRowErrors([]);
-    setAcknowledged(false);
+    if (!store || !account || !client) return;
+    const isCurrent = () => visibleContext.current.storeId === store.id &&
+      visibleContext.current.accountId === account.id && visibleContext.current.client === client;
     const result = await DocumentPicker.getDocumentAsync({
       type: [
         "text/csv",
@@ -328,10 +321,12 @@ export function StoreWorkspace({
       multiple: false,
       base64: false,
     });
-    if (result.canceled) return;
+    if (result.canceled || !result.assets.length) return;
     const asset = result.assets[0];
     let copy: File | null = null;
     try {
+      if (Platform.OS !== "web") copy = new File(asset.uri);
+      if (!isCurrent()) return;
       if (!asset.name.toLowerCase().endsWith(".csv"))
         throw new Error("UTF-8 biçiminde bir .csv dosyası seçin.");
       if ((asset.size ?? 0) > 2 * 1024 * 1024)
@@ -339,18 +334,30 @@ export function StoreWorkspace({
       let bytes: Uint8Array;
       if (Platform.OS === "web" && asset.file)
         bytes = new Uint8Array(await asset.file.arrayBuffer());
-      else {
-        copy = new File(asset.uri);
+      else if (copy) {
         if (copy.size > 2 * 1024 * 1024)
           throw new Error("Dosya en fazla 2 MB olabilir.");
         bytes = await copy.bytes();
-      }
+      } else throw new Error("Dosya okunamadı. Dosyayı tekrar seç.");
       if (bytes.length > 2 * 1024 * 1024)
         throw new Error("Dosya en fazla 2 MB olabilir.");
+      if (!bytes.length) throw new Error("Seçtiğin dosya boş. Satış satırları içeren bir CSV seç.");
+      if (!isCurrent()) return;
+      if (preview?.jobId) {
+        const previous = await client.cancelImport(store, preview.jobId);
+        if (!isCurrent()) return;
+        if (previous.status === "succeeded") setWatchJobId(previous.id);
+        setJobsRevision(n => n + 1);
+      }
+      setPreview(null);
+      setMappingMemory(null);
+      setRowErrors([]);
+      setAcknowledged(false);
       setFileName(asset.name);
       setPendingFile({ id: ++fileSequence.current, bytes, name: asset.name });
     } finally {
-      // Delete only the picker-created cache copy, never the user's source file.
+      if (Platform.OS === "web" && asset.uri.startsWith("blob:")) URL.revokeObjectURL(asset.uri);
+      // Yalnızca dosya seçicinin önbellekte oluşturduğu kopyayı sil.
       if (
         copy &&
         copy.uri.startsWith(Paths.cache.uri.replace(/\/?$/, "/")) &&
