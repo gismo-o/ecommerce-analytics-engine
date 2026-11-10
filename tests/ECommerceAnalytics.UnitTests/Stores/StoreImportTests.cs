@@ -64,6 +64,22 @@ public sealed class StoreImportTests
         Assert.Equal(JsonValueKind.Null, json.GetProperty("cohorts")[0].GetProperty("cells")[1].ValueKind);
     }
     [Fact]
+    public void Anonymous_sales_count_distinct_paid_orders_in_the_selected_local_month()
+    {
+        var line = Assert.Single(Parse(Row).Lines) with { CustomerCode = null };
+        SalesLine[] lines = [line, line with { LineNumber = 2 }, line with { OrderNumber = "S2", CustomerCode = "C2" },
+            line with { OrderNumber = "S3", Status = "cancelled", RefundAmount = 0 },
+            line with { OrderNumber = "S4", OrderedAt = line.OrderedAt.AddDays(-1) }];
+        var store = new Store(Guid.NewGuid(), "Deneme", "TRY", "Europe/Istanbul", Guid.NewGuid(), 1, DateTime.UtcNow);
+        var report = JsonSerializer.SerializeToElement(StoreReportBuilder.Build(store, lines, "2026-02"), new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        var summary = report.GetProperty("summary");
+        Assert.Equal(2, summary.GetProperty("anonymousSaleLines").GetInt32());
+        var anonymous = summary.GetProperty("anonymousSales");
+        Assert.Equal(1, anonymous.GetProperty("orderCount").GetInt32());
+        Assert.Equal(540m, anonymous.GetProperty("netSales").GetDecimal());
+        Assert.Equal(810m, summary.GetProperty("netSales").GetDecimal());
+    }
+    [Fact]
     public void Onboarding_sample_reconciles_to_independently_recorded_totals()
     {
         using var stream = typeof(StoreImportTests).Assembly.GetManifestResourceStream("StoreSalesSample.csv")!;

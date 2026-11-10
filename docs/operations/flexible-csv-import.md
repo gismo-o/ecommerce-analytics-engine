@@ -69,7 +69,7 @@ sipariş başına verildiği dışa aktarımlar önce bu sözleşmeye dönüşt�
 Bu sürüm platforma özel bütün hesaplama biçimlerini otomatik tanımaz.
 
 Sipariş numarası, tarih, ürün kodu, ürün adı, adet ve birim fiyat zorunludur.
-Müşteri kodu isteğe bağlıdır. Kod eksikse satış gelire girer, müşteri sayısına girmez.
+Müşteri kodu isteğe bağlıdır. Kod eksikse satış gelire girer, müşteri sayısına girmez. Müşteriler ekranında seçili dönemin müşteri kodu eksik ödenmiş sipariş sayısını ve iadeler düşüldükten sonraki satış tutarını görebilirsin. Bir sipariş birden fazla ürün içerse de bir kez sayılır.
 Müşteri adı, e-posta, adres veya kart bilgisi yükleme. Kullanılmayan sütunlar satış
 kayıtlarına aktarılmaz. Ham dosya ve kullanılmayan sütunlar saklanmaz. Doğrulanmış satışlar onay için 24 saatlik geçici iş kaydında tutulur.
 

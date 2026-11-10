@@ -561,6 +561,13 @@ function Customers({
               </Pressable>
             ))}
           </ScrollView>
+          {report.storeId && report.summary.anonymousSales && report.summary.anonymousSales.orderCount > 0 && (
+            <View style={s.card}>
+              <Text style={s.h2}>Müşteri kodu olmayan satışlar</Text>
+              <Text style={s.body}>{count(report.summary.anonymousSales.orderCount)} ödenmiş sipariş · {money(report.summary.anonymousSales.netSales)} net satış</Text>
+              <Text style={s.subtle}>Seçili dönemin satış toplamı bu siparişleri içerir. Müşteri kodu eksik olduğu için aşağıdaki listede görünmezler.</Text>
+            </View>
+          )}
           <Text style={s.subtle}>
             Gruplar tüm döneme ait müşterileri, liste net satışta ilk 100 kişiyi
             kapsar.

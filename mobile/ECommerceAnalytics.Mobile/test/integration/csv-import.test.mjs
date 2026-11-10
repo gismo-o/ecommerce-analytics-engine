@@ -319,6 +319,9 @@ test(
       await page.getByText("Tamamlandı · 8 satır", { exact: true }).waitFor();
       await page.screenshot({ path: resolve(artifacts, "import-history.png") });
       await page.getByRole("button", { name: /Aktarım geçmişi/ }).click();
+      await page.getByText("Müşteriler", { exact: true }).click();
+      await page.getByText("Müşteri kodu olmayan satışlar", { exact: true }).waitFor();
+      await page.getByText(/1 ödenmiş sipariş · .*180,00 net satış/).waitFor();
       const monthReport = page.waitForResponse(r => r.url().endsWith("/reports/2026-01"));
       await page.getByText("Ocak 2026", { exact: true }).first().click();
       assert.equal((await monthReport).status(), 200);

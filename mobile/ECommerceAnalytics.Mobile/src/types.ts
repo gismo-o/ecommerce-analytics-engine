@@ -10,6 +10,7 @@ export type Summary = {
   averageInvoice: number;
   creditRate: number;
   anonymousSaleLines: number;
+  anonymousSales?: { orderCount: number; netSales: number };
 };
 export type Product = {
   sku: string;
