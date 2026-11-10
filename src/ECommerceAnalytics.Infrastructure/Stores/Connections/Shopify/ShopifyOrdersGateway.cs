@@ -23,7 +23,7 @@ public sealed partial class ShopifyGateway
             using var request = new HttpRequestMessage(HttpMethod.Post, $"https://{ShopifySecurity.Shop(shop)}/admin/api/{ShopifyOptions.ApiVersion}/graphql.json");
             request.Headers.Add("X-Shopify-Access-Token", Secret(token));
             request.Content = JsonContent.Create(new { query, variables });
-            var json = await SendAsync(request, ct, 1_048_576, 24);
+            var json = await SendAsync(request, ct, 1_048_576, 24, orderQuery: true);
             try
             {
                 ReadBudget(json.RootElement, query);
@@ -35,7 +35,7 @@ public sealed partial class ShopifyGateway
                             if (error.TryGetProperty("extensions", out var e) && e.TryGetProperty("code", out var code))
                             {
                                 if (code.GetString() == "THROTTLED") throttled = true;
-                                if (code.GetString() == "ACCESS_DENIED") throw ShopifySecurity.Reconnect();
+                                if (code.GetString() == "ACCESS_DENIED") throw OrderAccessDenied();
                             }
                     if (throttled && attempt == 0 && _queryCosts.ContainsKey(query)) { json.Dispose(); continue; }
                     if (throttled) throw ShopifySecurity.Unavailable();
@@ -50,6 +50,9 @@ public sealed partial class ShopifyGateway
         }
         throw ShopifySecurity.Unavailable();
     }
+    private static ECommerceAnalytics.Application.Stores.StoreFlowException OrderAccessDenied() =>
+        new(403, "shopify_order_access", ECommerceAnalytics.Application.Stores.Jobs.ImportJobPolicy.Message("shopify_order_access")!);
+
     private void ReadBudget(JsonElement root, string query)
     {
         if (!root.TryGetProperty("extensions", out var extensions) || !extensions.TryGetProperty("cost", out var cost)) return;

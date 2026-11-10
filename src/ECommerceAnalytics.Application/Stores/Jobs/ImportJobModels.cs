@@ -28,6 +28,7 @@ public static class ImportJobPolicy
         "processing_failed" => "Aktarım tamamlanamadı. Mevcut raporların değişmedi.",
         "automatic_stopped" => "Otomatik güncelleme durduruldu. Son başarılı raporların korundu.",
         "shopify_empty" => "Son 30 günde aktarılabilir sipariş bulunamadı. Mevcut raporların değişmedi.",
+        "shopify_order_access" => "Shopify sipariş sorgusuna izin vermedi. Uygulamanın sipariş okuma ve korumalı veri erişimini kontrol et.",
         "shopify_reconnect" => "Shopify erişimi değişti. Mağazanı yeniden bağlayıp aktarımı başlat.",
         "shopify_currency" => "Shopify ile mağazanın para birimi ve saat dilimi aynı olmalı. Otomatik para birimi dönüşümü yapılmaz.",
         "shopify_limit" => "Bu aktarımın kayıt veya süre sınırı aşıldı. Mevcut raporların değişmedi.",

@@ -107,7 +107,7 @@ public sealed partial class ShopifyGateway(HttpClient client, IOptions<ShopifyOp
         if (!element.TryGetInt32(out var seconds) || seconds is <=0 or >31_536_000) throw ShopifySecurity.InvalidResponse();
         return seconds;
     }
-    private async Task<JsonDocument> SendAsync(HttpRequestMessage request,CancellationToken ct,int limit=65_536,int depth=16)
+    private async Task<JsonDocument> SendAsync(HttpRequestMessage request,CancellationToken ct,int limit=65_536,int depth=16, bool orderQuery=false)
     {
         using var deadline=CancellationTokenSource.CreateLinkedTokenSource(ct);deadline.CancelAfter(TimeSpan.FromSeconds(10));
         request.Headers.Accept.ParseAdd("application/json");
@@ -117,6 +117,7 @@ public sealed partial class ShopifyGateway(HttpClient client, IOptions<ShopifyOp
             if (response.StatusCode is HttpStatusCode.Unauthorized) throw new ShopifyAccessRejectedException();
             if (response.StatusCode is HttpStatusCode.TooManyRequests || (int)response.StatusCode>=500) throw ShopifySecurity.Unavailable();
             if ((int)response.StatusCode is >=300 and <400) throw ShopifySecurity.InvalidResponse();
+            if (response.StatusCode == HttpStatusCode.Forbidden && orderQuery) throw OrderAccessDenied();
             if (response.StatusCode==HttpStatusCode.Forbidden && request.RequestUri!.AbsolutePath.EndsWith("/graphql.json",StringComparison.Ordinal)) throw new ShopifyAccessRejectedException();
             if (response.Content.Headers.ContentLength>limit) throw ShopifySecurity.InvalidResponse();
             await using var stream=await response.Content.ReadAsStreamAsync(deadline.Token);

@@ -88,12 +88,14 @@ public sealed partial class ShopifyConnectionTests
                 {
                     Assert.Contains("test:true", args.GetProperty("filter").GetString());
                     Assert.DoesNotContain("customer { id }", query);
+                    Assert.DoesNotContain("variant { id }", query);
                     var pilot = Order(2);
                     pilot["test"] = true;
                     pilot["lineItems"] = JsonSerializer.SerializeToNode(Page([Line(2, 2, "0.10", tax: "0.00")]));
                     pilot["subtotalPriceSet"] = JsonSerializer.SerializeToNode(Bag("0.20"));
                     pilot["currentSubtotalPriceSet"] = pilot["subtotalPriceSet"]!.DeepClone();
                     pilot.Remove("customer");
+                    pilot["lineItems"]!["nodes"]![0]!.AsObject().Remove("variant");
                     return JsonSerializer.SerializeToDocument(new { data = new { orders = Page([pilot]) } });
                 }
                 Assert.Contains("test:false", args.GetProperty("filter").GetString());

@@ -59,7 +59,9 @@ public sealed class ShopifyOrderReader(ShopifyConnectionFlow access, IShopifyOrd
         var output = new List<SalesLine>(); var versions = new Dictionary<string, DateTimeOffset>(StringComparer.Ordinal);
         var cursors = new HashSet<string>(StringComparer.Ordinal); string? after = null;
         var filter = $"created_at:>='{spec.Source.WindowStart.UtcDateTime:yyyy-MM-ddTHH:mm:ss.fffffffZ}' created_at:<'{spec.Source.WindowEnd.UtcDateTime:yyyy-MM-ddTHH:mm:ss.fffffffZ}' test:{(testOrders ? "true" : "false")}";
-        var orderQuery = OrdersQuery.Replace("LINE_FIELDS", Lines, StringComparison.Ordinal);
+        var selectedLines = testOrders ? Lines.Replace("variant { id }", "", StringComparison.Ordinal) : Lines;
+        var orderQuery = OrdersQuery.Replace("LINE_FIELDS", selectedLines, StringComparison.Ordinal);
+        var moreLinesQuery = MoreLinesQuery.Replace(Lines, selectedLines, StringComparison.Ordinal);
         if (testOrders) orderQuery = orderQuery.Replace("customer { id }", "", StringComparison.Ordinal);
         try
         {
@@ -101,8 +103,12 @@ public sealed class ShopifyOrderReader(ShopifyConnectionFlow access, IShopifyOrd
                             if (allocations.ValueKind != JsonValueKind.Array || allocations.GetArrayLength() > 100) throw Invalid();
                             var discount = allocations.EnumerateArray().Sum(x => Amount(x.GetProperty("allocatedAmountSet"), spec.Currency));
                             // SKU aynı olabilir; ürünleri kalıcı çeşit kimliğiyle ayır.
-                            var variant = line.GetProperty("variant");
-                            var sku = variant.ValueKind == JsonValueKind.Null ? lineId : Id(variant, "ProductVariant");
+                            var sku = lineId;
+                            if (!testOrders)
+                            {
+                                var variant = line.GetProperty("variant");
+                                if (variant.ValueKind != JsonValueKind.Null) sku = Id(variant, "ProductVariant");
+                            }
                             var taxLines = line.GetProperty("taxLines");
                             if (taxLines.ValueKind != JsonValueKind.Array || taxLines.GetArrayLength() > 8) throw Error("shopify_limit");
                             var tax = taxLines.EnumerateArray().Sum(x => Amount(x.GetProperty("priceSet"), spec.Currency));
@@ -113,7 +119,7 @@ public sealed class ShopifyOrderReader(ShopifyConnectionFlow access, IShopifyOrd
                         }
                         var cursor = Next(lineConnection, lineCursors);
                         if (cursor is null) break;
-                        using var more = await Query(MoreLinesQuery, new { id, after = cursor });
+                        using var more = await Query(moreLinesQuery, new { id, after = cursor });
                         var nextOrder = more.RootElement.GetProperty("data").GetProperty("order");
                         if (Id(nextOrder, "Order") != id || Timestamp(nextOrder, "updatedAt") != updated) throw Invalid();
                         lineConnection = nextOrder.GetProperty("lineItems").Clone();

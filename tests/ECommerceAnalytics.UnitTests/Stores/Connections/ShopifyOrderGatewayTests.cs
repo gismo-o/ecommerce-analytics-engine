@@ -26,7 +26,7 @@ public sealed partial class ShopifyGatewayTests
         Assert.True(response.RootElement.GetProperty("data").TryGetProperty("orders", out _));
     }
     [Theory]
-    [InlineData("ACCESS_DENIED", "shopify_reconnect")][InlineData("THROTTLED", "shopify_unavailable")][InlineData("INTERNAL_SERVER_ERROR", "shopify_response")]
+    [InlineData("ACCESS_DENIED", "shopify_order_access")][InlineData("THROTTLED", "shopify_unavailable")][InlineData("INTERNAL_SERVER_ERROR", "shopify_response")]
     public async Task Partial_order_data_with_graphql_errors_is_never_accepted(string error, string expected)
     {
         using var handler = new Handler(_ => Task.FromResult(Response(new { data = new { orders = new { nodes = new[] { new { id = "partial" } } } }, errors = new[] { new { message = "sensitive-provider-detail", extensions = new { code = error } } } })));
