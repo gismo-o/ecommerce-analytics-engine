@@ -432,3 +432,10 @@ FodyWeavers.xsd
 .env
 .env.*
 !.env.example
+
+# Downloaded UCI source and local mobile dependencies/settings
+/data/online-retail/
+**/node_modules/
+**/.expo/
+/mobile/ECommerceAnalytics.Mobile/dist/
+/mobile/ECommerceAnalytics.Mobile/.env.local

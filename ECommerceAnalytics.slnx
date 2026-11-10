@@ -12,6 +12,7 @@
     <Project Path="tests/ECommerceAnalytics.UnitTests/ECommerceAnalytics.UnitTests.csproj" />
   </Folder>
   <Folder Name="/tools/">
+    <Project Path="tools/ECommerceAnalytics.RetailImport/ECommerceAnalytics.RetailImport.csproj" />
     <Project Path="tools/ECommerceAnalytics.ApiBenchmark/ECommerceAnalytics.ApiBenchmark.csproj" />
     <Project Path="tools/ECommerceAnalytics.DataGenerator/ECommerceAnalytics.DataGenerator.csproj" />
     <Project Path="tools/ECommerceAnalytics.RevenueSummaryRefresh/ECommerceAnalytics.RevenueSummaryRefresh.csproj" />

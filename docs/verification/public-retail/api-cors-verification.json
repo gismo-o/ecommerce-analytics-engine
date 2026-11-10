@@ -1,0 +1,13 @@
+{
+  "succeeded": true,
+  "checks": {
+    "http://localhost:8081": {
+      "http": 200,
+      "readAllowed": true
+    },
+    "https://unrelated.example": {
+      "http": 200,
+      "readAllowed": false
+    }
+  }
+}

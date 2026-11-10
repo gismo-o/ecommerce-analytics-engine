@@ -1,0 +1,17 @@
+{
+  "issue": 51,
+  "dotnetSdk": "10.0.402",
+  "postgres": "18.6",
+  "unitPassed": 69,
+  "unitFailed": 0,
+  "mobileDataTestsPassed": 5,
+  "typecheckSucceeded": true,
+  "webExportSucceeded": true,
+  "fullDatasetImportSucceeded": true,
+  "independentPeriodsReconciled": 14,
+  "browserVisualReviewPerformed": false,
+  "physicalDeviceTestPerformed": false,
+  "signedApkOrIpaCreated": false,
+  "hostedCi": "Verify the feature-branch run separately.",
+  "visualReviewLimitation": "The browser could not reach the preview port; its URL policy rejects local file previews."
+}
