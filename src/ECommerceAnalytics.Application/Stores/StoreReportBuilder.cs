@@ -49,6 +49,8 @@ public static class StoreReportBuilder
                 return new { id = g.Key, country = "", recencyDays = recency, frequency, netSales = Net(g),
                     segment = partial ? "active" : recency > 90 ? "at_risk" : frequency >= 3 && recency <= 60 ? "loyal" : frequency == 1 && recency <= 30 ? "new" : "active" };
             }).ToArray();
+        var rankedCustomers = customers.OrderByDescending(customer => customer.netSales)
+            .ThenBy(customer => customer.id, StringComparer.Ordinal).ToArray();
         var days = selected.GroupBy(Day).ToDictionary(g => g.Key, g => new { net = Net(g), gross = Gross(g) });
         var daily = Enumerable.Range(0, end.DayNumber - start.DayNumber).Select(i => start.AddDays(i))
             .Select(d => new { date = d, netSales = days.GetValueOrDefault(d)?.net ?? 0, grossSales = days.GetValueOrDefault(d)?.gross ?? 0 }).ToArray();
@@ -79,8 +81,12 @@ public static class StoreReportBuilder
                 name = g.OrderByDescending(x => x.OrderedAt).ThenBy(x => x.OrderNumber, StringComparer.Ordinal).First().ProductName,
                 netSales = Net(g), unitsSold = g.Sum(x => (long)x.Quantity), creditedUnits = (long?)null })
                 .OrderByDescending(x => x.netSales).ThenBy(x => x.sku, StringComparer.Ordinal).Take(100),
-            customers = customers.OrderByDescending(x => x.netSales).ThenBy(x => x.id, StringComparer.Ordinal).Take(100),
-            segments = customers.GroupBy(x => x.segment).Select(g => new { key = g.Key, count = g.Count() }),
+            customers = rankedCustomers.Take(100),
+            segments = rankedCustomers.GroupBy(customer => customer.segment).Select(group => new
+            {
+                key = group.Key, count = group.Count(),
+                customers = !partial && rankedCustomers.Length > 100 ? group.Take(100).ToArray() : null
+            }),
             countries = Array.Empty<object>(), cohorts = partial ? [] : cohorts
         };
     }

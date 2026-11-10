@@ -514,7 +514,7 @@ function Customers({
   const partial = report.source?.kind === "shopify";
   const selectedGroup = partial ? undefined : report.segments.find(group => group.key === segment);
   const totalCustomers = selectedGroup?.count ?? report.summary.customerCount;
-  const customers = report.customers.filter(
+  const customers = selectedGroup?.customers ?? report.customers.filter(
     (c) => !selectedGroup || c.segment === selectedGroup.key,
   );
   return (

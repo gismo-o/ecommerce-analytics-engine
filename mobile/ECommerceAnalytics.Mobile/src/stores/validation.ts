@@ -1,4 +1,4 @@
-import type { Report } from "../types";
+import type { Customer, Report } from "../types";
 export function validatePrivateReport(
   raw: unknown,
   store: { id: string; currency: string },
@@ -6,6 +6,8 @@ export function validatePrivateReport(
 ): Report {
   const r = raw as Report;
   const finite = (x: unknown) => typeof x === "number" && Number.isFinite(x);
+  const validCustomer = (c: Customer) => c != null && typeof c.id === "string" &&
+    finite(c.netSales) && finite(c.frequency) && finite(c.recencyDays);
   const amounts = [
     "grossSales",
     "credits",
@@ -74,14 +76,12 @@ export function validatePrivateReport(
         !finite(p.netSales) ||
         !finite(p.unitsSold),
     ) ||
-    r.customers.some(
-      (c) =>
-        !c ||
-        typeof c.id !== "string" ||
-        !finite(c.netSales) ||
-        !finite(c.frequency) ||
-        !finite(c.recencyDays),
-    ) ||
+    r.customers.some(c => !validCustomer(c)) ||
+    r.segments.some(group => !group || (group.customers != null && (
+      source != null || !Array.isArray(group.customers) || !Number.isSafeInteger(group.count) ||
+      group.count < 0 || group.customers.length !== Math.min(100, group.count) ||
+      group.customers.some(c => !validCustomer(c) || c.segment !== group.key)
+    ))) ||
     r.cohorts.some(
       (c) =>
         !c ||
