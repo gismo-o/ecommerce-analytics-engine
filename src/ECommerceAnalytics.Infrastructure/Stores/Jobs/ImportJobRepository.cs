@@ -44,6 +44,7 @@ public sealed partial class ImportJobRepository(DatabaseConnectionFactory factor
     }
     private sealed class Input
     {
+        public int FinancialVersion { get; set; }
         public string Payload { get; set; } = ""; public long BaseVersion { get; set; }
         public string Sha256 { get; set; } = ""; public bool Remember { get; set; } public DateTime ExpiresAt { get; set; }
     }
@@ -161,8 +162,10 @@ public sealed partial class ImportJobRepository(DatabaseConnectionFactory factor
         var dispatch = await LockDispatch(c, tx, lease.OwnerId, lease.StoreId, lease.JobId, ct);
         if (dispatch.LeaseId != lease.LeaseId || !dispatch.Live) return false;
         if (state.Expired) throw new StoreFlowException(410, "input_expired", ImportJobPolicy.Message("input_expired")!);
-        var input = await c.QuerySingleAsync<Input>(Cmd("SELECT payload::text AS Payload,base_version AS BaseVersion,content_sha256 AS Sha256,remember_mapping AS Remember,expires_at AS ExpiresAt FROM commerce.import_jobs WHERE owner_id=@OwnerId AND store_id=@StoreId AND id=@JobId", lease, tx, ct));
+        var input = await c.QuerySingleAsync<Input>(Cmd("SELECT financial_version AS FinancialVersion,payload::text AS Payload,base_version AS BaseVersion,content_sha256 AS Sha256,remember_mapping AS Remember,expires_at AS ExpiresAt FROM commerce.import_jobs WHERE owner_id=@OwnerId AND store_id=@StoreId AND id=@JobId", lease, tx, ct));
         var payload = JsonSerializer.Deserialize<ImportJobPayload>(input.Payload, Json) ?? throw new InvalidOperationException("Aktarım verisi okunamadı.");
+        if (input.FinancialVersion == 2 && payload.Lines.Any(x => x.Taxes is null))
+            throw new StoreFlowException(422, "shopify_financials", ImportJobPolicy.Message("shopify_financials")!);
         var preview = new ImportPreview(lease.JobId, lease.StoreId, lease.OwnerId, input.BaseVersion, input.Sha256, input.ExpiresAt, payload.Lines, payload.Mapping, input.Remember, payload.Source, payload.Binding);
         var published = await StoreRepository.PublishInTransactionAsync(c, tx, preview, ct);
         var result = JsonSerializer.Serialize(published, Json);

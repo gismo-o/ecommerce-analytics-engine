@@ -182,3 +182,12 @@ test("Shopify dönemi doğrulanır ve eksik geçmiş yeni müşteri gibi sunulam
   assert.throws(() => validatePrivateReport({ ...report, customers: [{ ...report.customers[0], segment: "new" }] }, store, "all"));
   assert.throws(() => validatePrivateReport({ ...report, cohorts: snapshots.reports.all.cohorts.slice(-1) }, store, "all"));
 });
+
+test("ürün vergisi satışı değiştirmez ve tutarsız vergi özeti reddedilir", () => {
+  const store = { id: "store-a", currency: "TRY" };
+  const report = { ...snapshots.reports.all, storeId: store.id, currency: "TRY", rulesVersion: "store-csv-v1", periods: ["all"], cohorts: [], countries: [], summary: { ...snapshots.reports.all.summary, taxes: { salesTax: 36, refundedTax: 18, netTax: 18 } } };
+  assert.equal(validatePrivateReport(report, store, "all").summary.netSales, snapshots.reports.all.summary.netSales);
+  for (const taxes of [{ salesTax: 36, refundedTax: 37, netTax: -1 }, { salesTax: 36, refundedTax: 18, netTax: 36 }, { salesTax: NaN, refundedTax: 0, netTax: 0 }, { salesTax: 36.001, refundedTax: 0, netTax: 36.001 }])
+    assert.throws(() => validatePrivateReport({ ...report, summary: { ...report.summary, taxes } }, store, "all"));
+  assert.equal(validatePrivateReport({ ...report, summary: { ...report.summary, taxes: { salesTax: 0.30, refundedTax: 0.10, netTax: 0.20 } } }, store, "all").summary.taxes?.netTax, 0.2);
+});

@@ -1,3 +1,4 @@
+using ECommerceAnalytics.Application.Stores.Finance;
 using ECommerceAnalytics.Application.Stores.Importing;
 
 namespace ECommerceAnalytics.Application.Stores;
@@ -7,9 +8,10 @@ public sealed record Store(Guid Id, string Name, string Currency, string TimeZon
 public sealed record CreateStore(string Name, string Currency, string TimeZone);
 public sealed record SalesLine(string OrderNumber, int LineNumber, DateTimeOffset OrderedAt,
     string? CustomerCode, string Sku, string ProductName, int Quantity, decimal UnitPrice,
-    decimal DiscountAmount, string Status, decimal RefundAmount)
+    decimal DiscountAmount, string Status, decimal RefundAmount, SalesLineTaxes? Taxes = null)
 {
-    public decimal Gross => Quantity * UnitPrice - DiscountAmount;
+    public decimal PriceAfterDiscount => Quantity * UnitPrice - DiscountAmount;
+    public decimal Gross => PriceAfterDiscount - (Taxes is { IncludedInPrice: true } tax ? tax.Amount : 0);
 }
 public sealed record CsvError(int Row, string Field, string Message);
 public sealed record ParsedSales(IReadOnlyList<SalesLine> Lines, IReadOnlyList<CsvError> Errors, int ErrorCount);
@@ -27,7 +29,7 @@ public interface IShopifyOrderReader
 }
 public sealed record PreviewResponse(Guid Id, DateTimeOffset ExpiresAt, long BaseVersion,
     int Rows, int PaidOrders, int PendingRows, int CancelledRows, int AnonymousRows,
-    decimal GrossSales, decimal Refunds, decimal NetSales, string Currency, ImportSource? Source = null);
+    decimal GrossSales, decimal Refunds, decimal NetSales, string Currency, ImportSource? Source = null, ProductTaxSummary? Taxes = null);
 public sealed record PublishResult(Guid ImportId, long Version, bool AlreadyPublished, string? MappingMemory = null);
 public sealed record ConfirmImport(bool RememberMapping = false);
 

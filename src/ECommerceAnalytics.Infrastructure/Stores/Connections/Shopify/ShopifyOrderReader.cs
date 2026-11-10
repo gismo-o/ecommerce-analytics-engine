@@ -1,3 +1,4 @@
+using ECommerceAnalytics.Application.Stores.Finance;
 using System.Globalization;
 using System.Text.Json;
 using ECommerceAnalytics.Application.Stores;
@@ -9,17 +10,18 @@ public sealed class ShopifyOrderReader(ShopifyConnectionFlow access, IShopifyOrd
 {
     private const int MaxOrders = 500;
     private const string Money = "shopMoney { amount currencyCode }";
-    private const string LineFields = "id name variant { id } quantity originalUnitPriceSet { " + Money + " } discountAllocations { allocatedAmountSet { " + Money + " } }";
+    private const string LineFields = "id name variant { id } quantity originalUnitPriceSet { " + Money + " } discountAllocations { allocatedAmountSet { " + Money + " } } taxLines(first: 9) { priceSet { " + Money + " } }";
     private const string Lines = "nodes { " + LineFields + " } pageInfo { hasNextPage endCursor }";
     internal const string OrdersQuery = """
         query ImportOrders($filter: String!, $after: String) {
           orders(first: 2, after: $after, sortKey: CREATED_AT, query: $filter) {
             pageInfo { hasNextPage endCursor }
-            nodes { id createdAt updatedAt edited test taxesIncluded displayFinancialStatus cancelledAt
+            nodes { id createdAt updatedAt edited test taxesIncluded estimatedTaxes dutiesIncluded displayFinancialStatus cancelledAt
               customer { id } subtotalPriceSet { shopMoney { amount currencyCode } }
+              currentSubtotalPriceSet { shopMoney { amount currencyCode } }
               totalRefundedSet { shopMoney { amount currencyCode } }
               refunds(first: 21) { id }
-              lineItems(first: 25) { LINE_FIELDS }
+              lineItems(first: 10) { LINE_FIELDS }
             }
           }
         }
@@ -38,7 +40,7 @@ public sealed class ShopifyOrderReader(ShopifyConnectionFlow access, IShopifyOrd
           }
         }
         """;
-    private const string MoreLinesQuery = "query ImportOrderLines($id: ID!, $after: String!) { order(id: $id) { id updatedAt lineItems(first: 25, after: $after) { " + Lines + " } } }";
+    private const string MoreLinesQuery = "query ImportOrderLines($id: ID!, $after: String!) { order(id: $id) { id updatedAt lineItems(first: 10, after: $after) { " + Lines + " } } }";
     private const string VersionsQuery = "query ImportOrderVersions($ids: [ID!]!) { nodes(ids: $ids) { ... on Order { id updatedAt } } }";
     public async Task<IReadOnlyList<SalesLine>> ReadAsync(string owner, Guid store, ShopifyFetchSpec spec, CancellationToken ct)
     {
@@ -65,7 +67,8 @@ public sealed class ShopifyOrderReader(ShopifyConnectionFlow access, IShopifyOrd
                     if (versions.Count > MaxOrders) throw Error("shopify_limit");
                     var created = Timestamp(order, "createdAt");
                     if (created < spec.Source.WindowStart || created >= spec.Source.WindowEnd || order.GetProperty("test").GetBoolean()) throw Invalid();
-                    if (order.GetProperty("taxesIncluded").GetBoolean()) throw Error("shopify_tax_included");
+                    var taxesIncluded = order.GetProperty("taxesIncluded").GetBoolean();
+                    if (order.GetProperty("estimatedTaxes").GetBoolean() || order.GetProperty("dutiesIncluded").GetBoolean()) throw Error("shopify_financials");
                     if (order.GetProperty("edited").GetBoolean()) throw Error("shopify_unsupported");
                     var financial = order.GetProperty("displayFinancialStatus").GetString();
                     var state = financial switch
@@ -81,7 +84,7 @@ public sealed class ShopifyOrderReader(ShopifyConnectionFlow access, IShopifyOrd
                     var lineConnection = order.GetProperty("lineItems"); var lineCursors = new HashSet<string>(StringComparer.Ordinal);
                     while (true)
                     {
-                        foreach (var line in Nodes(lineConnection, 25))
+                        foreach (var line in Nodes(lineConnection, 10))
                         {
                             var lineId = Id(line, "LineItem");
                             var quantity = line.GetProperty("quantity").GetInt32();
@@ -92,8 +95,11 @@ public sealed class ShopifyOrderReader(ShopifyConnectionFlow access, IShopifyOrd
                             // SKU aynı olabilir; ürünleri kalıcı çeşit kimliğiyle ayır.
                             var variant = line.GetProperty("variant");
                             var sku = variant.ValueKind == JsonValueKind.Null ? lineId : Id(variant, "ProductVariant");
+                            var taxLines = line.GetProperty("taxLines");
+                            if (taxLines.ValueKind != JsonValueKind.Array || taxLines.GetArrayLength() > 8) throw Error("shopify_limit");
+                            var tax = taxLines.EnumerateArray().Sum(x => Amount(x.GetProperty("priceSet"), spec.Currency));
                             var normalized = new SalesLine(id, rawLines.Count + 1, created, customer, sku,
-                                line.GetProperty("name").GetString()!, quantity, price, discount, state, 0);
+                                line.GetProperty("name").GetString()!, quantity, price, discount, state, 0, new(tax, 0, taxesIncluded));
                             if (!rawLines.TryAdd(lineId, normalized)) throw Invalid();
                             if (rawLines.Count + output.Count > StoreService.MaxRows) throw Error("shopify_limit");
                         }
@@ -104,10 +110,10 @@ public sealed class ShopifyOrderReader(ShopifyConnectionFlow access, IShopifyOrd
                         if (Id(nextOrder, "Order") != id || Timestamp(nextOrder, "updatedAt") != updated) throw Invalid();
                         lineConnection = nextOrder.GetProperty("lineItems").Clone();
                     }
-                    if (rawLines.Count == 0 || rawLines.Values.Sum(x => x.Gross) != Amount(order.GetProperty("subtotalPriceSet"), spec.Currency)) throw Error("shopify_unsupported");
+                    if (rawLines.Count == 0) throw Invalid();
                     var refunds = order.GetProperty("refunds");
                     if (refunds.ValueKind != JsonValueKind.Array || refunds.GetArrayLength() > 20) throw Error("shopify_limit");
-                    var seenRefunds = new HashSet<string>(StringComparer.Ordinal); var refundedQuantities = new Dictionary<string, int>(); decimal settled = 0;
+                    var seenRefunds = new HashSet<string>(StringComparer.Ordinal); var productRefunds = new List<SettledProductRefund>(); decimal settled = 0;
                     foreach (var reference in refunds.EnumerateArray())
                     {
                         var refundId = Id(reference, "Refund"); if (!seenRefunds.Add(refundId)) throw Invalid();
@@ -125,27 +131,23 @@ public sealed class ShopifyOrderReader(ShopifyConnectionFlow access, IShopifyOrd
                         }
                         var refundTotal = Amount(refund.GetProperty("totalRefundedSet"), spec.Currency);
                         if (transactions.Length == 0 || transferred != refundTotal) throw Error("shopify_unsupported");
-                        decimal productsAndTax = 0; var refundLineIds = new HashSet<string>(StringComparer.Ordinal);
+                        var allocations = new List<ProductRefundLine>(); var refundLineIds = new HashSet<string>(StringComparer.Ordinal);
                         foreach (var item in refundLines)
                         {
                             if (!refundLineIds.Add(Id(item, "RefundLineItem"))) throw Invalid();
                             var lineId = Id(item.GetProperty("lineItem"), "LineItem");
-                            if (!rawLines.TryGetValue(lineId, out var original)) throw Invalid();
-                            var quantity = item.GetProperty("quantity").GetInt32();
-                            refundedQuantities[lineId] = refundedQuantities.GetValueOrDefault(lineId) + quantity;
-                            if (quantity < 1 || refundedQuantities[lineId] > original.Quantity || state != "paid") throw Error("shopify_unsupported");
-                            var subtotal = Amount(item.GetProperty("subtotalSet"), spec.Currency);
-                            productsAndTax += subtotal + Amount(item.GetProperty("totalTaxSet"), spec.Currency);
-                            if (original.RefundAmount + subtotal > original.Gross) throw Error("shopify_unsupported");
-                            rawLines[lineId] = original with { RefundAmount = original.RefundAmount + subtotal };
+                            if (!rawLines.ContainsKey(lineId)) throw Invalid();
+                            allocations.Add(new(lineId, item.GetProperty("quantity").GetInt32(),
+                                Amount(item.GetProperty("subtotalSet"), spec.Currency), Amount(item.GetProperty("totalTaxSet"), spec.Currency)));
                         }
-                        // Kargo, ek ücret veya dağıtılmamış düzeltmeyi ürün iadesi sayma.
-                        if (productsAndTax != transferred || refundLines.Length == 0) throw Error("shopify_unsupported");
+                        productRefunds.Add(new(transferred, allocations));
                         settled += transferred;
                     }
                     if (settled != Amount(order.GetProperty("totalRefundedSet"), spec.Currency)) throw Error("shopify_unsupported");
                     if (settled > 0 && financial is not ("PARTIALLY_REFUNDED" or "REFUNDED")) throw Error("shopify_unsupported");
-                    output.AddRange(rawLines.OrderBy(x => x.Key, StringComparer.Ordinal).Select((x, index) => x.Value with { LineNumber = index + 1 }));
+                    var reconciled = SalesFinancialRules.ReconcileOrder(rawLines,
+                        Amount(order.GetProperty("subtotalPriceSet"), spec.Currency), Amount(order.GetProperty("currentSubtotalPriceSet"), spec.Currency), taxesIncluded, productRefunds);
+                    output.AddRange(reconciled.OrderBy(x => x.Key, StringComparer.Ordinal).Select((x, index) => x.Value with { LineNumber = index + 1 }));
                 }
                 after = Next(connection, cursors);
                 if (after is not null && orders.Length == 0) throw Invalid();
@@ -166,6 +168,7 @@ public sealed class ShopifyOrderReader(ShopifyConnectionFlow access, IShopifyOrd
             Validate(output);
             return output;
         }
+        catch (SalesFinancialException) { throw Error("shopify_financials"); }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException or KeyNotFoundException or FormatException or OverflowException or ArgumentException)
         { throw Invalid(); }
     }
@@ -174,7 +177,7 @@ public sealed class ShopifyOrderReader(ShopifyConnectionFlow access, IShopifyOrd
         if (lines.Count == 0) return;
         var culture = CultureInfo.InvariantCulture;
         var validated = CanonicalSalesValidator.Validate(lines.Select(x => new[] { x.OrderNumber, x.LineNumber.ToString(culture), x.OrderedAt.ToString("O", culture), x.CustomerCode ?? "", x.Sku, x.ProductName,
-            x.Quantity.ToString(culture), x.UnitPrice.ToString(culture), x.DiscountAmount.ToString(culture), x.Status, x.RefundAmount.ToString(culture) }));
+            x.Quantity.ToString(culture), x.UnitPrice.ToString("0.00", culture), x.DiscountAmount.ToString("0.00", culture), x.Status, x.RefundAmount.ToString("0.00", culture) }));
         if (validated.ErrorCount > 0 || SalesImportRules.ValidateTotals(validated).ErrorCount > 0) throw Error("shopify_unsupported");
     }
     private static JsonElement[] Nodes(JsonElement connection, int max)
@@ -209,7 +212,7 @@ public sealed class ShopifyOrderReader(ShopifyConnectionFlow access, IShopifyOrd
         if (money.GetProperty("currencyCode").GetString() != currency) throw Error("shopify_currency");
         var value = money.GetProperty("amount").GetString();
         if (value is null || value.Length > 24 || !decimal.TryParse(value, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var amount) || amount < 0 || amount > 1_000_000_000_000m || decimal.Round(amount, 2) != amount) throw Error("shopify_unsupported");
-        return amount;
+        return decimal.Round(amount, 2);
     }
     private static StoreFlowException Error(string code) => new(422, code, Application.Stores.Jobs.ImportJobPolicy.Message(code)!);
     private static StoreFlowException Invalid() => Error("shopify_response");

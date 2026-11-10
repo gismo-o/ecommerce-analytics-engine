@@ -204,7 +204,7 @@ export function ShopifyConnectionCard({
               {connection.orderSyncSupported ? (
                 store.currency && (store.currency !== connection.currency || store.timeZone !== connection.timeZone) ?
                   <Text style={s.error}>Aktarım için mağazanın para birimi ve saat dilimi Shopify ile aynı olmalı. Otomatik dönüşüm yapılmaz.</Text> :
-                  <View style={{ gap: 10 }}><Text style={s.body}>Bu sürüm vergi hariç fiyatları ve düzenlenmemiş siparişleri destekler. Diğer kayıtlar aktarımı durdurur.</Text><Action label="Son 30 günü al" disabled={locked} onPress={() => void act(async () => {
+                  <View style={{ gap: 10 }}><Text style={s.body}>Vergi dahil ve hariç fiyatlar desteklenir. Ürün satışı vergiden ayrılır. Düzenlenmiş siparişler ve karmaşık iadeler aktarımı durdurabilir.</Text><Action label="Son 30 günü al" disabled={locked} onPress={() => void act(async () => {
                     const job = await client.prepareShopifyOrders(store);
                     if (mounted.current) {
                       callbacks.current.onImportStarted?.(job);

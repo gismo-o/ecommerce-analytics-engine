@@ -15,6 +15,7 @@ public sealed partial class ShopifyConnectionTests
     private readonly OrdersGateway _orders = new();
     private sealed class OrdersGateway : IShopifyOrdersGateway
     {
+        public Action<JsonObject, int>? OnOrder; public Action<JsonObject>? OnRefund;
         public string Mode = "ok"; public int Calls; public int Rejects;
         public TaskCompletionSource<bool>? Entered, Continue;
         private readonly DateTimeOffset _created = DateTimeOffset.UtcNow.AddDays(-5);
@@ -22,26 +23,26 @@ public sealed partial class ShopifyConnectionTests
         private static string Gid(string kind, int id) => $"gid://shopify/{kind}/{id}";
         private static object Bag(string amount, string currency = "TRY") => new { shopMoney = new { amount, currencyCode = currency } };
         private static object Page(object[] nodes, bool next = false, string? cursor = null) => new { nodes, pageInfo = new { hasNextPage = next, endCursor = cursor } };
-        private object Line(int id, int quantity = 1, string price = "75.00", string discount = "0.00") => new
+        private object Line(int id, int quantity = 1, string price = "75.00", string discount = "0.00", string tax = "30.00") => new
         {
             id = Gid("LineItem", id), name = "Deneme ürünü", variant = new { id = Gid("ProductVariant", id) }, quantity,
-            originalUnitPriceSet = Bag(price), discountAllocations = new[] { new { allocatedAmountSet = Bag(discount) } }
+            originalUnitPriceSet = Bag(price), discountAllocations = new[] { new { allocatedAmountSet = Bag(discount) } }, taxLines = new[] { new { priceSet = Bag(tax) } }
         };
         private JsonObject Order(int id)
         {
             var first = id == 1;
             var order = JsonSerializer.SerializeToNode(new
             {
-                id = Gid("Order", id), createdAt = _created, updatedAt = _updated, edited = false, test = false, taxesIncluded = false,
+                id = Gid("Order", id), createdAt = _created, updatedAt = _updated, edited = false, test = false, taxesIncluded = false, estimatedTaxes = false, dutiesIncluded = false,
                 displayFinancialStatus = first ? "PARTIALLY_REFUNDED" : "PAID", cancelledAt = (string?)null,
-                customer = new { id = Gid("Customer", 1) }, subtotalPriceSet = Bag(first ? "280.00" : "150.00"), totalRefundedSet = Bag(first ? "108.00" : "0.00"),
+                customer = new { id = Gid("Customer", 1) }, subtotalPriceSet = Bag(first ? "280.00" : "150.00"), currentSubtotalPriceSet = Bag(first ? "190.00" : "150.00"), totalRefundedSet = Bag(first ? "108.00" : "0.00"),
                 refunds = first ? new[] { new { id = Gid("Refund", 1) } } : [],
-                lineItems = Page(first ? [Line(1, 3, "100.00", "20.00")] : [Line(2, 2)])
+                lineItems = Page(first ? [Line(1, 3, "100.00", "20.00", "56.00")] : [Line(2, 2)])
             })!.AsObject();
             if (first)
             {
                 if (Mode == "edited") order["edited"] = true;
-                if (Mode == "taxes") order["taxesIncluded"] = true;
+                if (Mode == "tax_basis_mismatch") order["taxesIncluded"] = true;
                 if (Mode == "partial_paid") order["displayFinancialStatus"] = "PARTIALLY_PAID";
                 if (Mode == "currency") order["subtotalPriceSet"]!["shopMoney"]!["currencyCode"] = "GBP";
                 if (Mode == "subtotal") order["subtotalPriceSet"]!["shopMoney"]!["amount"] = "300.00";
@@ -51,8 +52,10 @@ public sealed partial class ShopifyConnectionTests
                     order["lineItems"]!["pageInfo"]!["hasNextPage"] = true;
                     order["lineItems"]!["pageInfo"]!["endCursor"] = "line-1";
                     order["subtotalPriceSet"]!["shopMoney"]!["amount"] = "300.00";
+                    order["currentSubtotalPriceSet"]!["shopMoney"]!["amount"] = "210.00";
                 }
             }
+            OnOrder?.Invoke(order, id);
             return order;
         }
         private object Refund()
@@ -68,6 +71,7 @@ public sealed partial class ShopifyConnectionTests
             if (Mode == "extra_refund") refund["totalRefundedSet"]!["shopMoney"]!["amount"] = "110.00";
             if (Mode == "refund_over") refund["refundLineItems"]!["nodes"]![0]!["subtotalSet"]!["shopMoney"]!["amount"] = "290.00";
             if (Mode == "foreign_line") refund["refundLineItems"]!["nodes"]![0]!["lineItem"]!["id"] = Gid("LineItem", 999);
+            OnRefund?.Invoke(refund.AsObject());
             return refund;
         }
         public async Task<JsonDocument> QueryAsync(string shop, string token, string query, object variables, CancellationToken ct)
@@ -85,7 +89,7 @@ public sealed partial class ShopifyConnectionTests
                 data = new { orders = Page(Mode == "empty" ? [] : [Order(second && Mode != "duplicate" && Mode != "loop" ? 2 : 1)], Mode == "loop" || !second && Mode != "empty", "page-1") };
             }
             else if (query.Contains("ImportOrderLines", StringComparison.Ordinal))
-                data = new { order = new { id = Gid("Order", 1), updatedAt = _updated, lineItems = Page([Line(3, 1, "20.00")]) } };
+                data = new { order = new { id = Gid("Order", 1), updatedAt = _updated, lineItems = Page([Line(3, 1, "20.00", "0.00", "4.00")]) } };
             else if (query.Contains("ImportRefund", StringComparison.Ordinal)) data = new { refund = Refund() };
             else if (query.Contains("ImportOrderVersions", StringComparison.Ordinal))
                 data = new { nodes = args.GetProperty("ids").EnumerateArray().Select(x => new { id = x.GetString(), updatedAt = Mode == "changed" ? _updated.AddSeconds(1) : _updated }).ToArray() };
@@ -133,7 +137,7 @@ public sealed partial class ShopifyConnectionTests
         Assert.False(await Dispatch());
     }
     [Theory]
-    [InlineData("edited")][InlineData("taxes")][InlineData("partial_paid")][InlineData("currency")]
+    [InlineData("edited")][InlineData("tax_basis_mismatch")][InlineData("partial_paid")][InlineData("currency")]
     [InlineData("subtotal")][InlineData("precision")][InlineData("pending_refund")][InlineData("incomplete_refund")]
     [InlineData("extra_refund")][InlineData("refund_over")][InlineData("foreign_line")]
     [InlineData("duplicate")][InlineData("loop")][InlineData("changed")][InlineData("empty")]

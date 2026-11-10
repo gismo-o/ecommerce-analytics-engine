@@ -1,4 +1,6 @@
+export type ProductTaxSummary = { salesTax: number; refundedTax: number; netTax: number };
 export type Summary = {
+  taxes?: ProductTaxSummary | null;
   grossSales: number;
   credits: number;
   netSales: number;

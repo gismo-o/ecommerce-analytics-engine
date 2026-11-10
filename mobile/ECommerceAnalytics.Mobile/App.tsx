@@ -1,3 +1,4 @@
+import { ProductTaxDetails } from "./src/stores/finance/ProductTaxDetails";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -265,7 +266,7 @@ function Overview({
         style={s.hero}
       >
         <View style={s.rowBetween}>
-          <Text style={s.heroCaption}>NET ÜRÜN SATIŞI</Text>
+          <Text style={s.heroCaption}>{m.taxes ? "VERGİ HARİÇ NET ÜRÜN SATIŞI" : "NET ÜRÜN SATIŞI"}</Text>
           <View style={s.heroIcon}>
             <Icon name="analytics-outline" color="#82E6C9" size={23} />
           </View>
@@ -293,6 +294,7 @@ function Overview({
           <Pill dark>{report.currency}</Pill>
         </View>
       </LinearGradient>
+      {m.taxes ? <ProductTaxDetails taxes={m.taxes} formatMoney={money} /> : null}
       <View style={s.kpiGrid}>
         {[
           {
@@ -1289,8 +1291,7 @@ function PrivateAnalytics({ report }: { report: Report }) {
         </Text>
         {"sku" in selected && (
           <Text style={s.footnote}>
-            Dosyada iade adedi bulunmadığı için iade edilen ürün adedi
-            hesaplanmaz. İade tutarı net satıştan düşülmüştür.
+            Bu raporda iade adedi gösterilmez. İade tutarı net satıştan düşülmüştür.
           </Text>
         )}
       </View>
