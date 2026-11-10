@@ -49,6 +49,7 @@ export type Report = {
   summary: Summary;
   daily: { date: string; netSales: number; grossSales: number }[];
   products: Product[];
+  productsByUnits?: Product[] | null;
   customers: Customer[];
   segments: { key: string; count: number; customers?: Customer[] | null }[];
   countries: { name: string; netSales: number }[];

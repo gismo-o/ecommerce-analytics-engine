@@ -66,6 +66,9 @@ public static class StoreReportBuilder
                 var active = g.Count(c => c.months.Contains(month));
                 return new { active, rate = Math.Round(100m * active / g.Count(), 2) };
             }).ToArray() }).ToArray();
+        var products = selected.GroupBy(x => x.Sku).Select(g => new { sku = g.Key,
+                name = g.OrderByDescending(x => x.OrderedAt).ThenBy(x => x.OrderNumber, StringComparer.Ordinal).First().ProductName,
+                netSales = Net(g), unitsSold = g.Sum(x => (long)x.Quantity), creditedUnits = (long?)null }).ToArray();
         return new
         {
             source, period, startDate = start, endDate = end, store.Currency, rulesVersion = "store-csv-v1",
@@ -77,10 +80,10 @@ public static class StoreReportBuilder
                 creditRate = gross == 0 ? 0 : Math.Round(refunds * 100 / gross, 2), anonymousSaleLines = anonymousLines.Length,
                 anonymousSales = new { orderCount = anonymousLines.Select(line => line.OrderNumber).Distinct().Count(), netSales = Net(anonymousLines) } },
             daily,
-            products = selected.GroupBy(x => x.Sku).Select(g => new { sku = g.Key,
-                name = g.OrderByDescending(x => x.OrderedAt).ThenBy(x => x.OrderNumber, StringComparer.Ordinal).First().ProductName,
-                netSales = Net(g), unitsSold = g.Sum(x => (long)x.Quantity), creditedUnits = (long?)null })
-                .OrderByDescending(x => x.netSales).ThenBy(x => x.sku, StringComparer.Ordinal).Take(100),
+            products = products.OrderByDescending(product => product.netSales).ThenBy(product => product.sku, StringComparer.Ordinal).Take(100),
+            productsByUnits = products.Length > 100
+                ? products.OrderByDescending(product => product.unitsSold).ThenBy(product => product.sku, StringComparer.Ordinal).Take(100).ToArray()
+                : null,
             customers = rankedCustomers.Take(100),
             segments = rankedCustomers.GroupBy(customer => customer.segment).Select(group => new
             {

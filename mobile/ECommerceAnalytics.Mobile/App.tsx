@@ -430,13 +430,13 @@ function ProductList({
   const [metric, setMetric] = useState<"netSales" | "unitsSold">("netSales");
   const items = useMemo(
     () =>
-      report.products
+      (metric === "unitsSold" ? report.productsByUnits ?? report.products : report.products)
         .filter((p) =>
           `${p.name} ${p.sku}`
             .toLocaleLowerCase("tr")
             .includes(search.toLocaleLowerCase("tr")),
         )
-        .sort((a, b) => b[metric] - a[metric] || a.sku.localeCompare(b.sku)),
+        .sort((a, b) => b[metric] - a[metric] || (a.sku < b.sku ? -1 : a.sku > b.sku ? 1 : 0)),
     [report, search, metric],
   );
   return (
@@ -466,7 +466,7 @@ function ProductList({
         ))}
       </View>
       <Text style={s.subtle}>
-        Net satışa göre ilk 100 ürün içinde {items.length} sonuç
+        {metric === "unitsSold" && report.productsByUnits !== undefined ? "Adede" : "Net satışa"} göre ilk 100 ürün içinde {items.length} sonuç
       </Text>
       <View style={s.card}>
         {items.length === 0 ? (
