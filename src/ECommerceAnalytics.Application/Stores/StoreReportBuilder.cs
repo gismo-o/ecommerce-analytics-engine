@@ -1,3 +1,4 @@
+using ECommerceAnalytics.Application.Stores.Finance;
 using System.Globalization;
 
 namespace ECommerceAnalytics.Application.Stores;
@@ -67,7 +68,7 @@ public static class StoreReportBuilder
             source, period, startDate = start, endDate = end, store.Currency, rulesVersion = "store-csv-v1",
             dateBasis = store.TimeZone, storeId = store.Id, snapshotVersion = store.Version, publishedAt = store.PublishedAt,
             periods = new[] { "all" }.Concat(periods),
-            summary = new { grossSales = gross, credits = refunds, netSales = gross - refunds,
+            summary = new { taxes = SalesFinancialRules.SummarizeTaxes(lines, selected), grossSales = gross, credits = refunds, netSales = gross - refunds,
                 invoiceCount = invoices, customerCount = customers.Length, unitsSold = selected.Sum(x => (long)x.Quantity),
                 averageInvoice = invoices == 0 ? 0 : Math.Round(gross / invoices, 2),
                 creditRate = gross == 0 ? 0 : Math.Round(refunds * 100 / gross, 2), anonymousSaleLines = selected.Count(x => x.CustomerCode is null) },

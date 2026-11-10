@@ -34,10 +34,10 @@ public sealed partial class ImportJobRepository
         var id = Guid.NewGuid(); var requestHash = Convert.ToHexString(SHA256.HashData(id.ToByteArray()));
         var summary = JsonSerializer.Serialize(new PreviewResponse(id, now.AddHours(24), current.Version, 0, 0, 0, 0, 0, 0, 0, 0, current.Currency, source), Json);
         await c.ExecuteAsync(Cmd("""
-            INSERT INTO commerce.import_jobs(id,store_id,owner_id,status,base_version,content_sha256,request_sha256,summary,fetch_spec,has_mapping)
-            VALUES(@id,@store,@owner,'preparing',@version,@hash,@hash,@summary::jsonb,@spec::jsonb,false);
-            INSERT INTO operations.import_dispatch(job_id,store_id,owner_id,created_at,expires_at,due_at,work_kind)
-            SELECT id,store_id,owner_id,created_at,expires_at,clock_timestamp(),'shopify' FROM commerce.import_jobs WHERE id=@id AND owner_id=@owner AND store_id=@store
+            INSERT INTO commerce.import_jobs(id,store_id,owner_id,status,base_version,content_sha256,request_sha256,summary,fetch_spec,has_mapping,financial_version)
+            VALUES(@id,@store,@owner,'preparing',@version,@hash,@hash,@summary::jsonb,@spec::jsonb,false,2);
+            INSERT INTO operations.import_dispatch(job_id,store_id,owner_id,created_at,expires_at,due_at,work_kind,min_reader_version)
+            SELECT id,store_id,owner_id,created_at,expires_at,clock_timestamp(),'shopify',2 FROM commerce.import_jobs WHERE id=@id AND owner_id=@owner AND store_id=@store
             """, new { id, store, owner, version = current.Version, hash = requestHash, summary, spec }, tx, ct));
         var job = (await Get(c, tx, owner, store, id, ct))!; await tx.CommitAsync(ct); return job;
     }
@@ -86,9 +86,9 @@ public sealed partial class ImportJobRepository
         var preview = new ImportPreview(lease.JobId, lease.StoreId, lease.OwnerId, input.BaseVersion, hash, input.ExpiresAt, lines, Source: source, Binding: spec.Binding);
         var summary = JsonSerializer.Serialize(SalesImportRules.Summarize(preview, current.Currency), Json);
         await c.ExecuteAsync(Cmd("""
-            UPDATE commerce.import_jobs SET status='ready',summary=@summary::jsonb,payload=@payload::jsonb,
+            UPDATE commerce.import_jobs SET status='ready',financial_version=2,summary=@summary::jsonb,payload=@payload::jsonb,
                 content_sha256=@hash,error_code=NULL,updated_at=clock_timestamp() WHERE owner_id=@OwnerId AND store_id=@StoreId AND id=@JobId;
-            UPDATE operations.import_dispatch SET work_kind='publish',due_at=NULL,attempts=0,lease_id=NULL,lease_until=NULL
+            UPDATE operations.import_dispatch SET work_kind='publish',min_reader_version=2,due_at=NULL,attempts=0,lease_id=NULL,lease_until=NULL
                 WHERE owner_id=@OwnerId AND store_id=@StoreId AND job_id=@JobId
             """, new { lease.OwnerId, lease.StoreId, lease.JobId, summary, payload, hash }, tx, ct));
         await tx.CommitAsync(ct); return true;

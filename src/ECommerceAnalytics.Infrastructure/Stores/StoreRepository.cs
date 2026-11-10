@@ -1,3 +1,4 @@
+using ECommerceAnalytics.Application.Stores.Finance;
 using System.Text.Json;
 using ECommerceAnalytics.Infrastructure.Stores.Connections.Shopify;
 using ECommerceAnalytics.Infrastructure.Stores.Importing;
@@ -67,9 +68,9 @@ public sealed class StoreRepository(DatabaseConnectionFactory factory) : IStoreR
         if (store.Version != p.BaseVersion) throw Conflict();
         if (store.Version >= 20) throw new StoreFlowException(409, "import_limit", "Beta sürümünde mağaza başına en fazla 20 veri sürümü saklanır.");
         var id = Guid.NewGuid();
-        await c.ExecuteAsync(Cmd("INSERT INTO commerce.imports(id,store_id,owner_id,preview_id,sha256,row_count,source_meta) VALUES(@importId,@StoreId,@OwnerId,@previewId,@Sha256,@rows,@source::jsonb)", new { importId = id, p.StoreId, p.OwnerId, previewId = p.Id, p.Sha256, rows = p.Lines.Count, source = p.Source is null ? null : JsonSerializer.Serialize(p.Source, new JsonSerializerOptions(JsonSerializerDefaults.Web)) }, t, ct));
+        await c.ExecuteAsync(Cmd("INSERT INTO commerce.imports(id,store_id,owner_id,preview_id,sha256,row_count,source_meta,financial_version) VALUES(@importId,@StoreId,@OwnerId,@previewId,@Sha256,@rows,@source::jsonb,@financialVersion)", new { importId = id, p.StoreId, p.OwnerId, previewId = p.Id, p.Sha256, rows = p.Lines.Count, financialVersion = p.Lines.Any(x => x.Taxes is not null) ? 2 : 1, source = p.Source is null ? null : JsonSerializer.Serialize(p.Source, new JsonSerializerOptions(JsonSerializerDefaults.Web)) }, t, ct));
         // COPY is not permitted with RLS; parameterized batched inserts remain bounded.
-        const string sql = "INSERT INTO commerce.sales_lines(import_id,store_id,owner_id,order_number,line_number,ordered_at,customer_code,sku,product_name,quantity,unit_price,discount_amount,status,refund_amount) VALUES(@importId,@StoreId,@OwnerId,@OrderNumber,@LineNumber,@OrderedAt,@CustomerCode,@Sku,@ProductName,@Quantity,@UnitPrice,@DiscountAmount,@Status,@RefundAmount)";
+        const string sql = "INSERT INTO commerce.sales_lines(import_id,store_id,owner_id,order_number,line_number,ordered_at,customer_code,sku,product_name,quantity,unit_price,discount_amount,status,refund_amount,tax_amount,refunded_tax_amount,taxes_included) VALUES(@importId,@StoreId,@OwnerId,@OrderNumber,@LineNumber,@OrderedAt,@CustomerCode,@Sku,@ProductName,@Quantity,@UnitPrice,@DiscountAmount,@Status,@RefundAmount,@TaxAmount,@RefundedTaxAmount,@TaxesIncluded)";
         // NpgsqlBatch shares the existing transaction; no value is interpolated into SQL.
         foreach (var chunk in p.Lines.Chunk(250))
         {
@@ -82,7 +83,11 @@ public sealed class StoreRepository(DatabaseConnectionFactory factory) : IStoreR
                 b.Parameters.AddWithValue("CustomerCode", NpgsqlDbType.Text, (object?)row.CustomerCode ?? DBNull.Value);
                 b.Parameters.AddWithValue("Sku", row.Sku); b.Parameters.AddWithValue("ProductName", row.ProductName); b.Parameters.AddWithValue("Quantity", row.Quantity);
                 b.Parameters.AddWithValue("UnitPrice", row.UnitPrice); b.Parameters.AddWithValue("DiscountAmount", row.DiscountAmount);
-                b.Parameters.AddWithValue("Status", row.Status); b.Parameters.AddWithValue("RefundAmount", row.RefundAmount); batch.BatchCommands.Add(b);
+                b.Parameters.AddWithValue("Status", row.Status); b.Parameters.AddWithValue("RefundAmount", row.RefundAmount);
+                b.Parameters.AddWithValue("TaxAmount", NpgsqlDbType.Numeric, (object?)row.Taxes?.Amount ?? DBNull.Value);
+                b.Parameters.AddWithValue("RefundedTaxAmount", NpgsqlDbType.Numeric, (object?)row.Taxes?.RefundedAmount ?? DBNull.Value);
+                b.Parameters.AddWithValue("TaxesIncluded", NpgsqlDbType.Boolean, (object?)row.Taxes?.IncludedInPrice ?? DBNull.Value);
+                batch.BatchCommands.Add(b);
             }
             await batch.ExecuteNonQueryAsync(ct);
         }
@@ -101,13 +106,13 @@ public sealed class StoreRepository(DatabaseConnectionFactory factory) : IStoreR
         var (c, t) = await OpenAsync(ownerId, ct); await using var connection = c; await using var tx = t;
         await using var command = c.CreateCommand();
         command.Transaction = t;
-        command.CommandText = "SELECT order_number,line_number,ordered_at,customer_code,sku,product_name,quantity,unit_price,discount_amount,status,refund_amount FROM commerce.sales_lines WHERE owner_id=@ownerId AND store_id=@storeId AND import_id=@importId ORDER BY order_number,line_number";
+        command.CommandText = "SELECT order_number,line_number,ordered_at,customer_code,sku,product_name,quantity,unit_price,discount_amount,status,refund_amount,tax_amount,refunded_tax_amount,taxes_included FROM commerce.sales_lines WHERE owner_id=@ownerId AND store_id=@storeId AND import_id=@importId ORDER BY order_number,line_number";
         command.Parameters.AddWithValue("ownerId", ownerId); command.Parameters.AddWithValue("storeId", storeId); command.Parameters.AddWithValue("importId", importId);
         var rows = new List<SalesLine>();
         await using var reader = await command.ExecuteReaderAsync(ct);
         while (await reader.ReadAsync(ct)) rows.Add(new(reader.GetString(0), reader.GetInt32(1), reader.GetFieldValue<DateTimeOffset>(2),
             reader.IsDBNull(3) ? null : reader.GetString(3), reader.GetString(4), reader.GetString(5), reader.GetInt32(6),
-            reader.GetDecimal(7), reader.GetDecimal(8), reader.GetString(9), reader.GetDecimal(10)));
+            reader.GetDecimal(7), reader.GetDecimal(8), reader.GetString(9), reader.GetDecimal(10), reader.IsDBNull(11) ? null : new SalesLineTaxes(reader.GetDecimal(11), reader.GetDecimal(12), reader.GetBoolean(13))));
         return rows;
     }
     public async Task<bool> DeleteAsync(string ownerId, Guid storeId, CancellationToken ct)

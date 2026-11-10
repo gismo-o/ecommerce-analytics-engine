@@ -12,6 +12,7 @@ public sealed record ImportJobPayload(IReadOnlyList<SalesLine> Lines, CsvMapping
 
 public static class ImportJobPolicy
 {
+    public const int PayloadVersion = 2;
     public const int PayloadBytes = 8 * 1024 * 1024;
     public const int ActivePayloadsPerStore = 2;
     public const int HistoryPerStore = 50;
@@ -30,6 +31,7 @@ public static class ImportJobPolicy
         "shopify_currency" => "Shopify ile mağazanın para birimi ve saat dilimi aynı olmalı. Otomatik para birimi dönüşümü yapılmaz.",
         "shopify_limit" => "Bu aktarımın kayıt veya süre sınırı aşıldı. Mevcut raporların değişmedi.",
         "shopify_tax_included" => "Vergi dahil ürün fiyatları bu sürümde desteklenmiyor. Vergiyi satış gibi göstermemek için aktarım durduruldu; mevcut raporların değişmedi.",
+        "shopify_financials" => "Ürün, vergi ve iade tutarları Shopify kayıtlarıyla uyuşmuyor. Eksik rapor yayımlanmadı; mevcut raporların değişmedi.",
         "shopify_unsupported" => "Bazı sipariş veya iade tutarları bu sürümde güvenle hesaplanamıyor. Eksik sonuç yayımlanmadı; mevcut raporların değişmedi.",
         "shopify_response" => "Shopify'dan eksik ya da tutarsız yanıt alındı. Mevcut raporların değişmedi.",
         _ => null

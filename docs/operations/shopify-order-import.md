@@ -19,7 +19,7 @@ Başlangıç, iş oluşturulurken sunucu saatinden 30 gün geriye alınır. Biti
 
 Yalnızca tamamlanmış iade işlemleri kabul edilir. İade satırlarının ürün ve vergi toplamı, başarılı para iadesi işlemleriyle eşleşmelidir. Kargo, vergi, bahşiş ve ek ücret ürün satışına eklenmez. Kargo veya dağıtılmamış düzeltme içeren iadeler bu sürümde aktarımı durdurabilir.
 
-**Şu anki sınırlar:** vergi dahil ürün fiyatları, sonradan düzenlenmiş siparişler, kısmi tahsilatlar, bekleyen/başarısız iadeler ve iki ondalıkla doğrulanamayan tutarlar desteklenmez. Para birimi ve saat dilimi yerel mağazayla aynı olmalıdır. Otomatik kur dönüşümü veya yaklaşık tutar hesabı yapılmaz. Desteklenmeyen tek kayıt bile varsa eksik rapor yayımlanmaz.
+**Şu anki sınırlar:** sonradan düzenlenmiş siparişler, kısmi tahsilatlar, bekleyen/başarısız iadeler ve iki ondalıkla doğrulanamayan tutarlar desteklenmez. Para birimi ve saat dilimi yerel mağazayla aynı olmalıdır. Otomatik kur dönüşümü veya yaklaşık tutar hesabı yapılmaz. Desteklenmeyen tek kayıt bile varsa eksik rapor yayımlanmaz.
 
 Ödenmiş ve tamamen/kısmen iade edilmiş siparişler satış ve iade hesabına girer. Sadece yetkilendirilmiş veya bekleyen siparişler satış sayılmaz. İptal edilmiş ama ödenmiş/iade edilmiş siparişin finansal geçmişi korunur. Test siparişleri sorguya dahil edilmez.
 
@@ -39,10 +39,14 @@ Birden fazla API örneği aynı kuyruğu güvenle tüketebilir. Shopify tüm say
 
 ## Kurulum ve doğrulama
 
-Önce [Shopify bağlantısını](shopify-connection.md) yapılandır. Migration `0011` uygulanmalıdır. Yeni tablo veya dış servis gerekmez; mevcut aktarım işçisi açık olmalıdır. Migration işlemini şema sahibiyle, uygulamayı ayrı çalışma rolüyle çalıştır.
+Önce [Shopify bağlantısını](shopify-connection.md) yapılandır. Migration `0011` ve `0012` uygulanmalıdır. Yeni tablo veya dış servis gerekmez; mevcut aktarım işçisi açık olmalıdır. Migration işlemini şema sahibiyle, uygulamayı ayrı çalışma rolüyle çalıştır.
 
 Web oturumu HttpOnly ve SameSite=Strict olarak kalır. Yazma işlemleri CSRF doğrulaması ister. Telefonda özel hesap işlemleri HTTPS gerektirir. Token tarayıcıya, telefona veya hata günlüğüne gönderilmez. Ad, e-posta, telefon ve adres alanları Shopify'dan istenmez; müşteri raporu için yalnızca platform kimliği kullanılır.
 
 Testlerde sağlayıcı yanıtları taklit edilir; gerçek PostgreSQL, API oturumu, RLS, kalıcı iş, token yenileme ve yayımlama yolu çalışır. Gerçek mağaza kurulumu, izin incelemesi ve HTTPS ortamındaki uçtan uca pilot ayrıca yapılmalıdır. Webhook ve otomatik eşitleme henüz yoktur.
 
 Resmî başvurular: [siparişler](https://shopify.dev/docs/api/admin-graphql/2026-10/queries/orders), [satır tutarları](https://shopify.dev/docs/api/admin-graphql/2026-10/objects/LineItem), [iade işlemleri](https://shopify.dev/docs/api/admin-graphql/2026-10/objects/Refund).
+
+## Vergi dahil fiyatlar
+
+Vergi dahil ve hariç fiyatlar [ürün vergisi kurallarıyla](shopify-product-taxes.md) aynı modele dönüştürülür. Ürün vergisi ayrı saklanır; eski CSV dosyalarından vergi tahmin edilmez. Tahmini vergiler ve fiyata dahil gümrük vergileri aktarımı durdurur.

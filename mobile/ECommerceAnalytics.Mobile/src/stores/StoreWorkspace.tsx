@@ -1,3 +1,4 @@
+import { ProductTaxDetails } from "./finance/ProductTaxDetails";
 import { ImportSourceNotice } from "./connections/ImportSourceNotice";
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -779,7 +780,7 @@ export function StoreWorkspace({
                           />
                         ) : null}
                         <View style={s.previewTotal}>
-                          <Text style={s.body}>Net ürün satışı</Text>
+                          <Text style={s.body}>{preview.taxes ? "Vergi hariç net ürün satışı" : "Net ürün satışı"}</Text>
                           <Text style={s.totalValue}>
                             {money(preview.netSales, false, store.currency)}
                           </Text>
@@ -808,6 +809,7 @@ export function StoreWorkspace({
                             <Text style={s.label}>{value}</Text>
                           </View>
                         ))}
+                        {preview.taxes ? <ProductTaxDetails taxes={preview.taxes} formatMoney={value => money(value, false, store.currency)} /> : null}
                         <Text style={s.small}>
                           Önizleme{" "}
                           {new Date(preview.expiresAt).toLocaleString("tr-TR", {

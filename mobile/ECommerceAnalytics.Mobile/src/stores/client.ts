@@ -1,6 +1,6 @@
 import { shopifyAuthorizationUrl, shopifyDomain } from "./connections/links";
 import { validatePrivateReport } from "./validation";
-import type { ImportSource, Report } from "../types";
+import type { ImportSource, ProductTaxSummary, Report } from "../types";
 import { fromByteArray } from "base64-js";
 import type {
   CsvInspection,
@@ -18,6 +18,7 @@ export type Store = {
   publishedAt: string | null;
 };
 export type Preview = {
+  taxes?: ProductTaxSummary | null;
   source?: ImportSource | null;
   jobId?: string;
   jobStatus?: string;
