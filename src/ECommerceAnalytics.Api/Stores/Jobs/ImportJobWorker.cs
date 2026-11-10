@@ -1,4 +1,5 @@
 using ECommerceAnalytics.Infrastructure.Stores.Jobs;
+using ECommerceAnalytics.Application.Stores.Connections;
 using Microsoft.Extensions.Options;
 
 namespace ECommerceAnalytics.Api.Stores.Jobs;
@@ -20,6 +21,7 @@ internal sealed class ImportJobWorker(IServiceScopeFactory scopes, IOptions<Impo
                 if (DateTimeOffset.UtcNow >= nextCleanup)
                 {
                     await dispatcher.CleanupAsync(ct);
+                    await scope.ServiceProvider.GetRequiredService<IAutomaticRefreshRepository>().ScheduleDueAsync(ct);
                     nextCleanup = DateTimeOffset.UtcNow.AddSeconds(30);
                 }
                 work = await dispatcher.DispatchOnceAsync(ct);

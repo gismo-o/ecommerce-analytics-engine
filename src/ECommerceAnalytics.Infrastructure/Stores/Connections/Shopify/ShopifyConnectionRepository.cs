@@ -97,6 +97,7 @@ public sealed class ShopifyConnectionRepository(DatabaseConnectionFactory factor
         }
         if(lease.Row is {Status:"connected" or "connecting"} row && row.ShopDomain!=shop) throw ShopifySecurity.InvalidCallback();
         var connectionId=lease.Row?.Id ?? Guid.NewGuid();
+        await AutomaticRefreshGuard.StopAsync(c,tx,context.OwnerId,context.StoreId,"shopify_reconnect",ct);
         await c.ExecuteAsync(Cmd("""
             INSERT INTO commerce.store_connections(id,store_id,owner_id,provider,shop_domain,status,authorization_id)
             VALUES(@connectionId,@StoreId,@OwnerId,'shopify',@shop,'connecting',@Id)
@@ -161,6 +162,7 @@ public sealed class ShopifyConnectionRepository(DatabaseConnectionFactory factor
     }
     internal static async Task ClearAsync(Lease lease,string owner,Guid store,string status,CancellationToken ct)
     {
+        await AutomaticRefreshGuard.StopAsync(lease.Connection,lease.Tx,owner,store,"shopify_reconnect",ct);
         await lease.Connection.ExecuteAsync(Cmd("UPDATE commerce.store_connections SET status=@status,protected_credentials=NULL,access_expires_at=NULL,refresh_expires_at=NULL,authorization_id=NULL,scopes='[]',version=version+1,updated_at=clock_timestamp() WHERE owner_id=@owner AND store_id=@store AND provider='shopify'",new{owner,store,status},lease.Tx,ct));
     }
     public async Task RejectAsync(string owner,Guid store,long version,CancellationToken ct)

@@ -4,7 +4,7 @@ namespace ECommerceAnalytics.Application.Stores.Jobs;
 
 public sealed record ImportJob(Guid Id, Guid StoreId, string Status, DateTimeOffset CreatedAt,
     DateTimeOffset ExpiresAt, int Attempts, bool CanRetry, bool HasMapping, string? ErrorCode,
-    string? Message, PreviewResponse Preview, PublishResult? Result);
+    string? Message, PreviewResponse Preview, PublishResult? Result, bool Automatic = false);
 public sealed record ImportJobLease(Guid JobId, Guid StoreId, string OwnerId, Guid LeaseId, int Attempts, string Kind = "publish");
 public sealed record ImportJobReference(Guid JobId, Guid StoreId, string OwnerId);
 public sealed record ImportJobPayload(IReadOnlyList<SalesLine> Lines, CsvMappingDefinition? Mapping,
@@ -12,7 +12,7 @@ public sealed record ImportJobPayload(IReadOnlyList<SalesLine> Lines, CsvMapping
 
 public static class ImportJobPolicy
 {
-    public const int PayloadVersion = 2;
+    public const int PayloadVersion = 3;
     public const int PayloadBytes = 8 * 1024 * 1024;
     public const int ActivePayloadsPerStore = 2;
     public const int HistoryPerStore = 50;
@@ -26,6 +26,7 @@ public static class ImportJobPolicy
         "temporary_failure" => "Geçici bir sorun oluştu. Aktarım yeniden denenecek.",
         "retry_limit" => "Aktarım tamamlanamadı. Yeni bir aktarım başlatarak tekrar deneyebilirsin.",
         "processing_failed" => "Aktarım tamamlanamadı. Mevcut raporların değişmedi.",
+        "automatic_stopped" => "Otomatik güncelleme durduruldu. Son başarılı raporların korundu.",
         "shopify_empty" => "Son 30 günde aktarılabilir sipariş bulunamadı. Mevcut raporların değişmedi.",
         "shopify_reconnect" => "Shopify erişimi değişti. Mağazanı yeniden bağlayıp aktarımı başlat.",
         "shopify_currency" => "Shopify ile mağazanın para birimi ve saat dilimi aynı olmalı. Otomatik para birimi dönüşümü yapılmaz.",

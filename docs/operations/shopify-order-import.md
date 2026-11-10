@@ -9,7 +9,7 @@ Bu özellik, bağlı Shopify mağazasının son 30 günlük siparişlerini alır
 3. İş hazır olunca **Siparişleri incele** düğmesini aç. Dönemi, satışları ve iadeleri kontrol et.
 4. Aktif raporların bu dönemle değişeceğini onayla. Ardından raporları oluştur.
 
-Onaydan önce raporlar değişmez. Aktarımlar önceki CSV verisiyle birleştirilmez. Bağlantının kurulması otomatik veri yayımlama izni vermez. Sonuç canlı eşitleme değildir; yeni siparişler için tekrar aktarım gerekir.
+Onaydan önce raporlar değişmez. Aktarımlar önceki CSV verisiyle birleştirilmez. Bağlantının kurulması otomatik veri yayımlama izni vermez. İlk raporu onayladıktan sonra [otomatik güncellemeyi](shopify-automatic-refresh.md) ayrıca açabilirsin. Açmazsan yeni siparişler için tekrar aktarım gerekir.
 
 ## Dönem ve tutarlar
 
@@ -43,7 +43,7 @@ Birden fazla API örneği aynı kuyruğu güvenle tüketebilir. Shopify tüm say
 
 Web oturumu HttpOnly ve SameSite=Strict olarak kalır. Yazma işlemleri CSRF doğrulaması ister. Telefonda özel hesap işlemleri HTTPS gerektirir. Token tarayıcıya, telefona veya hata günlüğüne gönderilmez. Ad, e-posta, telefon ve adres alanları Shopify'dan istenmez; müşteri raporu için yalnızca platform kimliği kullanılır.
 
-Testlerde sağlayıcı yanıtları taklit edilir; gerçek PostgreSQL, API oturumu, RLS, kalıcı iş, token yenileme ve yayımlama yolu çalışır. Gerçek mağaza kurulumu, izin incelemesi ve HTTPS ortamındaki uçtan uca pilot ayrıca yapılmalıdır. Webhook ve otomatik eşitleme henüz yoktur.
+Testlerde sağlayıcı yanıtları taklit edilir; gerçek PostgreSQL, API oturumu, RLS, kalıcı iş, token yenileme ve yayımlama yolu çalışır. Gerçek mağaza kurulumu, izin incelemesi ve HTTPS ortamındaki uçtan uca pilot ayrıca yapılmalıdır. İsteğe bağlı saatlik rapor güncellemesi vardır; webhook ve artımlı tam geçmiş eşitlemesi henüz yoktur.
 
 Resmî başvurular: [siparişler](https://shopify.dev/docs/api/admin-graphql/2026-10/queries/orders), [satır tutarları](https://shopify.dev/docs/api/admin-graphql/2026-10/objects/LineItem), [iade işlemleri](https://shopify.dev/docs/api/admin-graphql/2026-10/objects/Refund).
 

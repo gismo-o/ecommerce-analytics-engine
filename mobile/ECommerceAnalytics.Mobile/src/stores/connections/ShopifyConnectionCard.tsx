@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  AppState,
   Platform,
   Pressable,
   StyleSheet,
@@ -15,6 +16,7 @@ import {
   type StoreClient,
   type StoreConnectionState,
 } from "../client";
+import { AutomaticRefreshPanel } from "./AutomaticRefreshPanel";
 
 function Action({
   label,
@@ -65,6 +67,7 @@ export function ShopifyConnectionCard({
   const [confirmDisconnect, setConfirmDisconnect] = useState(false);
   const mounted = useRef(true),
     running = useRef(false);
+  const requestVersion = useRef(0);
   const callbacks = useRef({ onAuthorize, onSessionExpired, onImportStarted });
   callbacks.current = { onAuthorize, onSessionExpired, onImportStarted };
   function fail(e: unknown) {
@@ -74,8 +77,9 @@ export function ShopifyConnectionCard({
       callbacks.current.onSessionExpired();
   }
   async function load() {
+    const request = ++requestVersion.current;
     const result = await client.shopifyConnection(store);
-    if (!mounted.current) return;
+    if (!mounted.current || request !== requestVersion.current) return;
     setState(result);
     setShop(result.connection?.shopDomain ?? "");
   }
@@ -85,8 +89,15 @@ export function ShopifyConnectionCard({
     return () => {
       mounted.current = false;
     };
-  }, [client, store.id]);
-  async function act(work: () => Promise<void>) {
+  }, [client, store.id, store.version]);
+  useEffect(() => {
+    if (!state?.automaticRefresh?.enabled) return;
+    const timer = setInterval(() => {
+      if (!running.current && (!AppState.currentState || AppState.currentState === "active")) void load().catch(fail);
+    }, 30_000);
+    return () => clearInterval(timer);
+  }, [client, store.id, state?.automaticRefresh?.enabled]);
+  async function act(work: () => Promise<void>, rethrow = false) {
     if (disabled || running.current) return;
     running.current = true;
     setBusy(true);
@@ -95,6 +106,10 @@ export function ShopifyConnectionCard({
     try {
       await work();
     } catch (e) {
+      if (rethrow) {
+        if (e instanceof ApiError && e.status === 401) callbacks.current.onSessionExpired();
+        throw e;
+      }
       fail(e);
     } finally {
       running.current = false;
@@ -143,8 +158,7 @@ export function ShopifyConnectionCard({
       {state?.available ? (
         <>
           <Text style={s.note}>
-            Son 30 günün siparişlerini dosya yüklemeden al. Önce tutarları
-            incele; onayına kadar mevcut raporların korunur.
+            {state.automaticRefresh?.enabled ? "Son 30 günün siparişleri otomatik kontrol ediliyor. Doğrulanan sonuçlar raporlarına yansır." : "Son 30 günün siparişlerini dosya yüklemeden al. Önce tutarları incele; onayına kadar mevcut raporların korunur."}
           </Text>
           {connection?.status === "connecting" ? (
             <Text style={s.body}>
@@ -212,7 +226,12 @@ export function ShopifyConnectionCard({
                     }
                   })} /></View>
               ) : <Text style={s.body}>Sipariş aktarımı sunucuda henüz açılmadı.</Text>}
-
+              {state.automaticRefresh ? <AutomaticRefreshPanel state={state.automaticRefresh} disabled={locked}
+                onChange={async (enabled) => {
+                  await act(async () => {
+                    await client.setAutomaticRefresh(store, enabled); await load();
+                  }, true);
+                }} /> : null}
             </>
           )}
         </>

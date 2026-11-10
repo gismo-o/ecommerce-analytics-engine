@@ -36,6 +36,7 @@ export type Preview = {
   currency: string;
 };
 export type ImportJob = {
+  automatic?: boolean;
   id: string;
   storeId: string;
   status:
@@ -79,6 +80,16 @@ export type StoreConnectionView = {
 export type StoreConnectionState = {
   available: boolean;
   connection: StoreConnectionView | null;
+  automaticRefresh?: AutomaticRefreshState;
+};
+export type AutomaticRefreshState = {
+  enabled: boolean;
+  canEnable: boolean;
+  nextRunAt: string | null;
+  lastSucceededAt: string | null;
+  errorCode: string | null;
+  message: string | null;
+  activeJobId: string | null;
 };
 export type Session = {
   base: string;
@@ -452,6 +463,11 @@ export class StoreClient {
   }
   prepareShopifyOrders(store: Store) {
     return this.request<ImportJob>(`/api/stores/${store.id}/connections/shopify/orders`, { method: "POST" });
+  }
+  setAutomaticRefresh(store: Store, enabled: boolean) {
+    return this.request<AutomaticRefreshState>(`/api/stores/${store.id}/connections/shopify/automatic-refresh`, {
+      method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ enabled }),
+    });
   }
   shopifyConnection(store: Store) {
     return this.request<StoreConnectionState>(

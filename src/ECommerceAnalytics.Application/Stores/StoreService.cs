@@ -52,13 +52,13 @@ public sealed class StoreService(IStoreRepository repository, ISalesCsvParser pa
     }
     public async Task<object> ReportAsync(string user, Guid id, string period, CancellationToken ct)
     {
-        var store = await RequireAsync(user, id, ct);
+        var snapshot = await repository.ReadSnapshotAsync(user, id, ct);
+        var store = snapshot.Store;
         if (store.ActiveImportId is null)
             throw new StoreFlowException(409, "no_sales", "İlk satış dosyanızı yükleyin.");
-        var rows = await repository.ReadLinesAsync(user, id, store.ActiveImportId.Value, ct);
+        var rows = snapshot.Lines;
         if (rows.Count == 0) throw Missing();
-        var source = await repository.ReadSourceAsync(user, id, store.ActiveImportId.Value, ct);
-        return StoreReportBuilder.Build(store, rows, period, source);
+        return StoreReportBuilder.Build(store, rows, period, snapshot.Source);
     }
     public Task<bool> DeleteAsync(string user, Guid id, CancellationToken ct) => repository.DeleteAsync(user, id, ct);
     public static StoreFlowException Missing() => new(404, "not_found", "Mağaza bulunamadı.");

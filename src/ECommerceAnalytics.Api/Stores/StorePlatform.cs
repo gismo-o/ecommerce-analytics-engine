@@ -96,6 +96,7 @@ public static class StorePlatform
         services.AddScoped<IShopifyConnectionFlow>(p => p.GetRequiredService<ShopifyConnectionFlow>());
         services.AddScoped<IShopifyOrderReader, ShopifyOrderReader>();
         services.AddScoped<ShopifyConnectionRepository>();
+        services.AddScoped<IAutomaticRefreshRepository, ShopifyAutomaticRefreshRepository>();
         services.AddOptions<ShopifyOptions>().Configure(o => { if (builder.Environment.IsEnvironment("Testing")) o.MaintenanceEnabled=false; })
             .Bind(builder.Configuration.GetSection(ShopifyOptions.Section))
             .Validate(o => ShopifyOptions.IsValid(o,local), "Shopify bağlantı ayarları geçersiz. docs/operations/shopify-connection.md belgesini incele.")
@@ -134,7 +135,7 @@ public static class StorePlatform
             foreach (var origin in origins)
                 if (!Uri.TryCreate(origin, UriKind.Absolute, out var u) || (!local && u.Scheme != "https") || u.PathAndQuery != "/" || u.UserInfo.Length > 0)
                     throw new InvalidOperationException("Store client origins must be explicit HTTPS origins.");
-            p.WithOrigins(origins).WithMethods("GET", "POST", "DELETE")
+            p.WithOrigins(origins).WithMethods("GET", "POST", "PUT", "DELETE")
                 .WithHeaders("Content-Type", "Authorization", "X-CSRF-TOKEN").AllowCredentials();
         }));
         services.AddRateLimiter(o =>

@@ -1,4 +1,5 @@
 using ECommerceAnalytics.Application.Stores.Finance;
+using ECommerceAnalytics.Application.Stores.Connections;
 using System.Text.Json;
 using ECommerceAnalytics.Infrastructure.Stores.Connections.Shopify;
 using ECommerceAnalytics.Infrastructure.Stores.Importing;
@@ -54,21 +55,26 @@ public sealed class StoreRepository(DatabaseConnectionFactory factory) : IStoreR
         await t.CommitAsync(ct);
         return result;
     }
-    internal static async Task<PublishResult> PublishInTransactionAsync(NpgsqlConnection c, NpgsqlTransaction t, ImportPreview p, CancellationToken ct)
+    internal static async Task<PublishResult> PublishInTransactionAsync(NpgsqlConnection c, NpgsqlTransaction t, ImportPreview p, CancellationToken ct, Guid? autoRefreshGeneration = null)
     {
         var store = await c.QuerySingleOrDefaultAsync<Store>(Cmd($"SELECT {Columns} FROM commerce.stores WHERE owner_id=@OwnerId AND id=@StoreId FOR UPDATE", p, t, ct)) ?? throw StoreService.Missing();
+        await AutomaticRefreshGuard.RequireAsync(c,t,p.OwnerId,p.StoreId,autoRefreshGeneration,ct);
         if (p.Binding is not null)
             await ShopifyImportGuard.RequireAsync(c, t, p.OwnerId, p.StoreId, p.Binding, store.Currency, store.TimeZone, ct);
         var active = store.ActiveImportId is null ? null : await c.QuerySingleAsync<ImportState>(Cmd("SELECT id, sha256, preview_id AS PreviewId FROM commerce.imports WHERE owner_id=@OwnerId AND store_id=@StoreId AND id=@Id", new { p.OwnerId, p.StoreId, Id = store.ActiveImportId }, t, ct));
         if (active?.PreviewId == p.Id || active?.Sha256 == p.Sha256)
         {
+            if(autoRefreshGeneration is null) await AutomaticRefreshGuard.StopAsync(c,t,p.OwnerId,p.StoreId,"manual_import",ct);
             var memory = await CsvMappingProfileRepository.RememberAsync(c, t, p, ct);
             return new(active.Id, store.Version, true, memory);
         }
         if (store.Version != p.BaseVersion) throw Conflict();
-        if (store.Version >= 20) throw new StoreFlowException(409, "import_limit", "Beta sürümünde mağaza başına en fazla 20 veri sürümü saklanır.");
+        if (store.Version >= 9_007_199_254_740_990) throw new StoreFlowException(409,"import_limit","Mağazanın veri sürümü sınırına ulaşıldı.");
+        if (autoRefreshGeneration is null && await c.ExecuteScalarAsync<int>(Cmd("SELECT count(*) FROM commerce.imports WHERE owner_id=@OwnerId AND store_id=@StoreId AND auto_refresh_generation IS NULL",p,t,ct)) >= AutomaticRefreshPolicy.ManualSnapshots)
+            throw new StoreFlowException(409, "import_limit", "Beta sürümünde mağaza başına en fazla 20 elle yayımlanan veri kopyası saklanır.");
+        if(autoRefreshGeneration is null) await AutomaticRefreshGuard.StopAsync(c,t,p.OwnerId,p.StoreId,"manual_import",ct);
         var id = Guid.NewGuid();
-        await c.ExecuteAsync(Cmd("INSERT INTO commerce.imports(id,store_id,owner_id,preview_id,sha256,row_count,source_meta,financial_version) VALUES(@importId,@StoreId,@OwnerId,@previewId,@Sha256,@rows,@source::jsonb,@financialVersion)", new { importId = id, p.StoreId, p.OwnerId, previewId = p.Id, p.Sha256, rows = p.Lines.Count, financialVersion = p.Lines.Any(x => x.Taxes is not null) ? 2 : 1, source = p.Source is null ? null : JsonSerializer.Serialize(p.Source, new JsonSerializerOptions(JsonSerializerDefaults.Web)) }, t, ct));
+        await c.ExecuteAsync(Cmd("INSERT INTO commerce.imports(id,store_id,owner_id,preview_id,sha256,row_count,source_meta,financial_version,auto_refresh_generation) VALUES(@importId,@StoreId,@OwnerId,@previewId,@Sha256,@rows,@source::jsonb,@financialVersion,@autoRefreshGeneration)", new { importId = id, p.StoreId, p.OwnerId, previewId = p.Id, p.Sha256, rows = p.Lines.Count, financialVersion = p.Lines.Any(x => x.Taxes is not null) ? 2 : 1, autoRefreshGeneration, source = p.Source is null ? null : JsonSerializer.Serialize(p.Source, new JsonSerializerOptions(JsonSerializerDefaults.Web)) }, t, ct));
         // COPY is not permitted with RLS; parameterized batched inserts remain bounded.
         const string sql = "INSERT INTO commerce.sales_lines(import_id,store_id,owner_id,order_number,line_number,ordered_at,customer_code,sku,product_name,quantity,unit_price,discount_amount,status,refund_amount,tax_amount,refunded_tax_amount,taxes_included) VALUES(@importId,@StoreId,@OwnerId,@OrderNumber,@LineNumber,@OrderedAt,@CustomerCode,@Sku,@ProductName,@Quantity,@UnitPrice,@DiscountAmount,@Status,@RefundAmount,@TaxAmount,@RefundedTaxAmount,@TaxesIncluded)";
         // NpgsqlBatch shares the existing transaction; no value is interpolated into SQL.
@@ -92,6 +98,11 @@ public sealed class StoreRepository(DatabaseConnectionFactory factory) : IStoreR
             await batch.ExecuteNonQueryAsync(ct);
         }
         await c.ExecuteAsync(Cmd("UPDATE commerce.stores SET active_import_id=@id, version=version+1, published_at=clock_timestamp() WHERE owner_id=@OwnerId AND id=@StoreId", new { id, p.OwnerId, p.StoreId }, t, ct));
+        if(autoRefreshGeneration is not null)
+            await c.ExecuteAsync(Cmd("""
+                DELETE FROM commerce.imports WHERE owner_id=@OwnerId AND store_id=@StoreId AND auto_refresh_generation IS NOT NULL AND id<>@id
+                  AND id NOT IN (SELECT id FROM commerce.imports WHERE owner_id=@OwnerId AND store_id=@StoreId AND auto_refresh_generation IS NOT NULL ORDER BY created_at DESC,id DESC LIMIT @keep)
+                """, new { p.OwnerId,p.StoreId,id,keep=AutomaticRefreshPolicy.RetainedSnapshots },t,ct));
         var mappingMemory = await CsvMappingProfileRepository.RememberAsync(c, t, p, ct);
         return new(id, store.Version + 1, false, mappingMemory);
     }
@@ -104,6 +115,21 @@ public sealed class StoreRepository(DatabaseConnectionFactory factory) : IStoreR
     public async Task<IReadOnlyList<SalesLine>> ReadLinesAsync(string ownerId, Guid storeId, Guid importId, CancellationToken ct)
     {
         var (c, t) = await OpenAsync(ownerId, ct); await using var connection = c; await using var tx = t;
+        return await ReadLines(c,t,ownerId,storeId,importId,ct);
+    }
+    public async Task<StoreSnapshot> ReadSnapshotAsync(string ownerId, Guid storeId, CancellationToken ct)
+    {
+        // Silinen eski kopyalar, başlamış bir raporun satırlarını veya kaynak bilgisini değiştiremez.
+        var (c,t)=await StoreDataSession.OpenAsync(factory,ownerId,ct,System.Data.IsolationLevel.RepeatableRead);
+        await using var connection=c;await using var tx=t;
+        var store=await c.QuerySingleOrDefaultAsync<Store>(Cmd($"SELECT {Columns} FROM commerce.stores WHERE owner_id=@ownerId AND id=@storeId",new{ownerId,storeId},t,ct)) ?? throw StoreService.Missing();
+        if(store.ActiveImportId is null) return new(store,[],null);
+        var json=await c.QuerySingleOrDefaultAsync<string>(Cmd("SELECT source_meta::text FROM commerce.imports WHERE owner_id=@ownerId AND store_id=@storeId AND id=@id",new{ownerId,storeId,id=store.ActiveImportId},t,ct));
+        var rows=await ReadLines(c,t,ownerId,storeId,store.ActiveImportId.Value,ct);
+        return new(store,rows,json is null ? null : JsonSerializer.Deserialize<ImportSource>(json,new JsonSerializerOptions(JsonSerializerDefaults.Web)));
+    }
+    private static async Task<IReadOnlyList<SalesLine>> ReadLines(NpgsqlConnection c, NpgsqlTransaction t, string ownerId, Guid storeId, Guid importId, CancellationToken ct)
+    {
         await using var command = c.CreateCommand();
         command.Transaction = t;
         command.CommandText = "SELECT order_number,line_number,ordered_at,customer_code,sku,product_name,quantity,unit_price,discount_amount,status,refund_amount,tax_amount,refunded_tax_amount,taxes_included FROM commerce.sales_lines WHERE owner_id=@ownerId AND store_id=@storeId AND import_id=@importId ORDER BY order_number,line_number";

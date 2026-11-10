@@ -199,7 +199,7 @@ export function ImportJobsPanel({
       ) : null}
       {activeJobs.map((job) => (
         <View key={job.id} style={s.progress} accessibilityLiveRegion="polite">
-          <Text style={s.heading}>{labels[job.status]}</Text>
+          <Text style={s.heading}>{job.automatic ? "Otomatik güncelleme sürüyor" : labels[job.status]}</Text>
           <Text style={s.body}>
             Bu ekranı kapatabilirsin. İşlem sunucuda devam eder; tamamlanana
             kadar mevcut raporların korunur.
@@ -274,7 +274,7 @@ export function ImportJobsPanel({
             ? history.map((job) => (
                 <View key={job.id} style={s.history}>
                   <Text style={s.label}>
-                    {labels[job.status]} · {job.preview.rows} satır
+                    {job.automatic ? "Otomatik · " : ""}{labels[job.status]} · {job.preview.rows} satır
                   </Text>
                   <Text style={s.body}>
                     {new Date(job.createdAt).toLocaleString("tr-TR")}

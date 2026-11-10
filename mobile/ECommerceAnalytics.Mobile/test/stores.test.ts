@@ -32,6 +32,22 @@ const response = (body: unknown, status = 200) =>
     headers: { "Content-Type": "application/json" },
   });
 
+test("otomatik güncelleme tercihi JSON, çerez ve CSRF ile yalnızca seçilen mağazaya gönderilir", async () => {
+  const calls: { url: string; init?: RequestInit }[] = [];
+  const client = new StoreClient("https://store.example", true, vault(), async (url, init) => {
+    calls.push({ url: String(url), init });
+    return String(url).endsWith("/csrf") ? response({ token: "csrf-test" }) : response({ enabled: true });
+  });
+  await client.setAutomaticRefresh({ id: "store-id" } as Parameters<StoreClient["setAutomaticRefresh"]>[0], true);
+  assert.equal(calls.length, 2);
+  const request = calls[1];
+  assert.equal(request.url, "https://store.example/api/stores/store-id/connections/shopify/automatic-refresh");
+  assert.equal(request.init?.method, "PUT"); assert.equal(request.init?.credentials, "include");
+  const headers = new Headers(request.init?.headers);
+  assert.equal(headers.get("Content-Type"), "application/json"); assert.equal(headers.get("X-CSRF-TOKEN"), "csrf-test");
+  assert.deepEqual(JSON.parse(String(request.init?.body)), { enabled: true });
+});
+
 test("varsayılan fetch tarayıcının genel bağlamında çalışır ve anonim 401 ağ hatası sayılmaz", async (t) => {
   t.mock.method(globalThis, "fetch", async function (this: unknown) {
     if (this !== globalThis) throw new TypeError("Illegal invocation");
