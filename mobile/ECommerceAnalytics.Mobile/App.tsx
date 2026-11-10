@@ -509,13 +509,14 @@ function Customers({
   const money = useMoney();
   const [view, setView] = useState<"rfm" | "cohorts">("rfm");
   const [segment, setSegment] = useState("all");
+  const partial = report.source?.kind === "shopify";
   const customers = report.customers.filter(
-    (c) => segment === "all" || c.segment === segment,
+    (c) => partial || segment === "all" || c.segment === segment,
   );
   return (
     <>
       <View style={s.switchRow}>
-        {(["rfm", "cohorts"] as const).map((key) => (
+        {(partial ? ["rfm"] as const : ["rfm", "cohorts"] as const).map((key) => (
           <Pressable
             key={key}
             onPress={() => setView(key)}
@@ -527,7 +528,7 @@ function Customers({
           </Pressable>
         ))}
       </View>
-      {view === "rfm" ? (
+      {view === "rfm" || partial ? (
         <>
           <ScrollView
             horizontal
@@ -544,7 +545,7 @@ function Customers({
                 Tümü
               </Text>
             </Pressable>
-            {report.segments.map((g) => (
+            {(partial ? [] : report.segments).map((g) => (
               <Pressable
                 key={g.key}
                 onPress={() => setSegment(g.key)}
@@ -591,7 +592,7 @@ function Customers({
                         c.segment === "at_risk" && { color: C.amber },
                       ]}
                     >
-                      {segmentNames[c.segment]}
+                      {partial ? "Bu dönemde alışveriş yaptı" : segmentNames[c.segment]}
                     </Text>
                   </View>
                 </Pressable>
@@ -1248,7 +1249,7 @@ function Main() {
                   <View style={s.dataRow}>
                     <Text style={s.body}>Grup</Text>
                     <Text style={s.dataValue}>
-                      {segmentNames[customer.segment]}
+                      {report.source ? "Bu dönemde alışveriş yaptı" : segmentNames[customer.segment]}
                     </Text>
                   </View>
                 </>

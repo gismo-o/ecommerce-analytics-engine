@@ -21,7 +21,7 @@ public sealed class ShopifyConnectionRepository(DatabaseConnectionFactory factor
         public string? Currency { get; set; } public string? TimeZone { get; set; } public string? ProtectedCredentials { get; set; }
         public DateTime? AccessExpiresAt { get; set; } public DateTime? RefreshExpiresAt { get; set; }
         public long Version { get; set; } public DateTime? VerifiedAt { get; set; } public bool RefreshExpired { get; set; }
-        public StoreConnectionView View() => new("shopify",Status=="connected" && RefreshExpired ? "reconnect_required" : Status,ShopDomain,ShopName,Currency,TimeZone,VerifiedAt);
+        public StoreConnectionView View() => new("shopify",Status=="connected" && RefreshExpired ? "reconnect_required" : Status,ShopDomain,ShopName,Currency,TimeZone,VerifiedAt,true);
     }
     private sealed class Authorization
     {

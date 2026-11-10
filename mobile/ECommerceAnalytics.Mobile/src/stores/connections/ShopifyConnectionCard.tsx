@@ -11,6 +11,7 @@ import {
 import {
   ApiError,
   type Store,
+  type ImportJob,
   type StoreClient,
   type StoreConnectionState,
 } from "../client";
@@ -44,12 +45,14 @@ export function ShopifyConnectionCard({
   client,
   store,
   onAuthorize,
+  onImportStarted,
   onSessionExpired,
   disabled,
 }: {
   client: StoreClient;
   store: Store;
   onAuthorize: (url: string) => void;
+  onImportStarted?: (job: ImportJob) => void;
   onSessionExpired: () => void;
   disabled: boolean;
 }) {
@@ -62,8 +65,8 @@ export function ShopifyConnectionCard({
   const [confirmDisconnect, setConfirmDisconnect] = useState(false);
   const mounted = useRef(true),
     running = useRef(false);
-  const callbacks = useRef({ onAuthorize, onSessionExpired });
-  callbacks.current = { onAuthorize, onSessionExpired };
+  const callbacks = useRef({ onAuthorize, onSessionExpired, onImportStarted });
+  callbacks.current = { onAuthorize, onSessionExpired, onImportStarted };
   function fail(e: unknown) {
     if (!mounted.current) return;
     setError((e as Error).message);
@@ -140,8 +143,8 @@ export function ShopifyConnectionCard({
       {state?.available ? (
         <>
           <Text style={s.note}>
-            Bu aşama mağaza bağlantısını doğrular. Siparişler henüz raporlara
-            aktarılmaz; mevcut CSV raporların korunur.
+            Son 30 günün siparişlerini dosya yüklemeden al. Önce tutarları
+            incele; onayına kadar mevcut raporların korunur.
           </Text>
           {connection?.status === "connecting" ? (
             <Text style={s.body}>
@@ -198,6 +201,18 @@ export function ShopifyConnectionCard({
               <Text style={s.body}>
                 {connection.currency} · {connection.timeZone}
               </Text>
+              {connection.orderSyncSupported ? (
+                store.currency && (store.currency !== connection.currency || store.timeZone !== connection.timeZone) ?
+                  <Text style={s.error}>Aktarım için mağazanın para birimi ve saat dilimi Shopify ile aynı olmalı. Otomatik dönüşüm yapılmaz.</Text> :
+                  <View style={{ gap: 10 }}><Text style={s.body}>Bu sürüm vergi hariç fiyatları ve düzenlenmemiş siparişleri destekler. Diğer kayıtlar aktarımı durdurur.</Text><Action label="Son 30 günü al" disabled={locked} onPress={() => void act(async () => {
+                    const job = await client.prepareShopifyOrders(store);
+                    if (mounted.current) {
+                      callbacks.current.onImportStarted?.(job);
+                      setMessage("Siparişler sunucuda hazırlanıyor. Sonucu hazır olduğunda inceleyip onaylayabilirsin.");
+                    }
+                  })} /></View>
+              ) : <Text style={s.body}>Sipariş aktarımı sunucuda henüz açılmadı.</Text>}
+
             </>
           )}
         </>

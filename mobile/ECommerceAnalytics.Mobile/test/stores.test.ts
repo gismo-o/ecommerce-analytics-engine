@@ -167,3 +167,18 @@ test("logout clears native credentials even when the network is unavailable", as
   await assert.rejects(c.logout());
   assert.equal(await v.read(), null);
 });
+
+test("Shopify dönemi doğrulanır ve eksik geçmiş yeni müşteri gibi sunulamaz", () => {
+  const store = { id: "store-a", currency: "TRY" };
+  const source = { kind: "shopify", shopDomain: "demo.myshopify.com", windowStart: "2026-10-01T10:00:00Z", windowEnd: "2026-10-31T10:00:00Z", fetchedAt: "2026-10-31T10:01:00Z" };
+  const report = { ...snapshots.reports.all, storeId: store.id, currency: "TRY", rulesVersion: "store-csv-v1", periods: ["all"], cohorts: [], countries: [], source, customers: snapshots.reports.all.customers.map(c => ({ ...c, segment: "active" })) };
+  assert.equal(validatePrivateReport(report, store, "all").source?.kind, "shopify");
+  for (const invalid of [
+    { ...source, windowEnd: "2026-11-05T10:00:00Z" },
+    { ...source, windowEnd: source.windowStart },
+    { ...source, fetchedAt: null },
+    { ...source, shopDomain: "demo.myshopify.com.evil.test" },
+  ]) assert.throws(() => validatePrivateReport({ ...report, source: invalid }, store, "all"));
+  assert.throws(() => validatePrivateReport({ ...report, customers: [{ ...report.customers[0], segment: "new" }] }, store, "all"));
+  assert.throws(() => validatePrivateReport({ ...report, cohorts: snapshots.reports.all.cohorts.slice(-1) }, store, "all"));
+});

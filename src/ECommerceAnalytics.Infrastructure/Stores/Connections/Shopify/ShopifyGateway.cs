@@ -21,7 +21,7 @@ public interface IShopifyGateway
     Task<ShopifyShop> ReadShopAsync(string shop, string accessToken, CancellationToken ct);
 }
 
-public sealed partial class ShopifyGateway(HttpClient client, IOptions<ShopifyOptions> options, TimeProvider clock) : IShopifyGateway
+public sealed partial class ShopifyGateway(HttpClient client, IOptions<ShopifyOptions> options, TimeProvider clock) : IShopifyGateway, IShopifyOrdersGateway
 {
     [GeneratedRegex("^gid://shopify/Shop/[1-9][0-9]{0,19}$",RegexOptions.CultureInvariant)]
     private static partial Regex ShopIdPattern();
@@ -107,7 +107,7 @@ public sealed partial class ShopifyGateway(HttpClient client, IOptions<ShopifyOp
         if (!element.TryGetInt32(out var seconds) || seconds is <=0 or >31_536_000) throw ShopifySecurity.InvalidResponse();
         return seconds;
     }
-    private async Task<JsonDocument> SendAsync(HttpRequestMessage request,CancellationToken ct)
+    private async Task<JsonDocument> SendAsync(HttpRequestMessage request,CancellationToken ct,int limit=65_536,int depth=16)
     {
         using var deadline=CancellationTokenSource.CreateLinkedTokenSource(ct);deadline.CancelAfter(TimeSpan.FromSeconds(10));
         request.Headers.Accept.ParseAdd("application/json");
@@ -118,12 +118,12 @@ public sealed partial class ShopifyGateway(HttpClient client, IOptions<ShopifyOp
             if (response.StatusCode is HttpStatusCode.TooManyRequests || (int)response.StatusCode>=500) throw ShopifySecurity.Unavailable();
             if ((int)response.StatusCode is >=300 and <400) throw ShopifySecurity.InvalidResponse();
             if (response.StatusCode==HttpStatusCode.Forbidden && request.RequestUri!.AbsolutePath.EndsWith("/graphql.json",StringComparison.Ordinal)) throw new ShopifyAccessRejectedException();
-            if (response.Content.Headers.ContentLength>65_536) throw ShopifySecurity.InvalidResponse();
+            if (response.Content.Headers.ContentLength>limit) throw ShopifySecurity.InvalidResponse();
             await using var stream=await response.Content.ReadAsStreamAsync(deadline.Token);
             using var memory=new MemoryStream();var buffer=new byte[8192];int count;
             while ((count=await stream.ReadAsync(buffer,deadline.Token))>0)
-            { if (memory.Length+count>65_536) throw ShopifySecurity.InvalidResponse();memory.Write(buffer,0,count); }
-            var json=JsonDocument.Parse(memory.ToArray(),new JsonDocumentOptions { MaxDepth=16 });
+            { if (memory.Length+count>limit) throw ShopifySecurity.InvalidResponse();memory.Write(buffer,0,count); }
+            var json=JsonDocument.Parse(memory.ToArray(),new JsonDocumentOptions { MaxDepth=depth });
             if (!response.IsSuccessStatusCode)
             {
                 using(json)

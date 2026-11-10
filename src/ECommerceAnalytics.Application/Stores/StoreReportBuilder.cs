@@ -5,12 +5,20 @@ namespace ECommerceAnalytics.Application.Stores;
 public static class StoreReportBuilder
 {
     // Bounded to 10k rows/import. Financial rules live here, independent of HTTP/SQL/UI.
-    public static object Build(Store store, IReadOnlyList<SalesLine> lines, string period)
+    public static object Build(Store store, IReadOnlyList<SalesLine> lines, string period, ImportSource? source = null)
     {
         var zone = TimeZoneInfo.FindSystemTimeZoneById(store.TimeZone);
         DateOnly Day(SalesLine l) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(l.OrderedAt, zone).DateTime);
-        var first = lines.Min(Day);
+        var partial = source?.Kind == "shopify";
+        var first = partial ? DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(source!.WindowStart, zone).DateTime) : lines.Min(Day);
         var last = lines.Max(Day).AddDays(1);
+        DateOnly? observedEndDay = null;
+        if (partial)
+        {
+            var observedEnd = TimeZoneInfo.ConvertTime(source!.WindowEnd, zone);
+            observedEndDay = DateOnly.FromDateTime(observedEnd.DateTime);
+            last = observedEnd.TimeOfDay == TimeSpan.Zero ? observedEndDay.Value : observedEndDay.Value.AddDays(1);
+        }
         var periods = lines.Select(x => Day(x).ToString("yyyy-MM", CultureInfo.InvariantCulture)).Distinct().OrderDescending().ToArray();
         var start = first;
         var end = last;
@@ -21,6 +29,7 @@ public static class StoreReportBuilder
             if (!periods.Contains(period)) throw new StoreFlowException(404, "period_missing", "Bu dönemde kayıt yok.");
             end = start.AddMonths(1);
             if (end > last) end = last;
+            if (partial && start < first) start = first;
         }
         var paidHistory = lines.Where(x => x.Status == "paid").ToArray();
         var selected = paidHistory.Where(x => Day(x) >= start && Day(x) < end).ToArray();
@@ -32,10 +41,11 @@ public static class StoreReportBuilder
         var customers = selected.Where(x => x.CustomerCode is not null).GroupBy(x => x.CustomerCode!)
             .Select(g =>
             {
-                var recency = end.DayNumber - g.Max(Day).DayNumber;
+                var asOf = observedEndDay is not null && observedEndDay < end ? observedEndDay.Value : end;
+                var recency = asOf.DayNumber - g.Max(Day).DayNumber;
                 var frequency = g.Select(x => x.OrderNumber).Distinct().Count();
                 return new { id = g.Key, country = "", recencyDays = recency, frequency, netSales = Net(g),
-                    segment = recency > 90 ? "at_risk" : frequency >= 3 && recency <= 60 ? "loyal" : frequency == 1 && recency <= 30 ? "new" : "active" };
+                    segment = partial ? "active" : recency > 90 ? "at_risk" : frequency >= 3 && recency <= 60 ? "loyal" : frequency == 1 && recency <= 30 ? "new" : "active" };
             }).ToArray();
         var days = selected.GroupBy(Day).ToDictionary(g => g.Key, g => new { net = Net(g), gross = Gross(g) });
         var daily = Enumerable.Range(0, end.DayNumber - start.DayNumber).Select(i => start.AddDays(i))
@@ -54,7 +64,7 @@ public static class StoreReportBuilder
             }).ToArray() }).ToArray();
         return new
         {
-            period, startDate = start, endDate = end, store.Currency, rulesVersion = "store-csv-v1",
+            source, period, startDate = start, endDate = end, store.Currency, rulesVersion = "store-csv-v1",
             dateBasis = store.TimeZone, storeId = store.Id, snapshotVersion = store.Version, publishedAt = store.PublishedAt,
             periods = new[] { "all" }.Concat(periods),
             summary = new { grossSales = gross, credits = refunds, netSales = gross - refunds,
@@ -68,7 +78,7 @@ public static class StoreReportBuilder
                 .OrderByDescending(x => x.netSales).ThenBy(x => x.sku, StringComparer.Ordinal).Take(100),
             customers = customers.OrderByDescending(x => x.netSales).ThenBy(x => x.id, StringComparer.Ordinal).Take(100),
             segments = customers.GroupBy(x => x.segment).Select(g => new { key = g.Key, count = g.Count() }),
-            countries = Array.Empty<object>(), cohorts
+            countries = Array.Empty<object>(), cohorts = partial ? [] : cohorts
         };
     }
 }

@@ -64,12 +64,13 @@ public sealed class ShopifyConnectionFlow(ShopifyConnectionRepository repository
             throw;
         }
     }
-    private sealed record Access(string Domain,string RemoteId,string Token,long Version)
+    private sealed record Access(string Domain,string RemoteId,string Token,long Version,Guid ConnectionId,Guid? AuthorizationId)
     { public override string ToString()=>nameof(Access); }
-    private async Task<Access> AccessAsync(string owner,Guid store,long? rejectedVersion,CancellationToken ct)
+    private async Task<Access> AccessAsync(string owner,Guid store,long? rejectedVersion,CancellationToken ct,ShopifyImportBinding? expected=null)
     {
         await using var lease=await repository.LockAsync(owner,store,ct);var row=lease.Row;
         if(row is null || row.Status!="connected" || row.ProtectedCredentials is null) throw ShopifySecurity.Reconnect();
+        if(expected is not null && (row.Id!=expected.ConnectionId || row.AuthorizationId!=expected.AuthorizationId || row.RemoteShopId!=expected.RemoteShopId || row.ShopDomain!=expected.ShopDomain)) throw ShopifySecurity.Reconnect();
         if(row.RefreshExpired)
         {
             await ShopifyConnectionRepository.ClearAsync(lease,owner,store,"reconnect_required",ct);
@@ -93,9 +94,9 @@ public sealed class ShopifyConnectionFlow(ShopifyConnectionRepository repository
             }
             // Yeni token çifti API çağrısından önce birlikte kaydedilir.
             await repository.SaveGrantAsync(lease,owner,store,renewed,ct);
-            return new(row.ShopDomain,row.RemoteShopId!,renewed.AccessToken,row.Version+1);
+            return new(row.ShopDomain,row.RemoteShopId!,renewed.AccessToken,row.Version+1,row.Id,row.AuthorizationId);
         }
-        return new(row.ShopDomain,row.RemoteShopId!,current.AccessToken,row.Version);
+        return new(row.ShopDomain,row.RemoteShopId!,current.AccessToken,row.Version,row.Id,row.AuthorizationId);
     }
     public async Task<StoreConnectionView> VerifyAsync(string owner,Guid store,CancellationToken ct)
     {
@@ -115,6 +116,22 @@ public sealed class ShopifyConnectionFlow(ShopifyConnectionRepository repository
         if(shop.Id!=access.RemoteId || shop.Domain!=access.Domain)
         { await repository.RejectAsync(owner,store,access.Version,ct);throw ShopifySecurity.Reconnect(); }
         return await repository.VerifiedAsync(owner,store,access.Version,shop,ct);
+    }
+    internal async Task<T> ReadAuthorizedAsync<T>(string owner, Guid store, ShopifyImportBinding binding,
+        Func<string,string,CancellationToken,Task<T>> read, CancellationToken ct)
+    {
+        RequireEnabled();
+        var access = await AccessAsync(owner, store, null, ct, binding);
+        try { return await read(access.Domain, access.Token, ct); }
+        catch (ShopifyAccessRejectedException)
+        {
+            access = await AccessAsync(owner, store, access.Version, ct, binding);
+            try { return await read(access.Domain, access.Token, ct); }
+            catch (Exception ex) when (ex is ShopifyAccessRejectedException || ex is StoreFlowException { Code: "shopify_reconnect" })
+            { await repository.RejectAsync(owner, store, access.Version, ct); throw ShopifySecurity.Reconnect(); }
+        }
+        catch (StoreFlowException ex) when (ex.Code == "shopify_reconnect")
+        { await repository.RejectAsync(owner, store, access.Version, ct); throw; }
     }
     public Task DisconnectAsync(string owner,Guid store,CancellationToken ct)=>repository.DisconnectAsync(owner,store,ct);
 }

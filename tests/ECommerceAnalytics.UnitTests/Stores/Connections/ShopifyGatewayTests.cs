@@ -7,7 +7,7 @@ using Microsoft.Extensions.Options;
 
 namespace ECommerceAnalytics.UnitTests.Stores.Connections;
 
-public sealed class ShopifyGatewayTests
+public sealed partial class ShopifyGatewayTests
 {
     private sealed class Handler(Func<HttpRequestMessage,Task<HttpResponseMessage>> send) : HttpMessageHandler
     { protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,CancellationToken ct)=>send(request); }

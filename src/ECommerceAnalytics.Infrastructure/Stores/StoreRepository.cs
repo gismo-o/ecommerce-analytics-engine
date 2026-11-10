@@ -1,3 +1,5 @@
+using System.Text.Json;
+using ECommerceAnalytics.Infrastructure.Stores.Connections.Shopify;
 using ECommerceAnalytics.Infrastructure.Stores.Importing;
 using Dapper;
 using ECommerceAnalytics.Application.Stores;
@@ -54,6 +56,8 @@ public sealed class StoreRepository(DatabaseConnectionFactory factory) : IStoreR
     internal static async Task<PublishResult> PublishInTransactionAsync(NpgsqlConnection c, NpgsqlTransaction t, ImportPreview p, CancellationToken ct)
     {
         var store = await c.QuerySingleOrDefaultAsync<Store>(Cmd($"SELECT {Columns} FROM commerce.stores WHERE owner_id=@OwnerId AND id=@StoreId FOR UPDATE", p, t, ct)) ?? throw StoreService.Missing();
+        if (p.Binding is not null)
+            await ShopifyImportGuard.RequireAsync(c, t, p.OwnerId, p.StoreId, p.Binding, store.Currency, store.TimeZone, ct);
         var active = store.ActiveImportId is null ? null : await c.QuerySingleAsync<ImportState>(Cmd("SELECT id, sha256, preview_id AS PreviewId FROM commerce.imports WHERE owner_id=@OwnerId AND store_id=@StoreId AND id=@Id", new { p.OwnerId, p.StoreId, Id = store.ActiveImportId }, t, ct));
         if (active?.PreviewId == p.Id || active?.Sha256 == p.Sha256)
         {
@@ -63,7 +67,7 @@ public sealed class StoreRepository(DatabaseConnectionFactory factory) : IStoreR
         if (store.Version != p.BaseVersion) throw Conflict();
         if (store.Version >= 20) throw new StoreFlowException(409, "import_limit", "Beta sürümünde mağaza başına en fazla 20 veri sürümü saklanır.");
         var id = Guid.NewGuid();
-        await c.ExecuteAsync(Cmd("INSERT INTO commerce.imports(id,store_id,owner_id,preview_id,sha256,row_count) VALUES(@importId,@StoreId,@OwnerId,@previewId,@Sha256,@rows)", new { importId = id, p.StoreId, p.OwnerId, previewId = p.Id, p.Sha256, rows = p.Lines.Count }, t, ct));
+        await c.ExecuteAsync(Cmd("INSERT INTO commerce.imports(id,store_id,owner_id,preview_id,sha256,row_count,source_meta) VALUES(@importId,@StoreId,@OwnerId,@previewId,@Sha256,@rows,@source::jsonb)", new { importId = id, p.StoreId, p.OwnerId, previewId = p.Id, p.Sha256, rows = p.Lines.Count, source = p.Source is null ? null : JsonSerializer.Serialize(p.Source, new JsonSerializerOptions(JsonSerializerDefaults.Web)) }, t, ct));
         // COPY is not permitted with RLS; parameterized batched inserts remain bounded.
         const string sql = "INSERT INTO commerce.sales_lines(import_id,store_id,owner_id,order_number,line_number,ordered_at,customer_code,sku,product_name,quantity,unit_price,discount_amount,status,refund_amount) VALUES(@importId,@StoreId,@OwnerId,@OrderNumber,@LineNumber,@OrderedAt,@CustomerCode,@Sku,@ProductName,@Quantity,@UnitPrice,@DiscountAmount,@Status,@RefundAmount)";
         // NpgsqlBatch shares the existing transaction; no value is interpolated into SQL.
@@ -85,6 +89,12 @@ public sealed class StoreRepository(DatabaseConnectionFactory factory) : IStoreR
         await c.ExecuteAsync(Cmd("UPDATE commerce.stores SET active_import_id=@id, version=version+1, published_at=clock_timestamp() WHERE owner_id=@OwnerId AND id=@StoreId", new { id, p.OwnerId, p.StoreId }, t, ct));
         var mappingMemory = await CsvMappingProfileRepository.RememberAsync(c, t, p, ct);
         return new(id, store.Version + 1, false, mappingMemory);
+    }
+    public async Task<ImportSource?> ReadSourceAsync(string ownerId, Guid storeId, Guid importId, CancellationToken ct)
+    {
+        var (c, t) = await OpenAsync(ownerId, ct); await using var connection = c; await using var tx = t;
+        var json = await c.QuerySingleOrDefaultAsync<string>(Cmd("SELECT source_meta::text FROM commerce.imports WHERE owner_id=@ownerId AND store_id=@storeId AND id=@importId", new { ownerId, storeId, importId }, t, ct));
+        return json is null ? null : JsonSerializer.Deserialize<ImportSource>(json, new JsonSerializerOptions(JsonSerializerDefaults.Web));
     }
     public async Task<IReadOnlyList<SalesLine>> ReadLinesAsync(string ownerId, Guid storeId, Guid importId, CancellationToken ct)
     {

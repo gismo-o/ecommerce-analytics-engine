@@ -24,7 +24,15 @@ export type Customer = {
   netSales: number;
   segment: string;
 };
+export type ImportSource = {
+  kind: "shopify";
+  windowStart: string;
+  windowEnd: string;
+  fetchedAt: string | null;
+  shopDomain: string;
+};
 export type Report = {
+  source?: ImportSource | null;
   period: string;
   startDate: string;
   endDate: string;

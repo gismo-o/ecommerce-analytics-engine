@@ -17,8 +17,19 @@ export function validatePrivateReport(
     "creditRate",
     "anonymousSaleLines",
   ] as const;
+  const source = r?.source;
+  const validSource = source == null || (
+    source.kind === "shopify" && typeof source.shopDomain === "string" &&
+    /^[a-z0-9][a-z0-9-]*\.myshopify\.com$/.test(source.shopDomain) &&
+    typeof source.windowStart === "string" && typeof source.windowEnd === "string" &&
+    Number.isFinite(Date.parse(source.windowStart)) && Number.isFinite(Date.parse(source.windowEnd)) &&
+    Date.parse(source.windowEnd) > Date.parse(source.windowStart) &&
+    Date.parse(source.windowEnd) - Date.parse(source.windowStart) <= 30 * 86400000 &&
+    typeof source.fetchedAt === "string" && Number.isFinite(Date.parse(source.fetchedAt)) &&
+    Array.isArray(r.cohorts) && r.cohorts.length === 0 && Array.isArray(r.customers) && r.customers.every(c => c?.segment === "active")
+  );
   if (
-    !r ||
+    !validSource || !r ||
     r.rulesVersion !== "store-csv-v1" ||
     r.storeId !== store.id ||
     r.currency !== store.currency ||

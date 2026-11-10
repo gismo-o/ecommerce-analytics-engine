@@ -1,0 +1,185 @@
+{
+  "Issue": 63,
+  "Title": "Shopify sipariş aktarımı — yerel doğrulama",
+  "RecordedAtUtc": "2026-11-10T10:08:58.141876+00:00",
+  "SourceBaseCommit": "11455ee9fb283aeaee7065d0a9d109e331e3581b",
+  "SourceBaseTree": "560234011d92792d5a55a808e765a5005362df93",
+  "ProposedBranch": "feat/shopify-order-import",
+  "Status": "Yerel kontroller tamamlandı; uzak depoya kaydetme onay bekliyor.",
+  "Verification": {
+    "SolutionBuildSucceeded": true,
+    "DotnetSdk": "10.0.403",
+    "PostgreSql": "17.11",
+    "UnitTestsPassed": 139,
+    "FullIntegrationTestsPassed": 301,
+    "FinalShopifyReportSmokeTestsPassed": 2,
+    "MobileNodeTestsPassed": 28,
+    "TypeScriptSucceeded": true,
+    "OfflineWebExportSucceeded": true,
+    "MigrationsApplied": true,
+    "MigrationsCheckSucceeded": true,
+    "MigrationsIdempotencySucceeded": true,
+    "WhitespaceCheckSucceeded": true
+  },
+  "Limits": [
+    "Gerçek Shopify yanıtları yerine test sağlayıcısı kullanıldı.",
+    "Chromium, ortamın Unix soketi kısıtı nedeniyle açılamadı. Tarayıcı testleri ve ekran görüntüsü incelemesi tamamlanmadı.",
+    "GitHub CI bu değişiklikler için çalışmadı. Kaynak kodunu uzak depoya kaydetme adımı otomatik onay incelemesinde engellendi.",
+    "Vergi dahil ürün fiyatları, düzenlenmiş siparişler, kısmi tahsilatlar ve dağıtılamayan iadeler desteklenmez."
+  ],
+  "RealShopifyInstallPerformed": false,
+  "ExternalEmailSent": false,
+  "MergePerformed": false,
+  "ProductionDeploymentPerformed": false,
+  "BrowserInteractionAutomationPerformed": false,
+  "SourceFiles": [
+    {
+      "Path": "database/migrations/0011_add_shopify_order_preparation.sql",
+      "GitBlobSha": "2f8e7b4ecc097ddc03e61174a52fd6838d074d80"
+    },
+    {
+      "Path": "docs/operations/shopify-connection.md",
+      "GitBlobSha": "27095df913d0d4332d9195b1e4308371f2e80c12"
+    },
+    {
+      "Path": "docs/operations/shopify-order-import.md",
+      "GitBlobSha": "42ce5802bca60df7f0da1b79a14fa4d67638248b"
+    },
+    {
+      "Path": "mobile/ECommerceAnalytics.Mobile/App.tsx",
+      "GitBlobSha": "24f4487041fe0fae80a7a64c6b308219b14da48b"
+    },
+    {
+      "Path": "mobile/ECommerceAnalytics.Mobile/src/stores/StoreWorkspace.tsx",
+      "GitBlobSha": "337d203daeee36a90b2489a5b303f057b102e6f8"
+    },
+    {
+      "Path": "mobile/ECommerceAnalytics.Mobile/src/stores/client.ts",
+      "GitBlobSha": "0fad3f1a8c7328dbde756ed39fd210461850eff1"
+    },
+    {
+      "Path": "mobile/ECommerceAnalytics.Mobile/src/stores/connections/ImportSourceNotice.tsx",
+      "GitBlobSha": "9b8889695a4fa3f5e40227d064b3c46b89e243b7"
+    },
+    {
+      "Path": "mobile/ECommerceAnalytics.Mobile/src/stores/connections/ShopifyConnectionCard.tsx",
+      "GitBlobSha": "1f7930d04a3936c6e23632cfa0ee9a528dfa7182"
+    },
+    {
+      "Path": "mobile/ECommerceAnalytics.Mobile/src/stores/importing/ImportJobsPanel.tsx",
+      "GitBlobSha": "7242340b3d390f8701811e110ee3ca35a94383db"
+    },
+    {
+      "Path": "mobile/ECommerceAnalytics.Mobile/src/stores/validation.ts",
+      "GitBlobSha": "29965306ab80b15d3858e227553e0bd1d4e98993"
+    },
+    {
+      "Path": "mobile/ECommerceAnalytics.Mobile/src/types.ts",
+      "GitBlobSha": "696e2477209c861544a74c8b36b3bfc32d64151f"
+    },
+    {
+      "Path": "mobile/ECommerceAnalytics.Mobile/test/browser/import-jobs.test.mjs",
+      "GitBlobSha": "abddf1007a7cde62d079ce26911421d1bfc67c51"
+    },
+    {
+      "Path": "mobile/ECommerceAnalytics.Mobile/test/browser/shopify-connection.test.mjs",
+      "GitBlobSha": "6c9019c38e29bb2bba6ad7917186c5056d50cec3"
+    },
+    {
+      "Path": "mobile/ECommerceAnalytics.Mobile/test/stores.test.ts",
+      "GitBlobSha": "ad9dd470d45fbb4de0ce360ed0dc25ce833d7a92"
+    },
+    {
+      "Path": "src/ECommerceAnalytics.Api/Stores/Connections/StoreConnectionEndpoints.cs",
+      "GitBlobSha": "aa89e1ec0cded178afd710a560202233df8da2a8"
+    },
+    {
+      "Path": "src/ECommerceAnalytics.Api/Stores/StorePlatform.cs",
+      "GitBlobSha": "d42dcdd49b4bc6cda1f4f9574a9faecc1136e445"
+    },
+    {
+      "Path": "src/ECommerceAnalytics.Application/Stores/Importing/SalesImportRules.cs",
+      "GitBlobSha": "bd092e193466b65d4200dae12119dc11c9a14dac"
+    },
+    {
+      "Path": "src/ECommerceAnalytics.Application/Stores/Jobs/ImportJobModels.cs",
+      "GitBlobSha": "1d10d4529fd3a4a3a5e929ef5bd8db4a45272022"
+    },
+    {
+      "Path": "src/ECommerceAnalytics.Application/Stores/StoreModels.cs",
+      "GitBlobSha": "c42fa8353722b86664e764e12c55d4c4a24deefe"
+    },
+    {
+      "Path": "src/ECommerceAnalytics.Application/Stores/StoreReportBuilder.cs",
+      "GitBlobSha": "0488e20b832b2c3ab8b26396faac3c4e7371f1d8"
+    },
+    {
+      "Path": "src/ECommerceAnalytics.Application/Stores/StoreService.cs",
+      "GitBlobSha": "cdb91a26eca7141105f010dc5601a9d4cfa496ef"
+    },
+    {
+      "Path": "src/ECommerceAnalytics.Infrastructure/Stores/Connections/Shopify/ShopifyConnectionFlow.cs",
+      "GitBlobSha": "5cf646f7818a60c14b5510debeba723766c59205"
+    },
+    {
+      "Path": "src/ECommerceAnalytics.Infrastructure/Stores/Connections/Shopify/ShopifyConnectionRepository.cs",
+      "GitBlobSha": "453606e909caea5f98c876aa4a207491e520425d"
+    },
+    {
+      "Path": "src/ECommerceAnalytics.Infrastructure/Stores/Connections/Shopify/ShopifyGateway.cs",
+      "GitBlobSha": "f9ac645e276ef5075019a336d7d1c3210e7d9578"
+    },
+    {
+      "Path": "src/ECommerceAnalytics.Infrastructure/Stores/Connections/Shopify/ShopifyImportGuard.cs",
+      "GitBlobSha": "6d2e59e91345fb81a4224d7ada3eab30365744fe"
+    },
+    {
+      "Path": "src/ECommerceAnalytics.Infrastructure/Stores/Connections/Shopify/ShopifyOrderReader.cs",
+      "GitBlobSha": "e9e8cb2b8626249f65bbb3768397b6e41ea1f765"
+    },
+    {
+      "Path": "src/ECommerceAnalytics.Infrastructure/Stores/Connections/Shopify/ShopifyOrdersGateway.cs",
+      "GitBlobSha": "8a4057fc0aea704118493804762be0b478a56141"
+    },
+    {
+      "Path": "src/ECommerceAnalytics.Infrastructure/Stores/Jobs/ImportDispatchQueue.cs",
+      "GitBlobSha": "9dcfe783aa9d19689c03e1a7695268575ad09f43"
+    },
+    {
+      "Path": "src/ECommerceAnalytics.Infrastructure/Stores/Jobs/ImportJobDispatcher.cs",
+      "GitBlobSha": "2e7476c39314d086633530ccde6fb4b647bcd4bc"
+    },
+    {
+      "Path": "src/ECommerceAnalytics.Infrastructure/Stores/Jobs/ImportJobRepository.cs",
+      "GitBlobSha": "d354e3f05901d88fb36b74effe5a4a8d551b3928"
+    },
+    {
+      "Path": "src/ECommerceAnalytics.Infrastructure/Stores/Jobs/ShopifyImportJobRepository.cs",
+      "GitBlobSha": "a5aee15f5a8b333688c9a3d2b97b15c95da65e13"
+    },
+    {
+      "Path": "src/ECommerceAnalytics.Infrastructure/Stores/StoreRepository.cs",
+      "GitBlobSha": "824193c6e66901edcec90137fa3a1f703876193c"
+    },
+    {
+      "Path": "tests/ECommerceAnalytics.IntegrationTests/Stores/Connections/ShopifyConnectionTests.cs",
+      "GitBlobSha": "8b5ab32515ff2077a9d2e16c0958515885ce0c16"
+    },
+    {
+      "Path": "tests/ECommerceAnalytics.IntegrationTests/Stores/Connections/ShopifyOrderImportTests.cs",
+      "GitBlobSha": "a9a469376ff5a16f02508bca7424fe6af1caa3eb"
+    },
+    {
+      "Path": "tests/ECommerceAnalytics.UnitTests/Stores/Connections/ShopifyGatewayTests.cs",
+      "GitBlobSha": "fe66f18d57294aa8bc73b03b6356863061aa2dc6"
+    },
+    {
+      "Path": "tests/ECommerceAnalytics.UnitTests/Stores/Connections/ShopifyOrderGatewayTests.cs",
+      "GitBlobSha": "167df5af9e70deec5a119f371ef0614e6d3796c6"
+    },
+    {
+      "Path": "tests/ECommerceAnalytics.UnitTests/Stores/Connections/ShopifyReportTests.cs",
+      "GitBlobSha": "a82113cc1e64a19833ba4ff8b28fd3d5fe122342"
+    }
+  ]
+}

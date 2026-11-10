@@ -1,3 +1,4 @@
+import { ImportSourceNotice } from "./connections/ImportSourceNotice";
 import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -616,8 +617,8 @@ export function StoreWorkspace({
                     onResume={(job) => {
                       setPreview(jobPreview(job));
                       setPendingFile(null);
-                      setMappingMemory({ remember: job.hasMapping });
-                      setFileName("Kaydedilen satış dosyası");
+                      setMappingMemory(job.hasMapping ? { remember: true } : null);
+                      setFileName(job.preview.source ? "Shopify siparişleri" : "Kaydedilen satış dosyası");
                       setAcknowledged(false);
                       setDataTab(true);
                       setError("");
@@ -633,6 +634,10 @@ export function StoreWorkspace({
                         store={store}
                         disabled={busy}
                         onSessionExpired={expireSession}
+                        onImportStarted={(job) => {
+                          setWatchJobId(job.id);
+                          setJobsRevision((n) => n + 1);
+                        }}
                         onAuthorize={(url) => {
                           if (Platform.OS === "web")
                             window.location.assign(url);
@@ -755,6 +760,7 @@ export function StoreWorkspace({
                     {preview ? (
                       <View style={s.card}>
                         <Text style={s.heading}>Sonucu kontrol et</Text>
+                        {preview.source ? <ImportSourceNotice source={preview.source} timeZone={store.timeZone} /> : null}
                         {!pendingFile && (
                           <Text style={s.body}>
                             {fileName} · {preview.rows} satır
@@ -820,9 +826,8 @@ export function StoreWorkspace({
                           style={s.note}
                         >
                           <Text style={s.body}>
-                            {acknowledged ? "☑" : "☐"} Bu dosya tam satış
-                            geçmişimdir. Onayladığımda aktif raporların bu
-                            dosyayla değişeceğini biliyorum.
+                            {acknowledged ? "☑" : "☐"}{" "}
+                            {preview.source ? "Aktif raporlarımın yalnızca bu 30 günlük Shopify dönemiyle değişeceğini biliyorum. Önceki verilerle birleştirilmez." : "Bu dosya tam satış geçmişimdir. Onayladığımda aktif raporların bu dosyayla değişeceğini biliyorum."}
                           </Text>
                         </Pressable>
                         <Button
@@ -843,7 +848,7 @@ export function StoreWorkspace({
                                 setMappingMemory(null);
                                 setAcknowledged(false);
                                 setMessage(
-                                  "Dosyan onaylandı. Raporların hazırlanırken bu ekranı kapatabilirsin.",
+                                  "Aktarım onaylandı. Raporların hazırlanırken bu ekranı kapatabilirsin.",
                                 );
                                 return;
                               }
@@ -976,11 +981,10 @@ export function StoreWorkspace({
                             </Pressable>
                           ))}
                         </ScrollView>
-                        <Text style={s.small}>
+                        {report.source ? <ImportSourceNotice source={report.source} timeZone={store.timeZone} /> : <Text style={s.small}>
                           {report.startDate} – {report.endDate} (bitiş hariç).
-                          Son yayımlanan tam dosyadan hesaplandı; canlı platform
-                          bağlantısı değildir.
-                        </Text>
+                          Son yayımlanan tam dosyadan hesaplandı; canlı platform bağlantısı değildir.
+                        </Text>}
                         {renderReport(report)}
                       </>
                     ) : !busy ? (
