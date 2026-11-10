@@ -1,0 +1,2 @@
+order_number,line_number,ordered_at,customer_code,sku,product_name,quantity,unit_price,discount_amount,status,refund_amount
+DEMO-1001,1,2026-01-10T14:30:00+03:00,C001,SKU-01,Örnek ürün,2,150.00,10.00,paid,20.00

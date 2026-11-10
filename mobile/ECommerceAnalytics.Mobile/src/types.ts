@@ -14,7 +14,7 @@ export type Product = {
   name: string;
   netSales: number;
   unitsSold: number;
-  creditedUnits: number;
+  creditedUnits: number | null;
 };
 export type Customer = {
   id: string;
@@ -28,7 +28,11 @@ export type Report = {
   period: string;
   startDate: string;
   endDate: string;
-  currency: "GBP";
+  currency: "GBP" | "TRY" | "EUR" | "USD";
+  storeId?: string;
+  snapshotVersion?: number;
+  publishedAt?: string;
+  periods?: string[];
   rulesVersion: string;
   dateBasis: string;
   summary: Summary;

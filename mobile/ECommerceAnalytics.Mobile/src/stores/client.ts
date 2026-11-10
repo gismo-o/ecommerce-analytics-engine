@@ -1,0 +1,273 @@
+import { validatePrivateReport } from "./validation";
+import type { Report } from "../types";
+
+export type Store = {
+  id: string;
+  name: string;
+  currency: string;
+  timeZone: string;
+  activeImportId: string | null;
+  version: number;
+  publishedAt: string | null;
+};
+export type Preview = {
+  id: string;
+  expiresAt: string;
+  baseVersion: number;
+  rows: number;
+  paidOrders: number;
+  pendingRows: number;
+  cancelledRows: number;
+  anonymousRows: number;
+  grossSales: number;
+  refunds: number;
+  netSales: number;
+  currency: string;
+};
+export type Session = {
+  base: string;
+  accessToken: string;
+  refreshToken: string;
+};
+export interface SessionVault {
+  read(): Promise<Session | null>;
+  write(value: Session): Promise<void>;
+  clear(): Promise<void>;
+}
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+    public code = "",
+    public errors: { row: number; field: string; message: string }[] = [],
+  ) {
+    super(message);
+  }
+}
+export function privateApiUrl(value: string, web: boolean): string {
+  const u = new URL(value.trim());
+  if (
+    u.username ||
+    u.password ||
+    u.pathname !== "/" ||
+    u.search ||
+    u.hash ||
+    (u.protocol !== "https:" &&
+      !(
+        web &&
+        u.protocol === "http:" &&
+        ["localhost", "127.0.0.1"].includes(u.hostname)
+      ))
+  )
+    throw new Error(
+      "Mağaza hesabı için HTTPS sunucusu gerekir. Geliştirmede yalnızca bu bilgisayarın localhost adresi kullanılabilir.",
+    );
+  return u.origin;
+}
+export class StoreClient {
+  private session: Session | null = null;
+  private csrf = "";
+  private refreshing: Promise<void> | null = null;
+  readonly base: string;
+  constructor(
+    base: string,
+    private web: boolean,
+    private vault: SessionVault,
+    private send: typeof fetch = fetch,
+  ) {
+    this.base = privateApiUrl(base, web);
+  }
+  async restore() {
+    if (!this.web) {
+      const saved = await this.vault.read();
+      if (saved?.base === this.base) this.session = saved;
+      else await this.vault.clear();
+      if (!this.session) return null;
+    }
+    try {
+      return await this.request<{ id: string; email: string }>(
+        "/api/account/me",
+      );
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) return null;
+      throw e;
+    }
+  }
+  private async raw(path: string, init: RequestInit = {}) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 30_000);
+    try {
+      return await this.send(this.base + path, {
+        ...init,
+        signal: controller.signal,
+        credentials: this.web ? "include" : "omit",
+        redirect: "error",
+      });
+    } catch {
+      throw new Error(
+        "Sunucuya ulaşılamadı. İnternet bağlantınızı ve uygulamanın sunucu ayarını kontrol edin.",
+      );
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  private async csrfToken() {
+    if (!this.csrf) {
+      const r = await this.raw("/api/account/csrf");
+      if (!r.ok) throw new Error("Oturum doğrulaması alınamadı.");
+      this.csrf = (await r.json()).token;
+    }
+    return this.csrf;
+  }
+  private async error(r: Response): Promise<never> {
+    const body = await r.json().catch(() => ({}));
+    const message =
+      typeof body.title === "string"
+        ? body.title
+        : r.status === 401
+          ? "Oturum süreniz doldu. Yeniden giriş yapın."
+          : r.status === 413
+            ? "Dosya en fazla 2 MB olabilir."
+            : r.status === 422
+              ? "Dosyada düzeltilmesi gereken alanlar var."
+              : r.status === 404
+                ? "Kayıt bulunamadı."
+                : "İşlem tamamlanamadı. Tekrar deneyin.";
+    throw new ApiError(
+      r.status,
+      message,
+      body.code,
+      Array.isArray(body.errors) ? body.errors : [],
+    );
+  }
+  async login(
+    email: string,
+    password: string,
+    register: boolean,
+    inviteCode?: string,
+  ) {
+    const body = JSON.stringify({ email: email.trim(), password, inviteCode });
+    const headers: Record<string, string> = {
+      "Content-Type": "application/json",
+    };
+    if (this.web) headers["X-CSRF-TOKEN"] = await this.csrfToken();
+    if (register) {
+      const created = await this.raw("/api/account/register", {
+        method: "POST",
+        headers,
+        body,
+      });
+      if (!created.ok) await this.error(created);
+    }
+    const response = await this.raw(
+      `/api/account/login${this.web ? "?useCookies=true" : ""}`,
+      { method: "POST", headers, body },
+    );
+    if (!response.ok) await this.error(response);
+    if (!this.web) await this.acceptTokens(response);
+    this.csrf = ""; // Antiforgery tokens bind to the authenticated identity.
+    return this.request<{ id: string; email: string }>("/api/account/me");
+  }
+  private async acceptTokens(r: Response) {
+    const body = await r.json();
+    if (
+      typeof body.accessToken !== "string" ||
+      typeof body.refreshToken !== "string"
+    )
+      throw new Error("Sunucunun oturum yanıtı geçersiz.");
+    const session = {
+      base: this.base,
+      accessToken: body.accessToken,
+      refreshToken: body.refreshToken,
+    };
+    // Persist the rotated pair before exposing it to concurrent requests.
+    await this.vault.write(session);
+    this.session = session;
+  }
+  private async refresh() {
+    if (!this.refreshing)
+      this.refreshing = (async () => {
+        if (!this.session) throw new ApiError(401, "Yeniden giriş yapın.");
+        const response = await this.raw("/api/account/refresh", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ refreshToken: this.session.refreshToken }),
+        });
+        if (!response.ok) {
+          await this.clear();
+          await this.error(response);
+        }
+        await this.acceptTokens(response);
+      })().finally(() => {
+        this.refreshing = null;
+      });
+    return this.refreshing;
+  }
+  async request<T>(
+    path: string,
+    init: RequestInit = {},
+    retried = false,
+  ): Promise<T> {
+    const headers = new Headers(init.headers);
+    if (this.session && !this.web)
+      headers.set("Authorization", `Bearer ${this.session.accessToken}`);
+    if (this.web && init.method && !["GET", "HEAD"].includes(init.method))
+      headers.set("X-CSRF-TOKEN", await this.csrfToken());
+    const response = await this.raw(path, { ...init, headers });
+    if (response.status === 401 && !this.web && this.session && !retried) {
+      await this.refresh();
+      return this.request<T>(path, init, true);
+    }
+    if (!response.ok) {
+      if (response.status === 401) await this.clear();
+      if (response.status === 403) this.csrf = "";
+      return this.error(response);
+    }
+    return response.status === 204 ? (undefined as T) : response.json();
+  }
+  stores() {
+    return this.request<Store[]>("/api/stores/");
+  }
+  create(name: string, currency: string, timeZone: string) {
+    return this.request<Store>("/api/stores/", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, currency, timeZone }),
+    });
+  }
+  preview(store: Store, csv: Uint8Array | string) {
+    return this.request<Preview>(`/api/stores/${store.id}/previews`, {
+      method: "POST",
+      headers: { "Content-Type": "text/csv; charset=utf-8" },
+      body: csv as unknown as BodyInit,
+    });
+  }
+  confirm(store: Store, id: string) {
+    return this.request<{
+      importId: string;
+      version: number;
+      alreadyPublished: boolean;
+    }>(`/api/stores/${store.id}/previews/${id}/confirm`, { method: "POST" });
+  }
+  async report(store: Store, period: string): Promise<Report> {
+    const raw = await this.request<unknown>(
+      `/api/stores/${store.id}/reports/${encodeURIComponent(period)}`,
+    );
+    return validatePrivateReport(raw, store, period);
+  }
+  delete(store: Store) {
+    return this.request<void>(`/api/stores/${store.id}`, { method: "DELETE" });
+  }
+  async logout() {
+    try {
+      await this.request("/api/account/logout", { method: "POST" });
+    } finally {
+      await this.clear();
+    }
+  }
+  async clear() {
+    this.session = null;
+    this.csrf = "";
+    await this.vault.clear();
+  }
+}

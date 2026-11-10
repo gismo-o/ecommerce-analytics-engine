@@ -67,13 +67,23 @@ export async function loadRemote(
   return { manifest, report: validateReport(rawReport, period) };
 }
 
-export const money = (value: number, compact = false) =>
-  new Intl.NumberFormat("tr-TR", {
+export const money = (value: number, compact = false, currency = "GBP") => {
+  const divisor =
+    compact && Math.abs(value) >= 1_000_000
+      ? 1_000_000
+      : compact && Math.abs(value) >= 1_000
+        ? 1_000
+        : 1;
+  const formatted = new Intl.NumberFormat("tr-TR", {
     style: "currency",
-    currency: "GBP",
+    currency,
     maximumFractionDigits: compact ? 1 : 2,
-    ...(compact ? { notation: "compact" as const } : {}),
-  }).format(value);
+  }).format(value / divisor);
+  return (
+    formatted +
+    (divisor === 1_000_000 ? " milyon" : divisor === 1_000 ? " bin" : "")
+  );
+};
 export const count = (value: number) =>
   new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 0 }).format(value);
 export function monthName(value: string) {

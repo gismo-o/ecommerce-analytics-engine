@@ -21,6 +21,11 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\ECommerceAnalytics.Application\ECommerceAnalytics.Application.csproj" />
     <ProjectReference Include="..\..\src\ECommerceAnalytics.Domain\ECommerceAnalytics.Domain.csproj" />
+    <ProjectReference Include="..\..\src\ECommerceAnalytics.Infrastructure\ECommerceAnalytics.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="../../database/imports/sample-store-sales.csv" LogicalName="StoreSalesSample.csv" />
   </ItemGroup>
 
 </Project>

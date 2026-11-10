@@ -439,3 +439,9 @@ FodyWeavers.xsd
 **/.expo/
 /mobile/ECommerceAnalytics.Mobile/dist/
 /mobile/ECommerceAnalytics.Mobile/.env.local
+
+# Private store secrets, key rings and local account configuration
+.store-keys/
+*.pfx
+*.p12
+**/appsettings.Local.json

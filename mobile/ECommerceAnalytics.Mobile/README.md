@@ -1,7 +1,11 @@
 # Commerce Analytics Mobile
 
 Gerçek UCI Online Retail verisinden hesaplanan raporları gösteren React Native / Expo uygulaması.
-Issue #51, branch `feat/real-retail-mobile`. Mevcut .NET API'ye bağlanabilir.
+Issue #51 tarihsel demo; issue #53 özel mağaza/CSV betası. Mevcut .NET API'ye bağlanabilir.
+
+**Kendi mağazanı denemek için:** [hesap, mağaza ve CSV aktarımı yönergesi](../../docs/operations/store-onboarding.md).
+Uygulamadaki **Mağazam** düğmesi bu akışı açar. HTTPS telefon hesabı, web çerez oturumu,
+önizleme/onay ve mağaza bazında para birimi desteklenir. Otomatik pazaryeri entegrasyonu yoktur.
 
 ## İlk Çalıştırma
 
@@ -54,7 +58,8 @@ API internet üzerinde kullanılacaksa HTTPS adresi gerekir.
 
 API başarısız olursa ekranda hata gösterilir. Uygulama sessizce yerel veriye geçmez.
 Veri ekranından dahil edilen raporlara açıkça dönülebilir. Bağlantı adresi ilk sürümde
-yalnızca uygulama oturumu boyunca tutulur; şifre veya API anahtarı istenmez.
+yalnızca uygulama oturumu boyunca tutulur; bu tarihsel UCI bağlantısında şifre veya API anahtarı istenmez.
+Mağazam akışı ayrı kimlik doğrulama ve HTTPS kuralları kullanır.
 Tarayıcı önizlemesi için yalnızca `http://localhost:8081` ve `http://127.0.0.1:8081`
 origin'lerine perakende GET yanıtlarını okuma izni verilir.
 
