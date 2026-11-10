@@ -148,6 +148,13 @@ export function ShopifyConnectionCard({
           {message}
         </Text>
       ) : null}
+      {state?.testPreviewAvailable && connected && store.currency === connection?.currency && store.timeZone === connection?.timeZone ? (
+        <Action label="Test siparişlerini önizle" disabled={locked} onPress={() => void act(async () => {
+          const preview = await client.previewShopifyTestOrders(store);
+          const amount = preview.netSales.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+          if (mounted.current) setMessage(`Son 30 günün test siparişleri: ${preview.paidOrders} ödenmiş sipariş, ${preview.units} adet, ${amount} ${preview.currency} net ürün satışı.`);
+        })} />
+      ) : null}
       {!state && error ? (
         <Action
           label="Bağlantı bilgisini tekrar yükle"

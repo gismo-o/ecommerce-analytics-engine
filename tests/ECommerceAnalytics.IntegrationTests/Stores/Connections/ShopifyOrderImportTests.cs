@@ -84,6 +84,18 @@ public sealed partial class ShopifyConnectionTests
             if (query.Contains("query ImportOrders(", StringComparison.Ordinal))
             {
                 Assert.DoesNotContain("email", query, StringComparison.OrdinalIgnoreCase); Assert.DoesNotContain("address", query, StringComparison.OrdinalIgnoreCase);
+                if (Mode == "pilot")
+                {
+                    Assert.Contains("test:true", args.GetProperty("filter").GetString());
+                    Assert.DoesNotContain("customer { id }", query);
+                    var pilot = Order(2);
+                    pilot["test"] = true;
+                    pilot["lineItems"] = JsonSerializer.SerializeToNode(Page([Line(2, 2, "0.10", tax: "0.00")]));
+                    pilot["subtotalPriceSet"] = JsonSerializer.SerializeToNode(Bag("0.20"));
+                    pilot["currentSubtotalPriceSet"] = pilot["subtotalPriceSet"]!.DeepClone();
+                    pilot.Remove("customer");
+                    return JsonSerializer.SerializeToDocument(new { data = new { orders = Page([pilot]) } });
+                }
                 Assert.Contains("test:false", args.GetProperty("filter").GetString());
                 var second = args.GetProperty("after").ValueKind != JsonValueKind.Null;
                 data = new { orders = Page(Mode == "empty" ? [] : [Order(second && Mode != "duplicate" && Mode != "loop" ? 2 : 1)], Mode == "loop" || !second && Mode != "empty", "page-1") };
@@ -97,6 +109,20 @@ public sealed partial class ShopifyConnectionTests
             return JsonSerializer.SerializeToDocument(new { data });
         }
     }
+    [Fact]
+    public async Task Pilot_preview_reads_only_test_orders_without_creating_an_import()
+    {
+        var account = await Login();
+        using var client = account.Client;
+        await Connect(account);
+        _orders.Mode = "pilot";
+        using var response = await client.PostAsync(Path(account.Store) + "/test-preview", null);
+        response.EnsureSuccessStatusCode();
+        var result = await response.Content.ReadFromJsonAsync<TestOrderTotals>();
+        Assert.Equal(new TestOrderTotals(1, 2, 0.20m, account.Store.Currency), result);
+        Assert.Equal(0, await Admin<int>("SELECT count(*) FROM commerce.import_jobs WHERE store_id=@Id", account.Store));
+    }
+
     private static string Jobs(Store store) => $"/api/stores/{store.Id}/import-jobs";
     private async Task<ImportJob> Prepare(Account a)
     {

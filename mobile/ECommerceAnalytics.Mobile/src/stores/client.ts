@@ -81,6 +81,7 @@ export type StoreConnectionState = {
   available: boolean;
   connection: StoreConnectionView | null;
   automaticRefresh?: AutomaticRefreshState;
+  testPreviewAvailable?: boolean;
 };
 export type AutomaticRefreshState = {
   enabled: boolean;
@@ -460,6 +461,11 @@ export class StoreClient {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ rememberMapping }),
     });
+  }
+  previewShopifyTestOrders(store: Store) {
+    return this.request<{ paidOrders: number; units: number; netSales: number; currency: string }>(
+      `/api/stores/${store.id}/connections/shopify/test-preview`, { method: "POST" },
+    );
   }
   prepareShopifyOrders(store: Store) {
     return this.request<ImportJob>(`/api/stores/${store.id}/connections/shopify/orders`, { method: "POST" });

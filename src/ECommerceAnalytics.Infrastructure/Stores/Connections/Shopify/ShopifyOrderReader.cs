@@ -43,6 +43,12 @@ public sealed class ShopifyOrderReader(ShopifyConnectionFlow access, IShopifyOrd
     private const string MoreLinesQuery = "query ImportOrderLines($id: ID!, $after: String!) { order(id: $id) { id updatedAt lineItems(first: 10, after: $after) { " + Lines + " } } }";
     private const string VersionsQuery = "query ImportOrderVersions($ids: [ID!]!) { nodes(ids: $ids) { ... on Order { id updatedAt } } }";
     public async Task<IReadOnlyList<SalesLine>> ReadAsync(string owner, Guid store, ShopifyFetchSpec spec, CancellationToken ct)
+        => await ReadOrdersAsync(owner, store, spec, false, ct);
+
+    internal Task<IReadOnlyList<SalesLine>> ReadTestOrdersAsync(string owner, Guid store, ShopifyFetchSpec spec, CancellationToken ct)
+        => ReadOrdersAsync(owner, store, spec, true, ct);
+
+    private async Task<IReadOnlyList<SalesLine>> ReadOrdersAsync(string owner, Guid store, ShopifyFetchSpec spec, bool testOrders, CancellationToken ct)
     {
         if (spec.Source.Kind != "shopify" || spec.Source.WindowEnd <= spec.Source.WindowStart || spec.Source.WindowEnd - spec.Source.WindowStart > TimeSpan.FromDays(30)) throw Invalid();
         var shop = await access.ReadAuthorizedAsync(owner, store, spec.Binding, (domain, token, tokenCt) => identity.ReadShopAsync(domain, token, tokenCt), ct);
@@ -52,12 +58,14 @@ public sealed class ShopifyOrderReader(ShopifyConnectionFlow access, IShopifyOrd
             await access.ReadAuthorizedAsync(owner, store, spec.Binding, (domain, token, tokenCt) => gateway.QueryAsync(domain, token, query, variables, tokenCt), ct);
         var output = new List<SalesLine>(); var versions = new Dictionary<string, DateTimeOffset>(StringComparer.Ordinal);
         var cursors = new HashSet<string>(StringComparer.Ordinal); string? after = null;
-        var filter = $"created_at:>='{spec.Source.WindowStart.UtcDateTime:yyyy-MM-ddTHH:mm:ss.fffffffZ}' created_at:<'{spec.Source.WindowEnd.UtcDateTime:yyyy-MM-ddTHH:mm:ss.fffffffZ}' test:false";
+        var filter = $"created_at:>='{spec.Source.WindowStart.UtcDateTime:yyyy-MM-ddTHH:mm:ss.fffffffZ}' created_at:<'{spec.Source.WindowEnd.UtcDateTime:yyyy-MM-ddTHH:mm:ss.fffffffZ}' test:{(testOrders ? "true" : "false")}";
+        var orderQuery = OrdersQuery.Replace("LINE_FIELDS", Lines, StringComparison.Ordinal);
+        if (testOrders) orderQuery = orderQuery.Replace("customer { id }", "", StringComparison.Ordinal);
         try
         {
             do
             {
-                using var page = await Query(OrdersQuery.Replace("LINE_FIELDS", Lines, StringComparison.Ordinal), new { filter, after });
+                using var page = await Query(orderQuery, new { filter, after });
                 var connection = page.RootElement.GetProperty("data").GetProperty("orders");
                 var orders = Nodes(connection, 2);
                 foreach (var order in orders)
@@ -66,7 +74,7 @@ public sealed class ShopifyOrderReader(ShopifyConnectionFlow access, IShopifyOrd
                     if (!versions.TryAdd(id, updated)) throw Invalid();
                     if (versions.Count > MaxOrders) throw Error("shopify_limit");
                     var created = Timestamp(order, "createdAt");
-                    if (created < spec.Source.WindowStart || created >= spec.Source.WindowEnd || order.GetProperty("test").GetBoolean()) throw Invalid();
+                    if (created < spec.Source.WindowStart || created >= spec.Source.WindowEnd || order.GetProperty("test").GetBoolean() != testOrders) throw Invalid();
                     var taxesIncluded = order.GetProperty("taxesIncluded").GetBoolean();
                     if (order.GetProperty("estimatedTaxes").GetBoolean() || order.GetProperty("dutiesIncluded").GetBoolean()) throw Error("shopify_financials");
                     if (order.GetProperty("edited").GetBoolean()) throw Error("shopify_unsupported");
@@ -79,7 +87,7 @@ public sealed class ShopifyOrderReader(ShopifyConnectionFlow access, IShopifyOrd
                         _ => throw Error("shopify_unsupported")
                     };
                     if (state != "paid" && order.GetProperty("cancelledAt").ValueKind != JsonValueKind.Null) state = "cancelled";
-                    string? customer = order.GetProperty("customer").ValueKind == JsonValueKind.Null ? null : Id(order.GetProperty("customer"), "Customer");
+                    string? customer = testOrders || order.GetProperty("customer").ValueKind == JsonValueKind.Null ? null : Id(order.GetProperty("customer"), "Customer");
                     var rawLines = new Dictionary<string, SalesLine>(StringComparer.Ordinal);
                     var lineConnection = order.GetProperty("lineItems"); var lineCursors = new HashSet<string>(StringComparer.Ordinal);
                     while (true)

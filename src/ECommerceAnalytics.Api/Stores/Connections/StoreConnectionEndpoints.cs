@@ -19,7 +19,24 @@ public static class StoreConnectionEndpoints
     {
         if(!StorePlatform.Enabled(app.Configuration)) return;
         var group=app.MapGroup("/api/stores/{storeId:guid}/connections/shopify").RequireAuthorization().RequireCors("StoreClient").RequireRateLimiting("StoreRead");
-        group.MapGet("/",async(Guid storeId,HttpContext c,StoreConnectionService service,CancellationToken ct)=>Results.Ok(await service.GetAsync(Owner(c),storeId,ct)));
+        var pilotDomain = app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testing")
+            ? app.Configuration["Shopify:TestPreviewDomain"] : null;
+        group.MapGet("/", async (Guid storeId, HttpContext c, StoreConnectionService service, CancellationToken ct) =>
+        {
+            var state = await service.GetAsync(Owner(c), storeId, ct);
+            var available = state.Available && state.Connection is { Status: "connected" } connection
+                && connection.ShopDomain == pilotDomain;
+            return Results.Ok(state with { TestPreviewAvailable = available });
+        });
+        if (!string.IsNullOrWhiteSpace(pilotDomain))
+        {
+            group.MapPost("/test-preview", async (Guid storeId, HttpContext c, StoreService stores, ShopifyTestOrderPreview preview, CancellationToken ct) =>
+            {
+                var owner = Owner(c);
+                var store = await stores.RequireAsync(owner, storeId, ct);
+                return Results.Ok(await preview.ReadAsync(owner, store, pilotDomain, ct));
+            }).RequireRateLimiting("StoreConnect");
+        }
         group.MapPut("/automatic-refresh",async(Guid storeId,SetAutomaticRefresh body,HttpContext c,StoreService stores,IAutomaticRefreshRepository refresh,CancellationToken ct)=>
         {
             await stores.RequireAsync(Owner(c),storeId,ct);

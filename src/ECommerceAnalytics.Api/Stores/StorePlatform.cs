@@ -94,7 +94,9 @@ public static class StorePlatform
         services.AddScoped<StoreConnectionService>();
         services.AddScoped<ShopifyConnectionFlow>();
         services.AddScoped<IShopifyConnectionFlow>(p => p.GetRequiredService<ShopifyConnectionFlow>());
-        services.AddScoped<IShopifyOrderReader, ShopifyOrderReader>();
+        services.AddScoped<ShopifyOrderReader>();
+        services.AddScoped<IShopifyOrderReader>(p => p.GetRequiredService<ShopifyOrderReader>());
+        services.AddScoped<ShopifyTestOrderPreview>();
         services.AddScoped<ShopifyConnectionRepository>();
         services.AddScoped<IAutomaticRefreshRepository, ShopifyAutomaticRefreshRepository>();
         services.AddOptions<ShopifyOptions>().Configure(o => { if (builder.Environment.IsEnvironment("Testing")) o.MaintenanceEnabled=false; })

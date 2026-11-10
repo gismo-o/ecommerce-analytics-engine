@@ -2,7 +2,7 @@ namespace ECommerceAnalytics.Application.Stores.Connections;
 
 public sealed record StoreConnectionView(string Provider, string Status, string ShopDomain, string? ShopName,
     string? Currency, string? TimeZone, DateTime? VerifiedAt, bool OrderSyncSupported = false);
-public sealed record StoreConnectionState(bool Available, StoreConnectionView? Connection, AutomaticRefreshState? AutomaticRefresh = null);
+public sealed record StoreConnectionState(bool Available, StoreConnectionView? Connection, AutomaticRefreshState? AutomaticRefresh = null, bool TestPreviewAvailable = false);
 public sealed record StartShopifyConnection(string Shop);
 public sealed record ShopifyAuthorizationContext(string OwnerId, Guid StoreId, Guid Id);
 public sealed record ShopifyAuthorizationStart(string AuthorizationUrl, string BrowserSecret)

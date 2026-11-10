@@ -177,3 +177,12 @@ Bağlantı tamamlandıktan sonra [sipariş aktarımı](shopify-order-import.md) 
 İlk raporu yayımladıktan sonra [otomatik güncellemeyi](shopify-automatic-refresh.md)
 ayrıca açabilirsin. Bu seçenek migration `0013` gerektirir. Açık onaydan sonra
 doğrulanan son 30 günlük raporlar yaklaşık saatte bir yenilenir.
+
+## Geliştirme mağazasında test siparişlerini önizleme
+
+API'yi başlattığın PowerShell penceresinde `Shopify__TestPreviewDomain` değişkenini
+geliştirme mağazasının tam `myshopify.com` adresine ayarla. API'yi yeniden başlat
+ve güncel web panelinde **Veri ekle → Test siparişlerini önizle** düğmesine bas.
+Önizleme son 30 gündeki ödenmiş test siparişlerinin sayısını, ürün adedini ve
+net ürün satışını gösterir. Kargo ürün tutarına dahil edilmez. Sonuç raporlara yazılmaz.
+Üretim ortamında bu seçenek kapalıdır.
