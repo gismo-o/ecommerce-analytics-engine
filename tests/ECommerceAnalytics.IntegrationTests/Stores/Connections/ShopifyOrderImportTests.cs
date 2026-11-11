@@ -129,7 +129,7 @@ public sealed partial class ShopifyConnectionTests
         using var response = await client.PostAsync(Path(account.Store) + "/test-preview", null);
         response.EnsureSuccessStatusCode();
         var result = await response.Content.ReadFromJsonAsync<TestOrderTotals>();
-        Assert.Equal(new TestOrderTotals(1, units, decimal.Parse(netSales, System.Globalization.CultureInfo.InvariantCulture), account.Store.Currency, refundedUnits), result);
+        Assert.Equal(new TestOrderTotals(1, units, decimal.Parse(netSales, System.Globalization.CultureInfo.InvariantCulture), account.Store.Currency, refundedUnits, mode == "pilot" ? 0.20m : 280m, mode == "pilot" ? 0m : 90m), result);
         Assert.Equal(0, await Admin<int>("SELECT count(*) FROM commerce.import_jobs WHERE store_id=@Id", account.Store));
     }
 

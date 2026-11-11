@@ -271,7 +271,8 @@ test(
             /Satış dosyan aktarıldı\. Raporların hazır\.|Bu dosya zaten aktif\./,
           )
           .waitFor();
-        await page.getByText(/Veri sürümü 1/).waitFor();
+        await page.getByText(/CSV raporu ·/).waitFor();
+        assert.equal(await page.getByText(/Veri sürümü/).isVisible(), false);
         await page
           .getByRole("button", { name: "Raporlar", exact: true })
           .waitFor();
@@ -315,10 +316,13 @@ test(
       await page.getByText("Sonucu kontrol et", { exact: true }).waitFor();
       assert.equal(await page.getByText("Onaydan sonra ne değişecek?").count(), 0);
       await publish();
+      await page.getByRole("button", { name: "Veri ekle", exact: true }).click();
       await page.getByRole("button", { name: /Aktarım geçmişi/ }).click();
       await page.getByText("Tamamlandı · 8 satır", { exact: true }).waitFor();
       await page.screenshot({ path: resolve(artifacts, "import-history.png") });
       await page.getByRole("button", { name: /Aktarım geçmişi/ }).click();
+      await page.getByRole("button", { name: "Raporlar", exact: true }).click();
+      await page.getByText(/CSV raporu ·/).waitFor();
       const workspace = page.getByRole("dialog");
       await workspace.getByText("Müşteriler", { exact: true }).click();
       await workspace.getByText("Seçili dönemde bilinen 2 müşteriden 2 kişi listeleniyor.", { exact: true }).waitFor();
