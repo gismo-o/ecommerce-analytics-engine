@@ -63,6 +63,7 @@ public sealed partial class ShopifyConnectionTests
             var refund = JsonSerializer.SerializeToNode(new
             {
                 id = Gid("Refund", 1), order = new { id = Gid("Order", 1) }, totalRefundedSet = Bag("108.00"),
+                refundShippingLines = Page([]),
                 refundLineItems = Page([new { id = Gid("RefundLineItem", 1), quantity = 1, lineItem = new { id = Gid("LineItem", 1) }, subtotalSet = Bag("90.00"), totalTaxSet = Bag("18.00") }]),
                 transactions = Page([new { id = Gid("OrderTransaction", 1), kind = "REFUND", status = "SUCCESS", amountSet = Bag("108.00") }])
             })!;
