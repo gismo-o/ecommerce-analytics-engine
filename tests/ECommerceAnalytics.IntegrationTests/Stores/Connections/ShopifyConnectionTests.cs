@@ -53,6 +53,8 @@ public sealed partial class ShopifyConnectionTests : IAsyncLifetime
     private WebApplicationFactory<Program> Factory(bool enabled=true)=>new WebApplicationFactory<Program>().WithWebHostBuilder(b=>
     {
         b.UseEnvironment("Testing");b.UseSetting("ConnectionStrings:AnalyticsDb",_connection);b.UseSetting("StoreAccounts:Enabled","true");
+        b.UseSetting("Shopify:PrivacyHashKey","local-only-privacy-test-key-32-characters");
+        b.UseSetting("Shopify:PrivacyEnabled",enabled.ToString());
         b.UseSetting("Shopify:WebhooksEnabled",_webhooksEnabled.ToString());b.UseSetting("Shopify:Enabled",enabled.ToString());b.UseSetting("Shopify:ClientId",enabled?ClientId:"");b.UseSetting("Shopify:ClientSecret",enabled?Secret:"");
         b.UseSetting("Shopify:TestPreviewDomain", "s"+_suffix+".myshopify.com");
         b.UseSetting("Shopify:CallbackUrl","https://localhost/api/integrations/shopify/callback");
@@ -110,7 +112,7 @@ public sealed partial class ShopifyConnectionTests : IAsyncLifetime
     }
     private async Task<StoreConnectionState> State(Account account)=>(await account.Client.GetFromJsonAsync<StoreConnectionState>(Path(account.Store)))!;
     private async Task<T> Admin<T>(string sql,object? args=null)
-    { await using var c=new NpgsqlConnection(_connection);await c.OpenAsync();return(await c.ExecuteScalarAsync<T>(sql,args))!; }
+    { await using var c=new NpgsqlConnection(_connection);await c.OpenAsync();await c.ExecuteAsync("SELECT set_config('app.import_payload_version','6',false)");return(await c.ExecuteScalarAsync<T>(sql,args))!; }
     [Fact]
     public async Task Disabled_provider_without_app_credentials_does_not_offer_a_fake_connection()
     {

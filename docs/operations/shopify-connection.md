@@ -161,8 +161,7 @@ Shopify inceleme onayı yerine geçmez.
 
 Siparişleri almak için [sipariş aktarımı](shopify-order-import.md) belgesini kullan. Tutar ve iadeler ortak satış modeliyle doğrulanır. `read_orders` varsayılan olarak son
 60 günlük siparişleri kapsar; daha eski geçmiş ayrı `read_all_orders` izni gerektirir.
-Bu nedenle erişilebilir dönem tam satış geçmişiymiş gibi raporlanmamalıdır. Ardından
-uygulama kaldırma ve zorunlu gizlilik bildirimleri tamamlanmalıdır. İmzalı sipariş/iade bildirimleri ile saatlik karşılaştırma [hızlı güncelleme](shopify-webhooks.md) kapsamında kullanılabilir.
+Bu nedenle erişilebilir dönem tam satış geçmişiymiş gibi raporlanmamalıdır. Uygulama kaldırma ve zorunlu gizlilik bildirimleri için [gizlilik akışını](shopify-privacy.md) yapılandır. İmzalı sipariş/iade bildirimleri ile saatlik karşılaştırma [hızlı güncelleme](shopify-webhooks.md) kapsamında kullanılabilir.
 
 Resmi kaynaklar: [standalone OAuth](https://shopify.dev/docs/apps/build/authentication-authorization/authenticate-standalone-apps),
 [erişim anahtarları](https://shopify.dev/docs/apps/build/authentication-authorization/access-tokens),
@@ -193,4 +192,4 @@ Bağlı mağazanın para birimi veya saat dilimi farklıysa **Shopify ayarların
 
 [Kalıcı sipariş geçmişi ve migration 0014](shopify-history.md).
 
-Sipariş/iade değişiklikleri için [imzalı bildirimler ve hızlı güncelleme](shopify-webhooks.md) kullanılabilir. Bildirimdeki tutar doğrudan kaydedilmez; Shopify API yeniden doğrulanır. Kaldırma ve zorunlu gizlilik talepleri bu paketin kapsamı dışındadır.
+Sipariş/iade değişiklikleri için [imzalı bildirimler ve hızlı güncelleme](shopify-webhooks.md) kullanılabilir. Bildirimdeki tutar doğrudan kaydedilmez; Shopify API yeniden doğrulanır. Kaldırma ve zorunlu gizlilik talepleri [ayrı uç noktalarda](shopify-privacy.md) işlenir.

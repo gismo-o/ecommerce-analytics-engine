@@ -281,12 +281,12 @@ public sealed partial class ShopifyConnectionTests
     {
         var a = await Login(); using var client = a.Client; await Connect(a);
         var role = "orders_runtime_" + _suffix; var password = Guid.NewGuid().ToString("N");
-        await Admin<object>($"CREATE ROLE {role} LOGIN PASSWORD '{password}' NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE; GRANT USAGE ON SCHEMA commerce,operations TO {role}; GRANT SELECT,INSERT,UPDATE,DELETE ON ALL TABLES IN SCHEMA commerce TO {role}; GRANT SELECT,INSERT,UPDATE,DELETE ON operations.import_dispatch TO {role}");
+        await Admin<object>($"CREATE ROLE {role} LOGIN PASSWORD '{password}' NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE; GRANT USAGE ON SCHEMA commerce,operations TO {role}; GRANT SELECT,INSERT,UPDATE,DELETE ON ALL TABLES IN SCHEMA commerce TO {role}; GRANT SELECT,INSERT,UPDATE,DELETE ON operations.import_dispatch,operations.shopify_erasure_guards,operations.shopify_privacy_key TO {role}");
         try
         {
             var builder = new Npgsql.NpgsqlConnectionStringBuilder(_connection) { Username = role, Password = password };
             await using var factory = new ECommerceAnalytics.Infrastructure.Persistence.DatabaseConnectionFactory(builder.ConnectionString);
-            var repository = new ImportJobRepository(factory); var queue = new ImportDispatchQueue(factory);
+            var repository = new ImportJobRepository(factory, new ECommerceAnalytics.Infrastructure.Stores.Connections.Shopify.ShopifyPrivacyRules(Microsoft.Extensions.Options.Options.Create(new ECommerceAnalytics.Infrastructure.Stores.Connections.Shopify.ShopifyOptions { PrivacyHashKey="local-only-privacy-test-key-32-characters" }))); var queue = new ImportDispatchQueue(factory);
             await Assert.ThrowsAsync<StoreFlowException>(() => repository.CreateShopifyAsync("other-owner", a.Store.Id, default));
             var job = await repository.CreateShopifyAsync(a.Owner, a.Store.Id, default); var lease = (await queue.ClaimAsync(default))!;
             var spec = (await repository.ReadShopifyAsync(lease, default))!;

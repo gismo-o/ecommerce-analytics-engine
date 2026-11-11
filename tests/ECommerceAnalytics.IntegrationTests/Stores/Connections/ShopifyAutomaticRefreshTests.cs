@@ -180,7 +180,7 @@ public sealed partial class ShopifyConnectionTests
     {
         var a=await Login();using var client=a.Client;await Connect(a);await InitialShopifyReport(a);await Refresh(a,true);await Due(a);
         var role="refresh_runtime_"+_suffix;var password=Guid.NewGuid().ToString("N");
-        await Admin<object>($"CREATE ROLE {role} LOGIN PASSWORD '{password}' NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE; GRANT USAGE ON SCHEMA commerce,operations TO {role}; GRANT SELECT,INSERT,UPDATE,DELETE ON ALL TABLES IN SCHEMA commerce TO {role}; GRANT SELECT,INSERT,UPDATE,DELETE ON operations.import_dispatch,operations.shopify_shop_claims TO {role}");
+        await Admin<object>($"CREATE ROLE {role} LOGIN PASSWORD '{password}' NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE; GRANT USAGE ON SCHEMA commerce,operations TO {role}; GRANT SELECT,INSERT,UPDATE,DELETE ON ALL TABLES IN SCHEMA commerce TO {role}; GRANT SELECT,INSERT,UPDATE,DELETE ON operations.import_dispatch,operations.shopify_shop_claims,operations.shopify_erasure_guards,operations.shopify_privacy_key TO {role}");
         try
         {
             var builder=new NpgsqlConnectionStringBuilder(_connection){Username=role,Password=password};
@@ -196,7 +196,7 @@ public sealed partial class ShopifyConnectionTests
                 await c.ExecuteAsync("SELECT set_config('app.user_id','another-owner',true),set_config('app.import_payload_version','3',true)",transaction:tx);
                 Assert.Equal(0,await c.ExecuteScalarAsync<int>("SELECT count(*) FROM commerce.automatic_refresh WHERE store_id=@id",new{id=a.Store.Id},tx));
             }
-            var queue=new ImportDispatchQueue(factory);var jobs=new ImportJobRepository(factory);var lease=(await queue.ClaimAsync(default))!;
+            var queue=new ImportDispatchQueue(factory);var jobs=new ImportJobRepository(factory, new ECommerceAnalytics.Infrastructure.Stores.Connections.Shopify.ShopifyPrivacyRules(Microsoft.Extensions.Options.Options.Create(new ECommerceAnalytics.Infrastructure.Stores.Connections.Shopify.ShopifyOptions { PrivacyHashKey="local-only-privacy-test-key-32-characters" })));var lease=(await queue.ClaimAsync(default))!;
             var spec=(await jobs.ReadShopifyAsync(lease,default))!;await using var scope=_factory.Services.CreateAsyncScope();
             var rows=await scope.ServiceProvider.GetRequiredService<IShopifyOrderReader>().ReadAsync(a.Owner,a.Store.Id,spec,default);
             Assert.True(await jobs.StageShopifyAsync(lease,rows,default));
@@ -217,3 +217,4 @@ public sealed partial class ShopifyConnectionTests
         Assert.Equal("import_limit",error.Code);Assert.Equal(20,await Admin<int>("SELECT count(*) FROM commerce.imports WHERE store_id=@Id",a.Store));
     }
 }
+

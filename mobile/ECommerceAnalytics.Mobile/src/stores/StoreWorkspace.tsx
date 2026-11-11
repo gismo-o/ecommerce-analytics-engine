@@ -37,6 +37,7 @@ import { ImportCheck } from "./importing/ImportControls";
 import { ImportJobsPanel } from "./importing/ImportJobsPanel";
 import { PreviewComparison } from "./importing/PreviewComparison";
 import { ImportErrors } from "./importing/ImportErrors";
+import { ShopifyPrivacyPanel } from "./connections/ShopifyPrivacyPanel";
 import { ShopifyConnectionCard } from "./connections/ShopifyConnectionCard";
 import type { MappingMemory } from "./importing/types";
 
@@ -364,6 +365,18 @@ export function StoreWorkspace({
         copy.delete();
     }
   }
+  async function privacyChanged() {
+    if (!client || !store || !account) return;
+    const c = client, id = store.id, owner = account.id;
+    const valid = () => visibleContext.current.client === c && visibleContext.current.storeId === id && visibleContext.current.accountId === owner;
+    const list = await c.stores(); if (!valid()) return;
+    const updated = list.find(item => item.id === id); if (!updated || updated.version === store.version) return;
+    setReport(null); setPreview(null); setAcknowledged(false); setStores(list); setStore(updated);
+    setMessage(updated.activeImportId ? "Mağazanın verileri güncellendi. Güncel raporun hazır." : "Etkin rapor temizlendi. Kalan siparişlerinle yeni bir aktarım hazırlayabilirsin.");
+    if (!updated.activeImportId) setDataTab(true);
+    else { const next = await c.report(updated, period); if (valid()) setReport(next); }
+    setJobsRevision(n => n + 1);
+  }
   async function importPublished(job: ImportJob) {
     if (!client || !store || !account || !job.result) return;
     const c = client,
@@ -620,6 +633,7 @@ export function StoreWorkspace({
                   />
                 )}
                 </View>
+                {client && <View style={!dataTab && { display: "none" }}><ShopifyPrivacyPanel key={`privacy:${account.id}:${store.id}:${base}`} client={client} store={store} onSessionExpired={expireSession} onDataChanged={privacyChanged} /></View>}
                 {dataTab ? (
                   <>
                     {client ? (

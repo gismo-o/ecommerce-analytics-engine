@@ -98,9 +98,13 @@ public static class StorePlatform
         services.AddScoped<IShopifyOrderReader>(p => p.GetRequiredService<ShopifyOrderReader>());
         services.AddScoped<ShopifyTestOrderPreview>();
         services.AddScoped<ShopifyConnectionRepository>();
+        services.AddScoped<ShopifyPrivacyRules>();
+        services.AddScoped<ShopifyPrivacyProbe>();
+        services.AddScoped<ShopifyPrivacyService>();
+        services.AddHostedService<ShopifyPrivacyWorker>();
         services.AddScoped<IShopifyWebhookInbox,ShopifyWebhookInbox>();
         services.AddScoped<IAutomaticRefreshRepository, ShopifyAutomaticRefreshRepository>();
-        services.AddOptions<ShopifyOptions>().Configure(o => { if (builder.Environment.IsEnvironment("Testing")) o.MaintenanceEnabled=false; })
+        services.AddOptions<ShopifyOptions>().Configure(o => { if (builder.Environment.IsEnvironment("Testing")) { o.MaintenanceEnabled=false; o.PrivacyWorkerEnabled=false; } })
             .Bind(builder.Configuration.GetSection(ShopifyOptions.Section))
             .Validate(o => ShopifyOptions.IsValid(o,local), "Shopify bağlantı ayarları geçersiz. docs/operations/shopify-connection.md belgesini incele.")
             .ValidateOnStart();
@@ -151,6 +155,9 @@ public static class StorePlatform
             };
             o.AddPolicy("StoreAuth", c => RateLimitPartition.GetFixedWindowLimiter(
                 c.Connection.RemoteIpAddress?.ToString() ?? "unknown", _ => new FixedWindowRateLimiterOptions
+                { PermitLimit = 8, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+            o.AddPolicy("PrivacyWrite", c => RateLimitPartition.GetFixedWindowLimiter(
+                c.User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous", _ => new FixedWindowRateLimiterOptions
                 { PermitLimit = 8, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
             o.AddPolicy("StoreUpload", c => RateLimitPartition.GetFixedWindowLimiter(
                 c.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "anonymous", _ => new FixedWindowRateLimiterOptions
