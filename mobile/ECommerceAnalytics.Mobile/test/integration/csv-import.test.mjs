@@ -176,6 +176,8 @@ test(
       await page
         .getByLabel("Mağaza adı", { exact: true })
         .fill("Eşleme denemesi");
+      assert.equal(await page.getByText("Satış dosyasının para birimi", { exact: true }).count(), 0);
+      await page.screenshot({ path: resolve(artifacts, "store-setup.png"), fullPage: true });
       await page
         .getByRole("button", { name: "Mağazayı oluştur", exact: true })
         .click();
@@ -316,7 +318,7 @@ test(
       await page.getByText("Sonucu kontrol et", { exact: true }).waitFor();
       assert.equal(await page.getByText("Onaydan sonra ne değişecek?").count(), 0);
       await publish();
-      await page.getByRole("button", { name: "Veri ekle", exact: true }).click();
+      await page.getByRole("button", { name: /^(Mağazanı bağla|Bağlantı ve veri)$/, exact: true }).click();
       await page.getByRole("button", { name: /Aktarım geçmişi/ }).click();
       await page.getByText("Tamamlandı · 8 satır", { exact: true }).waitFor();
       await page.screenshot({ path: resolve(artifacts, "import-history.png") });
@@ -332,21 +334,21 @@ test(
       await page.getByText("Ocak 2026", { exact: true }).first().click();
       assert.equal((await monthReport).status(), 200);
       await page
-        .getByRole("button", { name: "Veri ekle", exact: true })
+        .getByRole("button", { name: /^(Mağazanı bağla|Bağlantı ve veri)$/, exact: true })
         .click();
       await upload("sample-store-sales-turkish.csv");
       await page
         .getByText("Dosyan hazır", { exact: true })
         .scrollIntoViewIfNeeded();
       await page.getByText("Onaydan sonra ne değişecek?", { exact: true }).waitFor();
-      await page.getByText("Ödenmiş sipariş: 5 → 5", { exact: true }).waitFor();
+      await page.getByText("Bu aktarımda ödeme alınan sipariş: 5", { exact: true }).waitFor();
       await page.screenshot({ path: resolve(artifacts, "import-ready.png") });
       await publish();
       await page.reload();
       await page.getByRole("button", { name: "Kendi mağazamı aç" }).click();
       await page.getByText("Eşleme denemesi →", { exact: true }).click();
       await page
-        .getByRole("button", { name: "Veri ekle", exact: true })
+        .getByRole("button", { name: /^(Mağazanı bağla|Bağlantı ve veri)$/, exact: true })
         .click();
       await upload("sample-store-sales-turkish.csv");
       await page
@@ -412,7 +414,7 @@ test(
         }
       }, apiBase);
       await page
-        .getByRole("button", { name: "Veri ekle", exact: true })
+        .getByRole("button", { name: /^(Mağazanı bağla|Bağlantı ve veri)$/, exact: true })
         .click();
       await upload("sample-store-sales-reordered.csv");
       await publish();
@@ -457,3 +459,4 @@ test(
     }
   },
 );
+

@@ -86,9 +86,9 @@ test(
           await page.evaluate(() => window.showConnection(true));
           await page.getByText("Shopify'a bağlı", { exact: true }).waitFor();
           await page
-            .getByText(/Son 30 günün siparişlerini dosya yüklemeden al/)
+            .getByText(/Son 60 günün siparişlerini dosya yüklemeden al/)
             .waitFor();
-          await page.getByRole("button",{name:"Son 30 günü al",exact:true}).click();
+          await page.getByRole("button",{name:"Siparişleri getir",exact:true}).click();
           await page.waitForFunction(()=>window.prepared===1);
           assert.equal(await page.evaluate(()=>window.orderStarts),1);
           await page.getByText(/Siparişler sunucuda hazırlanıyor/).waitFor();
@@ -148,3 +148,4 @@ test(
     }
   },
 );
+

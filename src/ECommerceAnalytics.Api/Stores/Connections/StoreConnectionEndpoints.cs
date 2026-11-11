@@ -37,6 +37,8 @@ public static class StoreConnectionEndpoints
                 return Results.Ok(await preview.ReadAsync(owner, store, pilotDomain, ct));
             }).RequireRateLimiting("StoreConnect");
         }
+        group.MapPost("/use-settings",async(Guid storeId,HttpContext c,ShopifyConnectionRepository repository,CancellationToken ct)=>
+            Results.Ok(await repository.AdoptSettingsAsync(Owner(c),storeId,ct))).RequireRateLimiting("StoreConnect");
         group.MapPut("/automatic-refresh",async(Guid storeId,SetAutomaticRefresh body,HttpContext c,StoreService stores,IAutomaticRefreshRepository refresh,CancellationToken ct)=>
         {
             await stores.RequireAsync(Owner(c),storeId,ct);
@@ -98,3 +100,4 @@ public static class StoreConnectionEndpoints
         }).RequireRateLimiting("ShopifyCallback");
     }
 }
+

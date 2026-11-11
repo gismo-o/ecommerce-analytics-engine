@@ -33,6 +33,7 @@ export type ImportSource = {
   windowEnd: string;
   fetchedAt: string | null;
   shopDomain: string;
+  historyStart?: string | null;
 };
 export type Report = {
   source?: ImportSource | null;
@@ -80,3 +81,4 @@ export type Manifest = {
   periods?: string[];
 };
 export type Dataset = { metadata: Manifest; reports: Record<string, Report> };
+

@@ -5,13 +5,13 @@ namespace ECommerceAnalytics.Application.Stores;
 
 public static class StoreReportBuilder
 {
-    // Bounded to 10k rows/import. Financial rules live here, independent of HTTP/SQL/UI.
+    // Finansal kurallar HTTP, SQL ve arayüzden bağımsızdır. Shopify geçmişi kopyalardan ayrı okunur.
     public static object Build(Store store, IReadOnlyList<SalesLine> lines, string period, ImportSource? source = null)
     {
         var zone = TimeZoneInfo.FindSystemTimeZoneById(store.TimeZone);
         DateOnly Day(SalesLine l) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(l.OrderedAt, zone).DateTime);
         var partial = source?.Kind == "shopify";
-        var first = partial ? DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(source!.WindowStart, zone).DateTime) : lines.Min(Day);
+        var first = partial ? DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(source!.HistoryStart ?? source.WindowStart, zone).DateTime) : lines.Min(Day);
         var last = lines.Max(Day).AddDays(1);
         DateOnly? observedEndDay = null;
         if (partial)
@@ -94,3 +94,4 @@ public static class StoreReportBuilder
         };
     }
 }
+

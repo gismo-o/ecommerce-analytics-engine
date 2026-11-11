@@ -29,13 +29,13 @@ export function AutomaticRefreshPanel({ state, timeZone, disabled, onChange }: {
   return <View style={s.panel}>
     <Text style={s.title}>Otomatik güncelleme {state.enabled ? "açık" : "kapalı"}</Text>
     {state.enabled ? <>
-      <Text style={s.body}>Son 30 günün raporları yaklaşık saatte bir yenilenir. Uygulamayı açık tutman gerekmez.</Text>
+      <Text style={s.body}>Son 60 gündeki siparişler yaklaşık saatte bir kontrol edilir. Kaydedilen eski satışlar korunur. Uygulamayı açık tutman gerekmez.</Text>
       <Text style={s.body}>{state.activeJobId ? "Yeni siparişler kontrol ediliyor. Son başarılı raporların kullanılabilir." : next ? `Sonraki kontrol: ${next} (${timeZone})` : "Sonraki kontrol hazırlanıyor."}</Text>
       {action("Otomatik güncellemeyi kapat", () => void change(false))}
     </> : state.canEnable ? <>
       <Text style={s.body}>Her seferinde sipariş alıp onaylaman gerekmesin. Açarsan doğrulanan raporlar sunucuda yenilenir.</Text>
       {confirm ? <>
-        <Text style={s.body}>Aktif raporların her güncellemede son 30 günlük Shopify dönemiyle değişir. Tam geçmiş biriktirilmez. Hatalı aktarım raporlarını değiştirmez. Başka dosya veya elle aktarım yayımlarsan otomatik güncelleme durur.</Text>
+        <Text style={s.body}>Siparişlerin kayıtlı Shopify geçmişiyle birleştirilir; aynı sipariş iki kez eklenmez. Henüz alınmamış geçmiş tamamlanmış sayılmaz. Mevcut izinle 60 günden eski siparişlerdeki yeni değişiklikler kontrol edilemez. Hatalı aktarım raporlarını değiştirmez. Başka dosya veya elle aktarım yayımlarsan otomatik güncelleme durur.</Text>
         {action("Onayla ve otomatiği aç", () => void change(true))}
         {action("Vazgeç", () => setConfirm(false))}
       </> : action("Raporları otomatik güncelle", () => setConfirm(true))}
@@ -53,3 +53,4 @@ const s = StyleSheet.create({
   link: { color: "#087F72", fontWeight: "700", lineHeight: 22 },
   error: { color: "#B33D2D", lineHeight: 22 },
 });
+

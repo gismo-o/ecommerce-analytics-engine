@@ -132,6 +132,24 @@ public sealed class ShopifyConnectionRepository(DatabaseConnectionFactory factor
             """,new{context.OwnerId,context.StoreId,remoteId=shop.Id,shop.Name,shop.Currency,shop.TimeZone,scopes=JsonSerializer.Serialize(shop.Scopes),payload,grant.AccessExpiresAt,grant.RefreshExpiresAt,connectionId=row.Id},lease.Tx,ct));
         await lease.Tx.CommitAsync(ct);
     }
+    public async Task<Store> AdoptSettingsAsync(string owner, Guid store, CancellationToken ct)
+    {
+        await using var lease=await LockAsync(owner,store,ct);
+        var row=lease.Row;
+        if(row is null || row.Status!="connected" || row.RefreshExpired) throw ShopifySecurity.Reconnect();
+        var settings=row.View();
+        if(!StoreService.Currencies.Contains(settings.Currency) || !StoreService.TimeZones.Contains(settings.TimeZone))
+            throw new StoreFlowException(409,"shopify_settings","Bu mağazanın para birimi veya saat dilimi henüz desteklenmiyor.");
+        var updated=await lease.Connection.QuerySingleOrDefaultAsync<Store>(Cmd("""
+            UPDATE commerce.stores s SET currency=@currency,time_zone=@zone
+            WHERE s.owner_id=@owner AND s.id=@store AND s.version=0 AND s.active_import_id IS NULL
+                AND NOT EXISTS(SELECT 1 FROM commerce.import_jobs j WHERE j.owner_id=@owner AND j.store_id=@store AND (j.payload IS NOT NULL OR j.fetch_spec IS NOT NULL))
+                AND NOT EXISTS(SELECT 1 FROM commerce.shopify_order_history h WHERE h.owner_id=@owner AND h.store_id=@store)
+            RETURNING id,name,currency,time_zone AS TimeZone,active_import_id AS ActiveImportId,version,published_at AS PublishedAt
+            """,new{owner,store,currency=settings.Currency,zone=settings.TimeZone},lease.Tx,ct));
+        if(updated is null) throw new StoreFlowException(409,"store_has_data","Veri veya bekleyen aktarım varken mağaza ayarları değiştirilemez.");
+        await lease.Tx.CommitAsync(ct);return updated;
+    }
     internal ShopifyTokenGrant Unprotect(string owner,Guid store,Row row)
     {
         try
@@ -206,3 +224,4 @@ public sealed class ShopifyConnectionRepository(DatabaseConnectionFactory factor
     private static StoreFlowException Busy()=>new(409,"shopify_busy","Bağlantı doğrulaması sürüyor. Tamamlanmasını bekle; kesintiden sonra yaklaşık iki dakika içinde tekrar deneyebilirsin.");
     private sealed record Cleanup(string OwnerId,Guid StoreId);
 }
+

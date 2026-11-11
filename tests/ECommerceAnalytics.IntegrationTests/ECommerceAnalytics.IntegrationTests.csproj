@@ -25,6 +25,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="../../database/migrations/0014_add_shopify_order_history.sql" LogicalName="ShopifyHistoryUpgrade.sql" />
     <EmbeddedResource Include="../../database/imports/sample-store-sales.csv" LogicalName="MappingCanonical.csv" />
     <EmbeddedResource Include="../../database/imports/sample-store-sales-turkish.csv" LogicalName="MappingTurkish.csv" />
     <EmbeddedResource Include="../../database/imports/sample-store-sales-reordered.csv" LogicalName="MappingReordered.csv" />

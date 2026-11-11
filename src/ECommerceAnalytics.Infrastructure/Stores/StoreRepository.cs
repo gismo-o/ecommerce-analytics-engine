@@ -73,8 +73,9 @@ public sealed class StoreRepository(DatabaseConnectionFactory factory) : IStoreR
         if (autoRefreshGeneration is null && await c.ExecuteScalarAsync<int>(Cmd("SELECT count(*) FROM commerce.imports WHERE owner_id=@OwnerId AND store_id=@StoreId AND auto_refresh_generation IS NULL",p,t,ct)) >= AutomaticRefreshPolicy.ManualSnapshots)
             throw new StoreFlowException(409, "import_limit", "Beta sürümünde mağaza başına en fazla 20 elle yayımlanan veri kopyası saklanır.");
         if(autoRefreshGeneration is null) await AutomaticRefreshGuard.StopAsync(c,t,p.OwnerId,p.StoreId,"manual_import",ct);
+        var source = p.Source?.Kind == "shopify" ? await ShopifyHistoryStore.MergeAsync(c,t,p,ct) : p.Source;
         var id = Guid.NewGuid();
-        await c.ExecuteAsync(Cmd("INSERT INTO commerce.imports(id,store_id,owner_id,preview_id,sha256,row_count,source_meta,financial_version,auto_refresh_generation) VALUES(@importId,@StoreId,@OwnerId,@previewId,@Sha256,@rows,@source::jsonb,@financialVersion,@autoRefreshGeneration)", new { importId = id, p.StoreId, p.OwnerId, previewId = p.Id, p.Sha256, rows = p.Lines.Count, financialVersion = p.Lines.Any(x => x.Taxes is not null) ? 2 : 1, autoRefreshGeneration, source = p.Source is null ? null : JsonSerializer.Serialize(p.Source, new JsonSerializerOptions(JsonSerializerDefaults.Web)) }, t, ct));
+        await c.ExecuteAsync(Cmd("INSERT INTO commerce.imports(id,store_id,owner_id,preview_id,sha256,row_count,source_meta,financial_version,auto_refresh_generation) VALUES(@importId,@StoreId,@OwnerId,@previewId,@Sha256,@rows,@source::jsonb,@financialVersion,@autoRefreshGeneration)", new { importId = id, p.StoreId, p.OwnerId, previewId = p.Id, p.Sha256, rows = p.Lines.Count, financialVersion = p.Lines.Any(x => x.Taxes is not null) ? 2 : 1, autoRefreshGeneration, source = source is null ? null : JsonSerializer.Serialize(source, new JsonSerializerOptions(JsonSerializerDefaults.Web)) }, t, ct));
         // COPY is not permitted with RLS; parameterized batched inserts remain bounded.
         const string sql = "INSERT INTO commerce.sales_lines(import_id,store_id,owner_id,order_number,line_number,ordered_at,customer_code,sku,product_name,quantity,unit_price,discount_amount,status,refund_amount,tax_amount,refunded_tax_amount,taxes_included) VALUES(@importId,@StoreId,@OwnerId,@OrderNumber,@LineNumber,@OrderedAt,@CustomerCode,@Sku,@ProductName,@Quantity,@UnitPrice,@DiscountAmount,@Status,@RefundAmount,@TaxAmount,@RefundedTaxAmount,@TaxesIncluded)";
         // NpgsqlBatch shares the existing transaction; no value is interpolated into SQL.
@@ -125,8 +126,11 @@ public sealed class StoreRepository(DatabaseConnectionFactory factory) : IStoreR
         var store=await c.QuerySingleOrDefaultAsync<Store>(Cmd($"SELECT {Columns} FROM commerce.stores WHERE owner_id=@ownerId AND id=@storeId",new{ownerId,storeId},t,ct)) ?? throw StoreService.Missing();
         if(store.ActiveImportId is null) return new(store,[],null);
         var json=await c.QuerySingleOrDefaultAsync<string>(Cmd("SELECT source_meta::text FROM commerce.imports WHERE owner_id=@ownerId AND store_id=@storeId AND id=@id",new{ownerId,storeId,id=store.ActiveImportId},t,ct));
-        var rows=await ReadLines(c,t,ownerId,storeId,store.ActiveImportId.Value,ct);
-        return new(store,rows,json is null ? null : JsonSerializer.Deserialize<ImportSource>(json,new JsonSerializerOptions(JsonSerializerDefaults.Web)));
+        var source=json is null ? null : JsonSerializer.Deserialize<ImportSource>(json,new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        var rows=source is { Kind: "shopify", HistoryStart: not null }
+            ? await ShopifyHistoryStore.ReadAsync(c,t,ownerId,storeId,source.ShopDomain,ct)
+            : await ReadLines(c,t,ownerId,storeId,store.ActiveImportId.Value,ct);
+        return new(store,rows,source);
     }
     private static async Task<IReadOnlyList<SalesLine>> ReadLines(NpgsqlConnection c, NpgsqlTransaction t, string ownerId, Guid storeId, Guid importId, CancellationToken ct)
     {
@@ -150,3 +154,4 @@ public sealed class StoreRepository(DatabaseConnectionFactory factory) : IStoreR
     private sealed record ImportState(Guid Id, string Sha256, Guid PreviewId);
     private static StoreFlowException Conflict() => new(409, "snapshot_changed", "Mağazanın verisi değişti. Güncel dosyayla yeni önizleme oluşturun.");
 }
+

@@ -84,10 +84,10 @@ test(
         await page.evaluate(value => window.showJobs(value), {
           ...job, automatic: true, status: "failed", errorCode: "shopify_empty", preview: { ...job.preview, rows: 0 },
         });
-        const title = page.getByText("Son 30 günde aktarılacak gerçek sipariş yok", { exact: true });
+        const title = page.getByText("Son 60 günde aktarılacak gerçek sipariş yok", { exact: true });
         await title.waitFor();
         await page.getByRole("button", { name: /Aktarım geçmişi/ }).click();
-        await page.getByText("Otomatik · Son 30 günde aktarılacak gerçek sipariş yok", { exact: true }).waitFor();
+        await page.getByText("Otomatik · Son 60 günde aktarılacak gerçek sipariş yok", { exact: true }).waitFor();
         assert.equal(await page.getByText(/tamamlanamadı/i).count(), 0);
       });
       await t.test("Shopify hazırlığı rapor yayımlamaz ve hazır önizleme inceleme bekler", async () => {
@@ -202,3 +202,4 @@ test(
     }
   },
 );
+

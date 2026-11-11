@@ -186,3 +186,10 @@ ve güncel web panelinde **Veri ekle → Test siparişlerini önizle** düğmesi
 Önizleme son 30 gündeki ödenmiş test siparişlerinin sayısını, ürün adedini ve
 net ürün satışını gösterir. Kargo ürün tutarına dahil edilmez. Sonuç raporlara yazılmaz.
 Üretim ortamında bu seçenek kapalıdır.
+
+
+## İlk mağazanın ayarları
+
+Bağlı mağazanın para birimi veya saat dilimi farklıysa **Shopify ayarlarını kullan** düğmesi açılır. Ayarlar sunucudaki doğrulanmış bağlantıdan alınır; istemci keyfi değer göndermez. Yalnızca veri sürümü sıfır olan, raporu, geçmişi veya bekleyen aktarımı bulunmayan mağaza değiştirilebilir. Sahiplik, CSRF ve mağaza kilidi korunur. Mevcut verinin para birimi yeniden etiketlenmez.
+
+[Kalıcı sipariş geçmişi ve migration 0014](shopify-history.md).

@@ -20,7 +20,7 @@ public sealed record ImportPreview(Guid Id, Guid StoreId, string OwnerId, long B
     CsvMappingDefinition? Mapping = null, bool RememberMapping = false,
     ImportSource? Source = null, ShopifyImportBinding? Binding = null);
 public sealed record ImportSource(string Kind, DateTimeOffset WindowStart, DateTimeOffset WindowEnd,
-    DateTimeOffset? FetchedAt, string ShopDomain);
+    DateTimeOffset? FetchedAt, string ShopDomain, DateTimeOffset? HistoryStart = null);
 public sealed record ShopifyImportBinding(Guid ConnectionId, Guid AuthorizationId, string ShopDomain, string RemoteShopId);
 public sealed record ShopifyFetchSpec(ShopifyImportBinding Binding, ImportSource Source, string Currency, string TimeZone);
 public interface IShopifyOrderReader
@@ -57,3 +57,4 @@ public sealed class StoreFlowException(int status, string code, string message) 
     public int Status { get; } = status;
     public string Code { get; } = code;
 }
+
