@@ -144,7 +144,18 @@ export type ShopifyTestReport = {
   currency: string;
 };
 
+export type PrivacyRequest = {
+  id: string; kind: string; status: string; dueAt: string; resolution: string | null;
+};
 export class StoreClient {
+  privacyRequests(store: Store) { return this.request<PrivacyRequest[]>(`/api/stores/${store.id}/privacy/`); }
+  privacyExport(store: Store, id: string, password: string) {
+    return this.request<unknown>(`/api/stores/${store.id}/privacy/${id}/export`, { method: "POST", body: JSON.stringify({ password, action: "export" }) });
+  }
+  privacyComplete(store: Store, id: string, password: string, action: string) {
+    return this.request<void>(`/api/stores/${store.id}/privacy/${id}/complete`, { method: "POST", body: JSON.stringify({ password, action }) });
+  }
+
   private session: Session | null = null;
   private csrf = "";
   private refreshing: Promise<void> | null = null;

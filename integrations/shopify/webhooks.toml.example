@@ -7,5 +7,20 @@ api_version = "2026-10"
 topics = ["orders/create", "orders/updated", "orders/paid", "orders/cancelled", "refunds/create"]
 uri = "https://api.example.com/api/integrations/shopify/webhooks"
 
-# Bu paket yalnızca sipariş/iade değişiklik bildirimlerini işler.
-# Public uygulama yayını öncesinde zorunlu gizlilik ve kaldırma akışları ayrıca tamamlanmalıdır.
+# Gizlilik alıcısını açmadan önce shopify-privacy.md işletim adımlarını tamamla.
+
+[[webhooks.subscriptions]]
+topics = ["app/uninstalled"]
+uri = "https://api.example.com/api/integrations/shopify/privacy/app-uninstalled"
+
+[[webhooks.subscriptions]]
+compliance_topics = ["customers/data_request"]
+uri = "https://api.example.com/api/integrations/shopify/privacy/customers-data-request"
+
+[[webhooks.subscriptions]]
+compliance_topics = ["customers/redact"]
+uri = "https://api.example.com/api/integrations/shopify/privacy/customers-redact"
+
+[[webhooks.subscriptions]]
+compliance_topics = ["shop/redact"]
+uri = "https://api.example.com/api/integrations/shopify/privacy/shop-redact"

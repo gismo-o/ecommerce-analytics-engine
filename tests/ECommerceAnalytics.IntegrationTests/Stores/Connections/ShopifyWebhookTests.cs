@@ -174,6 +174,8 @@ public sealed partial class ShopifyConnectionTests
             Assert.Equal(0,await c.ExecuteScalarAsync<int>("SELECT count(*) FROM commerce.import_jobs WHERE id=@Id",job,tx));
             Assert.Equal(0,await c.ExecuteScalarAsync<int>("SELECT count(*) FROM operations.import_dispatch WHERE job_id=@Id",job,tx));
             await c.ExecuteAsync("SELECT set_config('app.import_payload_version','5',true)",transaction:tx);
+            Assert.Equal(0,await c.ExecuteScalarAsync<int>("SELECT count(*) FROM commerce.import_jobs WHERE id=@Id",job,tx));
+            await c.ExecuteAsync("SELECT set_config('app.import_payload_version','6',true)",transaction:tx);
             Assert.Equal(1,await c.ExecuteScalarAsync<int>("SELECT count(*) FROM commerce.import_jobs WHERE id=@Id",job,tx));
             await tx.RollbackAsync();
         }

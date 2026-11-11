@@ -186,3 +186,7 @@ Shopify siparişleri onaydan sonra ayrı, FORCE RLS korumalı geçmişte birikti
 ## Shopify değişiklik bildirimleri
 
 İmzalı webhook bildirimleri kalıcı makbuz ve sıra numarasıyla mevcut kuyruğu uyandırır. Kullanıcı hızlı güncellemeyi ayrıca açar; saatlik kontrol devam eder. Gelen tutar doğrudan satışa yazılmaz. [Kurulum, güvenlik ve kapsam](docs/operations/shopify-webhooks.md).
+
+## Shopify gizlilik talepleri
+
+İmzalı kaldırma, müşteri veri dosyası ve silme bildirimleri kalıcı kuyrukta işlenir. Mağaza sahibi talepleri sade bir ekrandan takip eder; indirme ve kalıcı silme güncel parola ister. Silme engelleri verilerin sonraki aktarımda geri gelmesini önler. [Migration 0016, kurulum ve işletim sorumlulukları](docs/operations/shopify-privacy.md).

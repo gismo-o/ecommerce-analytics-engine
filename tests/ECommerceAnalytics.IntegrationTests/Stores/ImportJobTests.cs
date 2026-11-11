@@ -95,7 +95,7 @@ public sealed class ImportJobTests : IAsyncLifetime
         var first = Assert.Single(claims, x => x is not null)!;
         await Admin<object>("UPDATE operations.import_dispatch SET lease_until=clock_timestamp()-interval '1 second' WHERE job_id=@Id", job);
         var second = (await new ImportDispatchQueue(b).ClaimAsync(default))!; Assert.NotEqual(first.LeaseId, second.LeaseId);
-        var repository = new ImportJobRepository(a);
+        var repository = new ImportJobRepository(a, new ECommerceAnalytics.Infrastructure.Stores.Connections.Shopify.ShopifyPrivacyRules(Microsoft.Extensions.Options.Options.Create(new ECommerceAnalytics.Infrastructure.Stores.Connections.Shopify.ShopifyOptions { PrivacyHashKey="local-only-privacy-test-key-32-characters" })));
         Assert.False(await repository.PublishClaimedAsync(first, default));
         await repository.FailClaimedAsync(first, "processing_failed", false, default);
         Assert.Equal("processing", (await Get(client, store, job.Id)).Status);
@@ -266,9 +266,10 @@ public sealed class ImportJobTests : IAsyncLifetime
                 await tx.RollbackAsync();
             }
             var lease = (await new ImportDispatchQueue(factory).ClaimAsync(default))!;
-            Assert.True(await new ImportJobRepository(factory).PublishClaimedAsync(lease, default));
+            Assert.True(await new ImportJobRepository(factory, new ECommerceAnalytics.Infrastructure.Stores.Connections.Shopify.ShopifyPrivacyRules(Microsoft.Extensions.Options.Options.Create(new ECommerceAnalytics.Infrastructure.Stores.Connections.Shopify.ShopifyOptions { PrivacyHashKey="local-only-privacy-test-key-32-characters" }))).PublishClaimedAsync(lease, default));
             Assert.Equal("succeeded", (await Get(owner, store, job.Id)).Status);
         }
         finally { await Admin<object>($"DROP OWNED BY {role}; DROP ROLE {role}"); }
     }
 }
+

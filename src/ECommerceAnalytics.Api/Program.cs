@@ -146,6 +146,8 @@ app.MapPrivateStores();
 app.MapStoreImports();
 ECommerceAnalytics.Api.Stores.Connections.StoreConnectionEndpoints.MapStoreConnections(app);
 ECommerceAnalytics.Api.Stores.Connections.ShopifyWebhookEndpoints.MapShopifyWebhooks(app);
+ECommerceAnalytics.Api.Stores.Connections.ShopifyWebhookEndpoints.MapShopifyPrivacy(app);
+ECommerceAnalytics.Api.Stores.Connections.ShopifyPrivacyEndpoints.MapPrivateShopifyPrivacy(app);
 ECommerceAnalytics.Api.Stores.Jobs.ImportJobEndpoints.MapImportJobs(app);
 
 app.MapOperationalHealthEndpoints();

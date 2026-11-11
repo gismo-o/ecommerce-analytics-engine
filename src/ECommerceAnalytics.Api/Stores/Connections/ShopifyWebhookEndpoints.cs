@@ -7,7 +7,7 @@ using Microsoft.Extensions.Options;
 
 namespace ECommerceAnalytics.Api.Stores.Connections;
 
-public static class ShopifyWebhookEndpoints
+public static partial class ShopifyWebhookEndpoints
 {
     private static readonly Counter<long> Receipts=new Meter("Commerce.ShopifyWebhooks").CreateCounter<long>("shopify_webhook_receipt");
     public static void MapShopifyWebhooks(this WebApplication app)

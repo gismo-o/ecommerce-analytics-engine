@@ -122,6 +122,12 @@ public sealed class ShopifyConnectionRepository(DatabaseConnectionFactory factor
         await lease.Connection.ExecuteAsync(Cmd("SELECT pg_advisory_xact_lock(hashtextextended(@id,48))",new{id=shop.Id},lease.Tx,ct));
         if(await lease.Connection.ExecuteScalarAsync<bool>(Cmd("SELECT EXISTS(SELECT 1 FROM operations.shopify_shop_claims WHERE remote_shop_id=@id AND connection_id<>@connectionId)",new{id=shop.Id,connectionId=row.Id},lease.Tx,ct)))
             throw new StoreFlowException(409,"shopify_claimed","Bu Shopify mağazasının başka bir bağlantısı var. Önce o bağlantıyı kes.");
+        if(await lease.Connection.ExecuteScalarAsync<bool>(Cmd("SELECT EXISTS(SELECT 1 FROM operations.shopify_privacy_locations WHERE store_id=@StoreId AND owner_id=@OwnerId AND shop_domain=@Domain AND remote_shop_id IS NOT NULL AND remote_shop_id<>@Id)",new{context.StoreId,context.OwnerId,shop.Domain,shop.Id},lease.Tx,ct))) throw ShopifySecurity.InvalidResponse();
+        await lease.Connection.ExecuteAsync(Cmd("""
+            INSERT INTO operations.shopify_privacy_locations(store_id,owner_id,shop_domain,remote_shop_id,connection_id,authorization_id,verified_at)
+            VALUES(@StoreId,@OwnerId,@Domain,@remote,@connectionId,@Id,clock_timestamp())
+            ON CONFLICT(store_id,shop_domain) DO UPDATE SET remote_shop_id=excluded.remote_shop_id,connection_id=excluded.connection_id,authorization_id=excluded.authorization_id,revoked_authorization_id=NULL,verified_at=excluded.verified_at
+            """,new{context.StoreId,context.OwnerId,shop.Domain,remote=shop.Id,connectionId=row.Id,context.Id},lease.Tx,ct));
         var payload=Protect(context.OwnerId,context.StoreId,shop.Domain,grant);
         await lease.Connection.ExecuteAsync(Cmd("""
             UPDATE commerce.store_connections SET status='connected',remote_shop_id=@remoteId,shop_name=@Name,currency=@Currency,time_zone=@TimeZone,

@@ -118,9 +118,9 @@ public sealed class ShopifyConnectionFlow(ShopifyConnectionRepository repository
         return await repository.VerifiedAsync(owner,store,access.Version,shop,ct);
     }
     internal async Task<T> ReadAuthorizedAsync<T>(string owner, Guid store, ShopifyImportBinding binding,
-        Func<string,string,CancellationToken,Task<T>> read, CancellationToken ct)
+        Func<string,string,CancellationToken,Task<T>> read, CancellationToken ct, bool allowPausedConnection=false)
     {
-        RequireEnabled();
+        if(!allowPausedConnection || !options.Value.PrivacyEnabled) RequireEnabled();
         var access = await AccessAsync(owner, store, null, ct, binding);
         try { return await read(access.Domain, access.Token, ct); }
         catch (ShopifyAccessRejectedException)
@@ -135,3 +135,4 @@ public sealed class ShopifyConnectionFlow(ShopifyConnectionRepository repository
     }
     public Task DisconnectAsync(string owner,Guid store,CancellationToken ct)=>repository.DisconnectAsync(owner,store,ct);
 }
+

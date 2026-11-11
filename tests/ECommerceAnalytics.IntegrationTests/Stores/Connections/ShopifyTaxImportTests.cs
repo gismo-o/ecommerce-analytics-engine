@@ -146,12 +146,12 @@ public sealed partial class ShopifyConnectionTests
     {
         var a = await Login(); using var client = a.Client; await Connect(a); IncludeProductTax();
         var role = "tax_runtime_" + _suffix; var password = Guid.NewGuid().ToString("N");
-        await Admin<object>($"CREATE ROLE {role} LOGIN PASSWORD '{password}' NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE; GRANT USAGE ON SCHEMA commerce,operations TO {role}; GRANT SELECT,INSERT,UPDATE,DELETE ON ALL TABLES IN SCHEMA commerce TO {role}; GRANT SELECT,INSERT,UPDATE,DELETE ON operations.import_dispatch TO {role}");
+        await Admin<object>($"CREATE ROLE {role} LOGIN PASSWORD '{password}' NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE; GRANT USAGE ON SCHEMA commerce,operations TO {role}; GRANT SELECT,INSERT,UPDATE,DELETE ON ALL TABLES IN SCHEMA commerce TO {role}; GRANT SELECT,INSERT,UPDATE,DELETE ON operations.import_dispatch,operations.shopify_erasure_guards,operations.shopify_privacy_key TO {role}");
         try
         {
             var builder = new NpgsqlConnectionStringBuilder(_connection) { Username = role, Password = password };
             await using var factory = new DatabaseConnectionFactory(builder.ConnectionString);
-            var repository = new ImportJobRepository(factory); var queue = new ImportDispatchQueue(factory);
+            var repository = new ImportJobRepository(factory, new ECommerceAnalytics.Infrastructure.Stores.Connections.Shopify.ShopifyPrivacyRules(Microsoft.Extensions.Options.Options.Create(new ECommerceAnalytics.Infrastructure.Stores.Connections.Shopify.ShopifyOptions { PrivacyHashKey="local-only-privacy-test-key-32-characters" }))); var queue = new ImportDispatchQueue(factory);
             var job = await repository.CreateShopifyAsync(a.Owner, a.Store.Id, default);
             await using (var old = await factory.OpenConnectionAsync())
             await using (var tx = await old.BeginTransactionAsync())
@@ -168,7 +168,7 @@ public sealed partial class ShopifyConnectionTests
             Assert.True(await repository.PublishClaimedAsync((await queue.ClaimAsync(default))!, default));
             var published = (await repository.GetAsync(a.Owner, a.Store.Id, job.Id, default))!;
             Assert.Equal("succeeded", published.Status);
-            var rows = await new StoreRepository(factory).ReadLinesAsync(a.Owner, a.Store.Id, published.Result!.ImportId, default);
+            var rows = await new StoreRepository(factory, new ECommerceAnalytics.Infrastructure.Stores.Connections.Shopify.ShopifyPrivacyRules(Microsoft.Extensions.Options.Options.Create(new ECommerceAnalytics.Infrastructure.Stores.Connections.Shopify.ShopifyOptions { PrivacyHashKey="local-only-privacy-test-key-32-characters" }))).ReadLinesAsync(a.Owner, a.Store.Id, published.Result!.ImportId, default);
             Assert.Equal(340m, rows.Sum(x => x.Gross - x.RefundAmount)); Assert.All(rows, x => Assert.NotNull(x.Taxes));
             await using (var old = await factory.OpenConnectionAsync())
             await using (var tx = await old.BeginTransactionAsync())
@@ -189,3 +189,4 @@ public sealed partial class ShopifyConnectionTests
         Assert.Equal("23514", error.SqlState); Assert.Equal(0, await Admin<int>("SELECT count(*) FROM commerce.imports WHERE store_id=@Id", a.Store));
     }
 }
+

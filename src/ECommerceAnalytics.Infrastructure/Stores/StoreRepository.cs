@@ -11,7 +11,7 @@ using NpgsqlTypes;
 
 namespace ECommerceAnalytics.Infrastructure.Stores;
 
-public sealed class StoreRepository(DatabaseConnectionFactory factory) : IStoreRepository
+public sealed class StoreRepository(DatabaseConnectionFactory factory, ShopifyPrivacyRules privacyRules) : IStoreRepository
 {
     private const string Columns = "id, name, currency, time_zone AS TimeZone, active_import_id AS ActiveImportId, version, published_at AS PublishedAt";
     private static CommandDefinition Cmd(string sql, object args, NpgsqlTransaction tx, CancellationToken ct) => new(sql, args, tx, cancellationToken: ct);
@@ -51,16 +51,18 @@ public sealed class StoreRepository(DatabaseConnectionFactory factory) : IStoreR
     public async Task<PublishResult> PublishAsync(ImportPreview p, CancellationToken ct)
     {
         var (c, t) = await OpenAsync(p.OwnerId, ct); await using var connection = c; await using var tx = t;
-        var result = await PublishInTransactionAsync(c, t, p, ct);
+        var result = await PublishInTransactionAsync(c, t, p, privacyRules, ct);
         await t.CommitAsync(ct);
         return result;
     }
-    internal static async Task<PublishResult> PublishInTransactionAsync(NpgsqlConnection c, NpgsqlTransaction t, ImportPreview p, CancellationToken ct, Guid? autoRefreshGeneration = null)
+    internal static async Task<PublishResult> PublishInTransactionAsync(NpgsqlConnection c, NpgsqlTransaction t, ImportPreview p, ShopifyPrivacyRules privacyRules, CancellationToken ct, Guid? autoRefreshGeneration = null)
     {
         var store = await c.QuerySingleOrDefaultAsync<Store>(Cmd($"SELECT {Columns} FROM commerce.stores WHERE owner_id=@OwnerId AND id=@StoreId FOR UPDATE", p, t, ct)) ?? throw StoreService.Missing();
         await AutomaticRefreshGuard.RequireAsync(c,t,p.OwnerId,p.StoreId,autoRefreshGeneration,ct);
         if (p.Binding is not null)
             await ShopifyImportGuard.RequireAsync(c, t, p.OwnerId, p.StoreId, p.Binding, store.Currency, store.TimeZone, ct);
+        if (p.Binding is not null && (await privacyRules.FilterAsync(c,t,p.Binding,p.Lines,ct)).Count!=p.Lines.Count)
+            throw new StoreFlowException(409,"privacy_changed","Gizlilik talebi nedeniyle veri değişti. Aktarımı yeniden hazırla.");
         var active = store.ActiveImportId is null ? null : await c.QuerySingleAsync<ImportState>(Cmd("SELECT id, sha256, preview_id AS PreviewId FROM commerce.imports WHERE owner_id=@OwnerId AND store_id=@StoreId AND id=@Id", new { p.OwnerId, p.StoreId, Id = store.ActiveImportId }, t, ct));
         if (active?.PreviewId == p.Id || active?.Sha256 == p.Sha256)
         {

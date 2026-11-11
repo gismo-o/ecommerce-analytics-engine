@@ -12,7 +12,7 @@ public sealed record ImportJobPayload(IReadOnlyList<SalesLine> Lines, CsvMapping
 
 public static class ImportJobPolicy
 {
-    public const int PayloadVersion = 5;
+    public const int PayloadVersion = 6;
     public const int PayloadBytes = 8 * 1024 * 1024;
     public const int ActivePayloadsPerStore = 2;
     public const int HistoryPerStore = 50;
@@ -20,6 +20,8 @@ public static class ImportJobPolicy
     public const int AutomaticAttempts = 3;
     public static string? Message(string? code) => code switch
     {
+        "privacy_changed" => "Gizlilik talebi uygulandı. İlgili Shopify rapor kopyaları temizlendi; kalan siparişlerle yeni bir aktarım hazırlayabilirsin.",
+        "privacy_key" => "Gizlilik koruması doğrulanamadığı için aktarım durdu. Destek ile görüş.",
         "history_upgrade" => "Sipariş geçmişi özelliği hazır. Yeni kapsamla siparişlerini yeniden getirip onayla. Son raporun korundu.",
         "snapshot_changed" => "Bu sırada mağazanın verisi değişti. Yeni bir aktarım hazırlayıp tekrar onayla.",
         "import_limit" => "Mağazanın veri sürümü sınırına ulaşıldı.",

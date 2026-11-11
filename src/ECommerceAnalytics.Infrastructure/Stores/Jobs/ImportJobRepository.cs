@@ -12,7 +12,7 @@ using Npgsql;
 
 namespace ECommerceAnalytics.Infrastructure.Stores.Jobs;
 
-public sealed partial class ImportJobRepository(DatabaseConnectionFactory factory) : IImportJobRepository
+public sealed partial class ImportJobRepository(DatabaseConnectionFactory factory, ShopifyPrivacyRules privacyRules) : IImportJobRepository
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private const string Projection = """
@@ -175,7 +175,7 @@ public sealed partial class ImportJobRepository(DatabaseConnectionFactory factor
         if (input.FinancialVersion == 2 && payload.Lines.Any(x => x.Taxes is null))
             throw new StoreFlowException(422, "shopify_financials", ImportJobPolicy.Message("shopify_financials")!);
         var preview = new ImportPreview(lease.JobId, lease.StoreId, lease.OwnerId, input.BaseVersion, input.Sha256, input.ExpiresAt, payload.Lines, payload.Mapping, input.Remember, payload.Source, payload.Binding);
-        var published = await StoreRepository.PublishInTransactionAsync(c, tx, preview, ct, input.AutoRefreshGeneration);
+        var published = await StoreRepository.PublishInTransactionAsync(c, tx, preview, privacyRules, ct, input.AutoRefreshGeneration);
         var result = JsonSerializer.Serialize(published, Json);
         await c.ExecuteAsync(Cmd("UPDATE commerce.import_jobs SET status='succeeded',payload=NULL,fetch_spec=NULL,result=@result::jsonb,error_code=NULL,updated_at=clock_timestamp() WHERE owner_id=@OwnerId AND store_id=@StoreId AND id=@JobId; UPDATE operations.import_dispatch SET due_at=NULL,lease_id=NULL,lease_until=NULL,cleaned_at=clock_timestamp() WHERE owner_id=@OwnerId AND store_id=@StoreId AND job_id=@JobId", new { lease.OwnerId, lease.StoreId, lease.JobId, result }, tx, ct));
         if(input.AutoRefreshGeneration is {} generation) await AutomaticRefreshGuard.SucceededAsync(c, tx, lease.OwnerId, lease.StoreId, generation, input.WebhookVersion, ct);

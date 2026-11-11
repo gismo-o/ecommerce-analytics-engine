@@ -45,7 +45,7 @@ public sealed partial class ImportJobRepository
             VALUES(@id,@store,@owner,'preparing',@version,@hash,@hash,@summary::jsonb,@spec::jsonb,false,2,@generation,@processing,@webhookVersion);
             INSERT INTO operations.import_dispatch(job_id,store_id,owner_id,created_at,expires_at,due_at,work_kind,min_reader_version)
             SELECT id,store_id,owner_id,created_at,expires_at,clock_timestamp(),'shopify',@reader FROM commerce.import_jobs WHERE id=@id AND owner_id=@owner AND store_id=@store
-            """, new { id, store, owner, version = current.Version, hash = requestHash, summary, spec, generation, reader=5, processing=5, webhookVersion }, tx, ct));
+            """, new { id, store, owner, version = current.Version, hash = requestHash, summary, spec, generation, reader=6, processing=6, webhookVersion }, tx, ct));
         return (await Get(c, tx, owner, store, id, ct))!;
     }
     private sealed class FetchInput
@@ -87,6 +87,8 @@ public sealed partial class ImportJobRepository
         if (current.Version != input.BaseVersion) throw Changed();
         var spec = JsonSerializer.Deserialize<ShopifyFetchSpec>(input.Spec, Json) ?? throw ShopifySecurity.InvalidResponse();
         await ShopifyImportGuard.RequireAsync(c, tx, lease.OwnerId, lease.StoreId, spec.Binding, spec.Currency, spec.TimeZone, ct);
+        lines=await privacyRules.FilterAsync(c,tx,spec.Binding,lines,ct);
+        if(lines.Count==0) throw new StoreFlowException(409,"privacy_changed","Gizlilik talepleri uygulandı. Aktarılabilecek sipariş kalmadı.");
         var fetchedAt = new DateTimeOffset(await c.ExecuteScalarAsync<DateTime>(Cmd("SELECT clock_timestamp()", new { }, tx, ct)));
         var source = spec.Source with { FetchedAt = fetchedAt };
         var payload = JsonSerializer.Serialize(new ImportJobPayload(lines, null, source, spec.Binding), Json);
@@ -99,7 +101,7 @@ public sealed partial class ImportJobRepository
             UPDATE commerce.import_jobs SET status=CASE WHEN @automatic THEN 'queued' ELSE 'ready' END,financial_version=2,summary=@summary::jsonb,payload=@payload::jsonb,
                 confirmed_at=CASE WHEN @automatic THEN (SELECT enabled_at FROM commerce.automatic_refresh WHERE owner_id=@OwnerId AND store_id=@StoreId) ELSE confirmed_at END,
                 content_sha256=@hash,error_code=NULL,updated_at=clock_timestamp() WHERE owner_id=@OwnerId AND store_id=@StoreId AND id=@JobId;
-            UPDATE operations.import_dispatch SET work_kind='publish',min_reader_version=5,due_at=CASE WHEN @automatic THEN clock_timestamp() ELSE NULL END,attempts=0,lease_id=NULL,lease_until=NULL
+            UPDATE operations.import_dispatch SET work_kind='publish',min_reader_version=6,due_at=CASE WHEN @automatic THEN clock_timestamp() ELSE NULL END,attempts=0,lease_id=NULL,lease_until=NULL
                 WHERE owner_id=@OwnerId AND store_id=@StoreId AND job_id=@JobId
             """, new { lease.OwnerId, lease.StoreId, lease.JobId, summary, payload, hash, automatic=input.AutoRefreshGeneration is not null }, tx, ct));
         await tx.CommitAsync(ct); return true;
