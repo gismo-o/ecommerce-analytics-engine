@@ -33,6 +33,10 @@ public sealed class ShopifyOrderReader(ShopifyConnectionFlow access, IShopifyOrd
               pageInfo { hasNextPage }
               nodes { id quantity lineItem { id } subtotalSet { shopMoney { amount currencyCode } } totalTaxSet { shopMoney { amount currencyCode } } }
             }
+            refundShippingLines(first: 21) {
+              pageInfo { hasNextPage }
+              nodes { id subtotalAmountSet { shopMoney { amount currencyCode } } taxAmountSet { shopMoney { amount currencyCode } } }
+            }
             transactions(first: 21) {
               pageInfo { hasNextPage }
               nodes { id kind status amountSet { shopMoney { amount currencyCode } } }
@@ -154,7 +158,10 @@ public sealed class ShopifyOrderReader(ShopifyConnectionFlow access, IShopifyOrd
                             allocations.Add(new(lineId, item.GetProperty("quantity").GetInt32(),
                                 Amount(item.GetProperty("subtotalSet"), spec.Currency), Amount(item.GetProperty("totalTaxSet"), spec.Currency)));
                         }
-                        productRefunds.Add(new(transferred, allocations));
+                        var shipping = RefundedShipping(refund, spec.Currency, taxesIncluded);
+                        var productPayment = transferred - shipping;
+                        if (productPayment < 0 || (allocations.Count == 0 && productPayment != 0)) throw Error("shopify_financials");
+                        if (allocations.Count > 0) productRefunds.Add(new(productPayment, allocations));
                         settled += transferred;
                     }
                     if (settled != Amount(order.GetProperty("totalRefundedSet"), spec.Currency)) throw Error("shopify_unsupported");
@@ -185,6 +192,21 @@ public sealed class ShopifyOrderReader(ShopifyConnectionFlow access, IShopifyOrd
         catch (SalesFinancialException) { throw Error("shopify_financials"); }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException or KeyNotFoundException or FormatException or OverflowException or ArgumentException)
         { throw Invalid(); }
+    }
+    private static decimal RefundedShipping(JsonElement refund, string currency, bool taxesIncluded)
+    {
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        decimal total = 0;
+        foreach (var line in CompleteNodes(refund.GetProperty("refundShippingLines"), 20))
+        {
+            if (!ids.Add(Id(line, "RefundShippingLine"))) throw Invalid();
+            var subtotal = Amount(line.GetProperty("subtotalAmountSet"), currency);
+            var tax = Amount(line.GetProperty("taxAmountSet"), currency);
+            // Vergi dahil kargoda alt toplamın vergi esasını tahmin etme.
+            if (taxesIncluded && tax > 0) throw Error("shopify_unsupported");
+            total += subtotal + tax;
+        }
+        return total;
     }
     private static void Validate(List<SalesLine> lines)
     {

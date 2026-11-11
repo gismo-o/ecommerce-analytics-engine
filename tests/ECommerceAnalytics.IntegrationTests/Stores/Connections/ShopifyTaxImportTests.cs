@@ -61,20 +61,29 @@ public sealed partial class ShopifyConnectionTests
             Assert.Equal("23514", error.SqlState);
         }
     }
-    [Fact]
-    public async Task Full_refund_removes_product_and_tax_exactly_once()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Full_refund_removes_product_and_tax_exactly_once(bool refundShipping)
     {
         var a = await Login(); using var client = a.Client; await Connect(a); IncludeProductTax(); var originalOrder = _orders.OnOrder;
+        var totalRefund = refundShipping ? "344.00" : "336.00";
         _orders.OnOrder = (order, id) =>
         {
             originalOrder!(order, id); if (id != 1) return;
             order["displayFinancialStatus"] = "REFUNDED"; order["currentSubtotalPriceSet"]!["shopMoney"]!["amount"] = "0.00";
-            order["totalRefundedSet"]!["shopMoney"]!["amount"] = "336.00";
+            order["totalRefundedSet"]!["shopMoney"]!["amount"] = totalRefund;
         };
         _orders.OnRefund = refund =>
         {
-            refund["totalRefundedSet"]!["shopMoney"]!["amount"] = "336.00";
-            refund["transactions"]!["nodes"]![0]!["amountSet"]!["shopMoney"]!["amount"] = "336.00";
+            refund["totalRefundedSet"]!["shopMoney"]!["amount"] = totalRefund;
+            refund["transactions"]!["nodes"]![0]!["amountSet"]!["shopMoney"]!["amount"] = totalRefund;
+            if (refundShipping)
+            {
+                refund["refundShippingLines"]!["nodes"] = JsonNode.Parse("""
+                    [{"id":"gid://shopify/RefundShippingLine/1","subtotalAmountSet":{"shopMoney":{"amount":"8.00","currencyCode":"TRY"}},"taxAmountSet":{"shopMoney":{"amount":"0.00","currencyCode":"TRY"}}}]
+                    """);
+            }
             var item = refund["refundLineItems"]!["nodes"]![0]!; item["quantity"] = 3;
             item["subtotalSet"]!["shopMoney"]!["amount"] = "280.00"; item["totalTaxSet"]!["shopMoney"]!["amount"] = "56.00";
         };
