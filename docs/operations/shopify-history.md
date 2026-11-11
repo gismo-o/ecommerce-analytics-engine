@@ -49,7 +49,7 @@ Bulk Operations ayrı geliştirmedir.
 
 1. Veritabanının yedeğini al ve geri yükleme yolunu doğrula. Eski API/işçi örneklerini
    durdur. Bu adım canlı ortamda otomatik çalıştırılmaz.
-2. Ayrı migration hesabıyla `0014` dahil bekleyen migration'ları uygula.
+2. Ayrı migration hesabıyla `0015` dahil bekleyen migration'ları uygula.
 3. `database/setup/0004_store_runtime_permissions.sql` dosyasını yeniden çalıştır.
    Runtime hesabının yeni geçmiş tablosunda DML izni olmalı; SUPERUSER/BYPASSRLS veya
    özel şemalarda/tablolarda sahiplik verilmez. Başlangıç kontrolü yeni tabloyu da denetler.
@@ -70,7 +70,4 @@ yeni iade, rapor kopyası temizliği, CSV ayrımı, mağaza silme, çapraz hesap
 CSRF, eski yazıcı ve FORCE RLS ile migration geri doldurmasını kapsar.
 Chromium testi kapsam açıklamasını ve ayarları tek işlemle kullanmayı doğrular.
 
-Bu sürüm webhook almaz ve `read_all_orders` izni istemez. Sonraki geliştirme;
-imzalı webhook inbox'ı, platform güncelleme sürümüyle sıralama, idempotent işleme,
-gereken gizlilik/silme olayları ve dönemsel mutabakattır. Daha geniş geçmiş izni
-ayrı değerlendirilmelidir. Canlı Shopify ve fiziksel cihaz pilotu ayrıca yapılmalıdır.
+İmzalı [sipariş bildirimleri](shopify-webhooks.md) ayrı onayla mevcut kuyruğu uyandırabilir. `read_all_orders` izni istenmez. Bildirimde gelen tutar doğrudan yazılmaz; güncel API yeniden doğrulanır. Daha geniş geçmiş izni, zorunlu gizlilik/silme ve kaldırma olayları ayrıca tamamlanmalıdır. Canlı Shopify ve fiziksel cihaz pilotu ayrıca yapılmalıdır.

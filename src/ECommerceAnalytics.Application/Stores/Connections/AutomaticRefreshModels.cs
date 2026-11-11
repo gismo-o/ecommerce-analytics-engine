@@ -1,7 +1,7 @@
 namespace ECommerceAnalytics.Application.Stores.Connections;
 
 public sealed record AutomaticRefreshState(bool Enabled, bool CanEnable, DateTime? NextRunAt,
-    DateTime? LastSucceededAt, string? ErrorCode, string? Message, Guid? ActiveJobId);
+    DateTime? LastSucceededAt, string? ErrorCode, string? Message, Guid? ActiveJobId, LiveUpdatesState? LiveUpdates = null);
 public sealed record SetAutomaticRefresh(bool Enabled);
 public interface IAutomaticRefreshRepository
 {

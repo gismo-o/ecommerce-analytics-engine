@@ -98,6 +98,7 @@ public static class StorePlatform
         services.AddScoped<IShopifyOrderReader>(p => p.GetRequiredService<ShopifyOrderReader>());
         services.AddScoped<ShopifyTestOrderPreview>();
         services.AddScoped<ShopifyConnectionRepository>();
+        services.AddScoped<IShopifyWebhookInbox,ShopifyWebhookInbox>();
         services.AddScoped<IAutomaticRefreshRepository, ShopifyAutomaticRefreshRepository>();
         services.AddOptions<ShopifyOptions>().Configure(o => { if (builder.Environment.IsEnvironment("Testing")) o.MaintenanceEnabled=false; })
             .Bind(builder.Configuration.GetSection(ShopifyOptions.Section))
@@ -157,6 +158,7 @@ public static class StorePlatform
             o.AddPolicy("StoreConnect", c => RateLimitPartition.GetFixedWindowLimiter(
                 c.User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "anonymous", _ => new FixedWindowRateLimiterOptions
                 { PermitLimit = 8, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+            o.AddPolicy("ShopifyWebhook", _ => RateLimitPartition.GetConcurrencyLimiter("shopify-webhooks", _ => new ConcurrencyLimiterOptions { PermitLimit=16,QueueLimit=0 }));
             o.AddPolicy("ShopifyCallback", c => RateLimitPartition.GetFixedWindowLimiter(
                 c.Connection.RemoteIpAddress?.ToString() ?? "unknown", _ => new FixedWindowRateLimiterOptions
                 { PermitLimit = 20, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
@@ -231,3 +233,4 @@ public static class StorePlatform
         app.UseAuthorization();
     }
 }
+

@@ -39,11 +39,11 @@ Birden fazla API örneği aynı kuyruğu güvenle tüketebilir. Shopify tüm say
 
 ## Kurulum ve doğrulama
 
-Önce [Shopify bağlantısını](shopify-connection.md) yapılandır. Migration `0014` dahil uygulanmalıdır. İzin scripti yeniden çalıştırılmalı; önceki otomatik güncelleme onayı yeni kapsam için yenilenmelidir. Yeni tablo veya dış servis gerekmez; mevcut aktarım işçisi açık olmalıdır. Migration işlemini şema sahibiyle, uygulamayı ayrı çalışma rolüyle çalıştır.
+Önce [Shopify bağlantısını](shopify-connection.md) yapılandır. Migration `0015` dahil uygulanmalıdır. İzin scripti yeniden çalıştırılmalı; önceki otomatik güncelleme onayı yeni kapsam için yenilenmelidir. Yeni dış servis gerekmez; mevcut aktarım işçisi açık olmalıdır. Migration işlemini şema sahibiyle, uygulamayı ayrı çalışma rolüyle çalıştır.
 
 Web oturumu HttpOnly ve SameSite=Strict olarak kalır. Yazma işlemleri CSRF doğrulaması ister. Telefonda özel hesap işlemleri HTTPS gerektirir. Token tarayıcıya, telefona veya hata günlüğüne gönderilmez. Ad, e-posta, telefon ve adres alanları Shopify'dan istenmez; müşteri raporu için yalnızca platform kimliği kullanılır.
 
-Testlerde sağlayıcı yanıtları taklit edilir; gerçek PostgreSQL, API oturumu, RLS, kalıcı iş, token yenileme ve yayımlama yolu çalışır. Gerçek mağaza kurulumu, izin incelemesi ve HTTPS ortamındaki uçtan uca pilot ayrıca yapılmalıdır. İsteğe bağlı saatlik rapor güncellemesi vardır; webhook ve tüm mağaza geçmişinin artımlı eşitlemesi henüz yoktur. Kalıcı geçmiş yalnızca gerçekten alınan siparişleri biriktirir.
+Testlerde sağlayıcı yanıtları taklit edilir; gerçek PostgreSQL, API oturumu, RLS, kalıcı iş, token yenileme ve yayımlama yolu çalışır. Gerçek mağaza kurulumu, izin incelemesi ve HTTPS ortamındaki uçtan uca pilot ayrıca yapılmalıdır. İsteğe bağlı saatlik kontrol ve [imzalı sipariş bildirimleri](shopify-webhooks.md) vardır. Tüm mağaza geçmişinin tek siparişli artımlı eşitlemesi henüz yoktur. Kalıcı geçmiş yalnızca gerçekten alınan siparişleri biriktirir.
 
 Resmî başvurular: [siparişler](https://shopify.dev/docs/api/admin-graphql/2026-10/queries/orders), [satır tutarları](https://shopify.dev/docs/api/admin-graphql/2026-10/objects/LineItem), [iade işlemleri](https://shopify.dev/docs/api/admin-graphql/2026-10/objects/Refund).
 

@@ -1,17 +1,20 @@
-import React, { useRef, useState } from "react";
+import { LiveUpdatesPanel } from "./LiveUpdatesPanel";
+import React, { useEffect, useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { storeTime } from "../storeTime";
 import type { AutomaticRefreshState } from "../client";
 
-export function AutomaticRefreshPanel({ state, timeZone, disabled, onChange }: {
+export function AutomaticRefreshPanel({ state, timeZone, disabled, onChange, onLiveChange }: {
   state: AutomaticRefreshState;
   timeZone: string;
   disabled: boolean;
   onChange: (enabled: boolean) => Promise<void>;
+  onLiveChange?: (enabled: boolean) => Promise<void>;
 }) {
   const [confirm, setConfirm] = useState(false);
   const [error, setError] = useState("");
   const running = useRef(false);
+  useEffect(() => { setError(""); setConfirm(false); }, [state.enabled]);
   async function change(enabled: boolean) {
     if (disabled || running.current) return;
     running.current = true;
@@ -41,6 +44,7 @@ export function AutomaticRefreshPanel({ state, timeZone, disabled, onChange }: {
       </> : action("Raporları otomatik güncelle", () => setConfirm(true))}
     </> : <Text style={s.body}>Önce Shopify'dan ilk raporunu alıp onayla. Sonra otomatik güncellemeyi açabilirsin.</Text>}
     {last ? <Text style={s.body}>Son otomatik güncelleme: {last} ({timeZone})</Text> : null}
+    {state.enabled && state.liveUpdates && onLiveChange ? <LiveUpdatesPanel state={state.liveUpdates} disabled={disabled} timeZone={timeZone} onChange={onLiveChange} /> : null}
     {state.message ? <Text style={s.body}>{state.message}</Text> : null}
     {error ? <Text style={s.error} accessibilityRole="alert">{error}</Text> : null}
   </View>;

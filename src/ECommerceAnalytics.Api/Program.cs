@@ -145,6 +145,7 @@ app.MapStoreAccounts();
 app.MapPrivateStores();
 app.MapStoreImports();
 ECommerceAnalytics.Api.Stores.Connections.StoreConnectionEndpoints.MapStoreConnections(app);
+ECommerceAnalytics.Api.Stores.Connections.ShopifyWebhookEndpoints.MapShopifyWebhooks(app);
 ECommerceAnalytics.Api.Stores.Jobs.ImportJobEndpoints.MapImportJobs(app);
 
 app.MapOperationalHealthEndpoints();
@@ -242,3 +243,4 @@ record WeatherForecast(
     public int TemperatureF =>
         32 + (int)(TemperatureC / 0.5556);
 }
+

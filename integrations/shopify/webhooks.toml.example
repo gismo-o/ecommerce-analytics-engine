@@ -1,0 +1,11 @@
+# Mevcut Shopify uygulamasının TOML dosyasına ekle; bu parça tek başına uygulama tanımı değildir.
+# API alan adını değiştir. Gizli anahtar veya erişim token'ı bu dosyaya yazılmaz.
+[webhooks]
+api_version = "2026-10"
+
+[[webhooks.subscriptions]]
+topics = ["orders/create", "orders/updated", "orders/paid", "orders/cancelled", "refunds/create"]
+uri = "https://api.example.com/api/integrations/shopify/webhooks"
+
+# Bu paket yalnızca sipariş/iade değişiklik bildirimlerini işler.
+# Public uygulama yayını öncesinde zorunlu gizlilik ve kaldırma akışları ayrıca tamamlanmalıdır.

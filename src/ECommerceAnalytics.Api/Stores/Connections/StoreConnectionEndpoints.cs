@@ -39,6 +39,8 @@ public static class StoreConnectionEndpoints
         }
         group.MapPost("/use-settings",async(Guid storeId,HttpContext c,ShopifyConnectionRepository repository,CancellationToken ct)=>
             Results.Ok(await repository.AdoptSettingsAsync(Owner(c),storeId,ct))).RequireRateLimiting("StoreConnect");
+        group.MapPut("/live-updates",async(Guid storeId,SetLiveUpdates body,HttpContext c,IShopifyWebhookInbox inbox,CancellationToken ct)=>
+            Results.Ok(await inbox.SetAsync(Owner(c),storeId,body.Enabled,ct))).RequireRateLimiting("StoreConnect");
         group.MapPut("/automatic-refresh",async(Guid storeId,SetAutomaticRefresh body,HttpContext c,StoreService stores,IAutomaticRefreshRepository refresh,CancellationToken ct)=>
         {
             await stores.RequireAsync(Owner(c),storeId,ct);

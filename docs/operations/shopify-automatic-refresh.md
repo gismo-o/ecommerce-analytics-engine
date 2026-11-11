@@ -17,7 +17,7 @@ eski siparişlerdeki yeni değişiklikler kontrol edilemez. İadeler özgün sip
 tarihine yazılır; rapor kâr veya nakit akışı değildir. Kapsam ve geçiş kuralları
 [Shopify geçmişi](shopify-history.md) belgesindedir.
 
-Bu sürüm anlık webhook eşitlemesi yapmaz. Kontroller arasında yeni siparişler
+İsteğe bağlı [hızlı güncelleme](shopify-webhooks.md), imzalı sipariş bildirimleriyle daha erken kontrol başlatır. Kesin anlık eşitleme garantisi yoktur. Kontroller arasında yeni siparişler
 rapora henüz yansımamış olabilir. Sunucu kapalı kalırsa açıldığında güncel dönem
 bir kez hazırlanır; kaçan her saat için ayrı iş üretilmez. Yeni alan eşlemesi,
 API anahtarı girişi veya zamanlama formu yoktur.
@@ -68,12 +68,12 @@ Aktarım geçmişinin mevcut 50 kayıt/30 gün sınırı değişmez.
 
 ## Geçiş ve işletim
 
-Migration `0014` dahil uygulanmalı. Yükseltme önceki 30 günlük otomatik onayı durdurur; kullanıcı yeni kapsamı inceleyerek yeniden açar. Ardından migration hesabıyla
+Migration `0015` dahil uygulanmalı. Yükseltme önceki 30 günlük otomatik onayı durdurur; kullanıcı yeni kapsamı inceleyerek yeniden açar. Ardından migration hesabıyla
 `database/setup/0004_store_runtime_permissions.sql` dosyasını yeniden çalıştır.
 Uygulama hesabı `NOSUPERUSER/NOBYPASSRLS` olmalı ve şemaların sahibi olmamalı.
 Migration hesabı uygulama bağlantısında kullanılmaz.
 
-Yeni işlerin `processing_version=4` değeri vardır. Eski okuyucu/işçiler bu işleri
+Yeni işlerin `processing_version=5` değeri vardır. Eski okuyucu/işçiler bu işleri
 RLS üzerinden göremez. Veritabanı tetikleyicisi otomatik onayı atlayan eski
 yayımlayıcıyı da reddeder. Mevcut CSV ve elle hazırlanan Shopify işlerinin
 işleme biçimi korunur. Özelliği açmadan önce istekleri yeni API sürümüne yönlendir.

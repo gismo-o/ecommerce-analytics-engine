@@ -53,7 +53,7 @@ public sealed partial class ShopifyConnectionTests : IAsyncLifetime
     private WebApplicationFactory<Program> Factory(bool enabled=true)=>new WebApplicationFactory<Program>().WithWebHostBuilder(b=>
     {
         b.UseEnvironment("Testing");b.UseSetting("ConnectionStrings:AnalyticsDb",_connection);b.UseSetting("StoreAccounts:Enabled","true");
-        b.UseSetting("Shopify:Enabled",enabled.ToString());b.UseSetting("Shopify:ClientId",enabled?ClientId:"");b.UseSetting("Shopify:ClientSecret",enabled?Secret:"");
+        b.UseSetting("Shopify:WebhooksEnabled",_webhooksEnabled.ToString());b.UseSetting("Shopify:Enabled",enabled.ToString());b.UseSetting("Shopify:ClientId",enabled?ClientId:"");b.UseSetting("Shopify:ClientSecret",enabled?Secret:"");
         b.UseSetting("Shopify:TestPreviewDomain", "s"+_suffix+".myshopify.com");
         b.UseSetting("Shopify:CallbackUrl","https://localhost/api/integrations/shopify/callback");
         b.ConfigureServices(s=>{s.RemoveAll<IShopifyGateway>();s.AddSingleton<IShopifyGateway>(_gateway);s.RemoveAll<IShopifyOrdersGateway>();s.AddSingleton<IShopifyOrdersGateway>(_orders);});
@@ -285,3 +285,4 @@ public sealed partial class ShopifyConnectionTests : IAsyncLifetime
         finally { await Admin<object>($"DROP OWNED BY {role}; DROP ROLE {role}"); }
     }
 }
+
