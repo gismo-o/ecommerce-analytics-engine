@@ -2,7 +2,7 @@ using ECommerceAnalytics.Application.Stores;
 
 namespace ECommerceAnalytics.Infrastructure.Stores.Connections.Shopify;
 
-public sealed record TestOrderTotals(int PaidOrders, int Units, decimal NetSales, string Currency);
+public sealed record TestOrderTotals(int PaidOrders, int Units, decimal NetSales, string Currency, int RefundedUnits);
 
 public sealed class ShopifyTestOrderPreview(ShopifyConnectionRepository connections, ShopifyOrderReader reader, TimeProvider clock)
 {
@@ -19,9 +19,9 @@ public sealed class ShopifyTestOrderPreview(ShopifyConnectionRepository connecti
         var end = clock.GetUtcNow();
         var source = new ImportSource("shopify", end.AddDays(-30), end, null, binding.ShopDomain);
         var spec = new ShopifyFetchSpec(binding, source, store.Currency, store.TimeZone);
-        var lines = await reader.ReadTestOrdersAsync(owner, store.Id, spec, ct);
-        var paid = lines.Where(line => line.Status == "paid").ToArray();
+        var result = await reader.ReadTestOrdersAsync(owner, store.Id, spec, ct);
+        var paid = result.Lines.Where(line => line.Status == "paid").ToArray();
         return new(paid.Select(line => line.OrderNumber).Distinct().Count(),
-            paid.Sum(line => line.Quantity), paid.Sum(line => line.Gross - line.RefundAmount), store.Currency);
+            paid.Sum(line => line.Quantity), paid.Sum(line => line.Gross - line.RefundAmount), store.Currency, result.RefundedUnits);
     }
 }

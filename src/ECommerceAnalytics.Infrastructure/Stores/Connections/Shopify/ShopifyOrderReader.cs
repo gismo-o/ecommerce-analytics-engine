@@ -6,6 +6,8 @@ using ECommerceAnalytics.Application.Stores.Importing;
 
 namespace ECommerceAnalytics.Infrastructure.Stores.Connections.Shopify;
 
+internal sealed record ShopifyOrderReadResult(IReadOnlyList<SalesLine> Lines, int RefundedUnits);
+
 public sealed class ShopifyOrderReader(ShopifyConnectionFlow access, IShopifyOrdersGateway gateway, IShopifyGateway identity) : IShopifyOrderReader
 {
     private const int MaxOrders = 500;
@@ -47,12 +49,12 @@ public sealed class ShopifyOrderReader(ShopifyConnectionFlow access, IShopifyOrd
     private const string MoreLinesQuery = "query ImportOrderLines($id: ID!, $after: String!) { order(id: $id) { id updatedAt lineItems(first: 10, after: $after) { " + Lines + " } } }";
     private const string VersionsQuery = "query ImportOrderVersions($ids: [ID!]!) { nodes(ids: $ids) { ... on Order { id updatedAt } } }";
     public async Task<IReadOnlyList<SalesLine>> ReadAsync(string owner, Guid store, ShopifyFetchSpec spec, CancellationToken ct)
-        => await ReadOrdersAsync(owner, store, spec, false, ct);
+        => (await ReadOrdersAsync(owner, store, spec, false, ct)).Lines;
 
-    internal Task<IReadOnlyList<SalesLine>> ReadTestOrdersAsync(string owner, Guid store, ShopifyFetchSpec spec, CancellationToken ct)
+    internal Task<ShopifyOrderReadResult> ReadTestOrdersAsync(string owner, Guid store, ShopifyFetchSpec spec, CancellationToken ct)
         => ReadOrdersAsync(owner, store, spec, true, ct);
 
-    private async Task<IReadOnlyList<SalesLine>> ReadOrdersAsync(string owner, Guid store, ShopifyFetchSpec spec, bool testOrders, CancellationToken ct)
+    private async Task<ShopifyOrderReadResult> ReadOrdersAsync(string owner, Guid store, ShopifyFetchSpec spec, bool testOrders, CancellationToken ct)
     {
         if (spec.Source.Kind != "shopify" || spec.Source.WindowEnd <= spec.Source.WindowStart || spec.Source.WindowEnd - spec.Source.WindowStart > TimeSpan.FromDays(30)) throw Invalid();
         var shop = await access.ReadAuthorizedAsync(owner, store, spec.Binding, (domain, token, tokenCt) => identity.ReadShopAsync(domain, token, tokenCt), ct);
@@ -60,6 +62,7 @@ public sealed class ShopifyOrderReader(ShopifyConnectionFlow access, IShopifyOrd
         if (shop.Currency != spec.Currency || shop.TimeZone != spec.TimeZone) throw Error("shopify_currency");
         async Task<JsonDocument> Query(string query, object variables) =>
             await access.ReadAuthorizedAsync(owner, store, spec.Binding, (domain, token, tokenCt) => gateway.QueryAsync(domain, token, query, variables, tokenCt), ct);
+        var refundedUnits = 0;
         var output = new List<SalesLine>(); var versions = new Dictionary<string, DateTimeOffset>(StringComparer.Ordinal);
         var cursors = new HashSet<string>(StringComparer.Ordinal); string? after = null;
         var filter = $"created_at:>='{spec.Source.WindowStart.UtcDateTime:yyyy-MM-ddTHH:mm:ss.fffffffZ}' created_at:<'{spec.Source.WindowEnd.UtcDateTime:yyyy-MM-ddTHH:mm:ss.fffffffZ}' test:{(testOrders ? "true" : "false")}";
@@ -168,6 +171,7 @@ public sealed class ShopifyOrderReader(ShopifyConnectionFlow access, IShopifyOrd
                     if (settled > 0 && financial is not ("PARTIALLY_REFUNDED" or "REFUNDED")) throw Error("shopify_unsupported");
                     var reconciled = SalesFinancialRules.ReconcileOrder(rawLines,
                         Amount(order.GetProperty("subtotalPriceSet"), spec.Currency), Amount(order.GetProperty("currentSubtotalPriceSet"), spec.Currency), taxesIncluded, productRefunds);
+                    if (testOrders) refundedUnits = checked(refundedUnits + productRefunds.Sum(refund => refund.Lines.Sum(line => line.Quantity)));
                     output.AddRange(reconciled.OrderBy(x => x.Key, StringComparer.Ordinal).Select((x, index) => x.Value with { LineNumber = index + 1 }));
                 }
                 after = Next(connection, cursors);
@@ -187,7 +191,7 @@ public sealed class ShopifyOrderReader(ShopifyConnectionFlow access, IShopifyOrd
                 }
             }
             Validate(output);
-            return output;
+            return new ShopifyOrderReadResult(output, refundedUnits);
         }
         catch (SalesFinancialException) { throw Error("shopify_financials"); }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException or KeyNotFoundException or FormatException or OverflowException or ArgumentException)

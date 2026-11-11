@@ -132,6 +132,14 @@ export function privateApiUrl(value: string, web: boolean): string {
     );
   return u.origin;
 }
+export type ShopifyTestReport = {
+  paidOrders: number;
+  units: number;
+  refundedUnits: number;
+  netSales: number;
+  currency: string;
+};
+
 export class StoreClient {
   private session: Session | null = null;
   private csrf = "";
@@ -463,7 +471,7 @@ export class StoreClient {
     });
   }
   previewShopifyTestOrders(store: Store) {
-    return this.request<{ paidOrders: number; units: number; netSales: number; currency: string }>(
+    return this.request<ShopifyTestReport>(
       `/api/stores/${store.id}/connections/shopify/test-preview`, { method: "POST" },
     );
   }

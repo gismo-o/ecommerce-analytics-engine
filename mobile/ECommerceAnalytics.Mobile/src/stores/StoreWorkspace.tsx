@@ -21,6 +21,7 @@ import {
   ApiError,
   StoreClient,
   type Preview,
+  type ShopifyTestReport,
   type Store,
   type ImportJob,
   jobPreview,
@@ -146,6 +147,12 @@ export function StoreWorkspace({
   const [zone, setZone] = useState("Europe/Istanbul");
   const [store, setStore] = useState<Store | null>(null);
   const [report, setReport] = useState<Report | null>(null);
+  const [pilotAvailable, setPilotAvailable] = useState(false);
+  const [pilotReport, setPilotReport] = useState<ShopifyTestReport | null>(null);
+  useEffect(() => {
+    setPilotAvailable(false);
+    setPilotReport(null);
+  }, [client, account?.id, store?.id]);
   const [period, setPeriod] = useState("all");
   const [dataTab, setDataTab] = useState(false);
   const [preview, setPreview] = useState<Preview | null>(null);
@@ -624,9 +631,18 @@ export function StoreWorkspace({
                 <View style={s.choices}>
                   <Button
                     label="Raporlar"
-                    disabled={busy || !store.activeImportId}
+                    disabled={busy || (!store.activeImportId && !pilotAvailable)}
                     secondary={dataTab}
-                    action={() => act(() => openStore(store))}
+                    action={() => act(async () => {
+                      if (store.activeImportId) return openStore(store);
+                      if (!client || !pilotAvailable) return;
+                      const result = await client.previewShopifyTestOrders(store);
+                      const current = visibleContext.current;
+                      if (current.storeId === store.id && current.client === client && current.accountId === account.id) {
+                        setPilotReport(result);
+                        setDataTab(false);
+                      }
+                    })}
                   />
                   <Button
                     label="Veri ekle"
@@ -673,6 +689,7 @@ export function StoreWorkspace({
                           setWatchJobId(job.id);
                           setJobsRevision((n) => n + 1);
                         }}
+                        onPilotAvailability={setPilotAvailable}
                         onAuthorize={(url) => {
                           if (Platform.OS === "web")
                             window.location.assign(url);
@@ -1009,6 +1026,16 @@ export function StoreWorkspace({
                   </>
                 ) : (
                   <>
+                    {!store.activeImportId && pilotReport && (
+                      <View style={s.card}>
+                        <Text style={s.heading}>Test verisi · Son 30 gün</Text>
+                        <Text style={s.label}>Net ürün satışı</Text>
+                        <Text style={s.title}>{money(pilotReport.netSales, false, pilotReport.currency)}</Text>
+                        <Text style={s.body}>Ödenmiş sipariş: {pilotReport.paidOrders}</Text>
+                        <Text style={s.body}>Sipariş edilen adet: {pilotReport.units}</Text>
+                        <Text style={s.body}>İade edilen adet: {pilotReport.refundedUnits}</Text>
+                      </View>
+                    )}
                     {report ? (
                       <>
                         <ScrollView
@@ -1037,7 +1064,7 @@ export function StoreWorkspace({
                         {report.source ? <ImportSourceNotice source={report.source} timeZone={store.timeZone} /> : null}
                         {renderReport(report)}
                       </>
-                    ) : !busy ? (
+                    ) : !busy && store.activeImportId ? (
                       <Button
                         label="Raporu tekrar yükle"
                         action={() => act(() => openStore(store, period))}
