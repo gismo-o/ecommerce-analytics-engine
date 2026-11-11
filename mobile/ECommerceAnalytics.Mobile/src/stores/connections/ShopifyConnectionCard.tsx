@@ -47,6 +47,7 @@ export function ShopifyConnectionCard({
   client,
   store,
   onAuthorize,
+  onPilotAvailability,
   onImportStarted,
   onSessionExpired,
   disabled,
@@ -54,6 +55,7 @@ export function ShopifyConnectionCard({
   client: StoreClient;
   store: Store;
   onAuthorize: (url: string) => void;
+  onPilotAvailability?: (available: boolean) => void;
   onImportStarted?: (job: ImportJob) => void;
   onSessionExpired: () => void;
   disabled: boolean;
@@ -118,6 +120,9 @@ export function ShopifyConnectionCard({
   }
   const connection = state?.connection,
     locked = disabled || busy;
+  const pilotAvailable = !!state?.testPreviewAvailable && connection?.status === "connected" &&
+    store.currency === connection.currency && store.timeZone === connection.timeZone;
+  useEffect(() => onPilotAvailability?.(pilotAvailable), [pilotAvailable, onPilotAvailability]);
   if (!state && !error) return null;
   if (state && !state.available && !connection) return null;
   const connected = connection?.status === "connected";
@@ -148,7 +153,7 @@ export function ShopifyConnectionCard({
           {message}
         </Text>
       ) : null}
-      {state?.testPreviewAvailable && connected && store.currency === connection?.currency && store.timeZone === connection?.timeZone ? (
+      {pilotAvailable ? (
         <Action label="Test siparişlerini önizle" disabled={locked} onPress={() => void act(async () => {
           const preview = await client.previewShopifyTestOrders(store);
           const amount = preview.netSales.toLocaleString("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });

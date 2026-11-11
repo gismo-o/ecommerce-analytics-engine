@@ -85,7 +85,7 @@ public sealed partial class ShopifyConnectionTests
             if (query.Contains("query ImportOrders(", StringComparison.Ordinal))
             {
                 Assert.DoesNotContain("email", query, StringComparison.OrdinalIgnoreCase); Assert.DoesNotContain("address", query, StringComparison.OrdinalIgnoreCase);
-                if (Mode == "pilot")
+                if (Mode is "pilot" or "pilotRefund")
                 {
                     Assert.Contains("test:true", args.GetProperty("filter").GetString());
                     Assert.DoesNotContain("customer { id }", query);
@@ -95,6 +95,11 @@ public sealed partial class ShopifyConnectionTests
                     pilot["lineItems"] = JsonSerializer.SerializeToNode(Page([Line(2, 2, "0.10", tax: "0.00")]));
                     pilot["subtotalPriceSet"] = JsonSerializer.SerializeToNode(Bag("0.20"));
                     pilot["currentSubtotalPriceSet"] = pilot["subtotalPriceSet"]!.DeepClone();
+                    if (Mode == "pilotRefund")
+                    {
+                        pilot = Order(1);
+                        pilot["test"] = true;
+                    }
                     pilot.Remove("customer");
                     pilot["lineItems"]!["nodes"]![0]!.AsObject().Remove("variant");
                     return JsonSerializer.SerializeToDocument(new { data = new { orders = Page([pilot]) } });
@@ -112,17 +117,19 @@ public sealed partial class ShopifyConnectionTests
             return JsonSerializer.SerializeToDocument(new { data });
         }
     }
-    [Fact]
-    public async Task Pilot_preview_reads_only_test_orders_without_creating_an_import()
+    [Theory]
+    [InlineData("pilot", 2, 0, "0.20")]
+    [InlineData("pilotRefund", 3, 1, "190.00")]
+    public async Task Pilot_preview_reads_only_test_orders_without_creating_an_import(string mode, int units, int refundedUnits, string netSales)
     {
         var account = await Login();
         using var client = account.Client;
         await Connect(account);
-        _orders.Mode = "pilot";
+        _orders.Mode = mode;
         using var response = await client.PostAsync(Path(account.Store) + "/test-preview", null);
         response.EnsureSuccessStatusCode();
         var result = await response.Content.ReadFromJsonAsync<TestOrderTotals>();
-        Assert.Equal(new TestOrderTotals(1, 2, 0.20m, account.Store.Currency), result);
+        Assert.Equal(new TestOrderTotals(1, units, decimal.Parse(netSales, System.Globalization.CultureInfo.InvariantCulture), account.Store.Currency, refundedUnits), result);
         Assert.Equal(0, await Admin<int>("SELECT count(*) FROM commerce.import_jobs WHERE store_id=@Id", account.Store));
     }
 
