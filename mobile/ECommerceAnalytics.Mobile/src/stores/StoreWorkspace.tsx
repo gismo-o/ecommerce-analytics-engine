@@ -182,6 +182,7 @@ export function StoreWorkspace({
   const [mappingMemory, setMappingMemory] = useState<MappingMemory | null>(
     null,
   );
+  const [accountExpanded, setAccountExpanded] = useState(false);
   const [storeSettings, setStoreSettings] = useState(false);
   const [pendingFile, setPendingFile] = useState<{
     id: number;
@@ -625,8 +626,7 @@ export function StoreWorkspace({
                 </Pressable>
                 <Text style={s.title}>{store.name}</Text>
                 <Text style={s.body}>
-                  {store.currency} · {store.timeZone} · Veri sürümü{" "}
-                  {store.version}
+                  {store.currency} · {store.timeZone}
                 </Text>
                 <View style={s.choices}>
                   <Button
@@ -654,6 +654,7 @@ export function StoreWorkspace({
                     }}
                   />
                 </View>
+                <View style={!dataTab && { display: "none" }}>
                 {client && (
                   <ImportJobsPanel
                     key={`${account.id}:${store.id}`}
@@ -676,6 +677,7 @@ export function StoreWorkspace({
                     }}
                   />
                 )}
+                </View>
                 {dataTab ? (
                   <>
                     {client ? (
@@ -984,6 +986,7 @@ export function StoreWorkspace({
                     </Pressable>
                     {storeSettings && (
                       <View style={s.card}>
+                        <Text style={s.small}>Veri sürümü {store.version}</Text>
                         <Text style={s.heading}>Mağazayı sil</Text>
                         <Text style={s.body}>
                           Bu mağazanın tüm veri sürümleri kalıcı olarak silinir.
@@ -1031,7 +1034,18 @@ export function StoreWorkspace({
                         <Text style={s.heading}>Test verisi · Son 30 gün</Text>
                         <Text style={s.label}>Net ürün satışı</Text>
                         <Text style={s.title}>{money(pilotReport.netSales, false, pilotReport.currency)}</Text>
-                        <Text style={s.body}>Ödenmiş sipariş: {pilotReport.paidOrders}</Text>
+                        <View style={s.summaryRow}>
+                          <Text style={s.body}>Ürün satışı</Text>
+                          <Text style={s.label}>{money(pilotReport.grossSales, false, pilotReport.currency)}</Text>
+                        </View>
+                        <View style={s.summaryRow}>
+                          <Text style={s.body}>Ürün iadesi</Text>
+                          <Text style={s.label}>{money(pilotReport.refunds, false, pilotReport.currency)}</Text>
+                        </View>
+                        {pilotReport.units > 0 && pilotReport.refundedUnits === pilotReport.units && pilotReport.netSales === 0 && (
+                          <Text style={s.label}>Tamamı iade edildi</Text>
+                        )}
+                        <Text style={s.body}>Ödeme alınan sipariş: {pilotReport.paidOrders}</Text>
                         <Text style={s.body}>Sipariş edilen adet: {pilotReport.units}</Text>
                         <Text style={s.body}>İade edilen adet: {pilotReport.refundedUnits}</Text>
                       </View>
@@ -1075,6 +1089,15 @@ export function StoreWorkspace({
               </>
             )}
             <View style={s.account}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ expanded: accountExpanded }}
+                onPress={() => setAccountExpanded(value => !value)}
+                style={{ minHeight: 44, justifyContent: "center" }}
+              >
+                <Text style={s.link}>{accountExpanded ? "Hesabım −" : "Hesabım +"}</Text>
+              </Pressable>
+              {accountExpanded && <>
               <Text style={s.small}>{account.email}</Text>
               <Text style={s.small}>
                 Çıkış, sunucuya ulaşıldığında bu hesabın tüm cihazlardaki
@@ -1105,6 +1128,7 @@ export function StoreWorkspace({
                   })
                 }
               />
+              </>}
             </View>
           </>
         )}

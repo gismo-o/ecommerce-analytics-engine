@@ -136,6 +136,8 @@ export type ShopifyTestReport = {
   paidOrders: number;
   units: number;
   refundedUnits: number;
+  grossSales: number;
+  refunds: number;
   netSales: number;
   currency: string;
 };
