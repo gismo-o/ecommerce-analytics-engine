@@ -80,6 +80,16 @@ test(
         viewport: { width: 430, height: 932 },
       });
       await page.goto(`http://127.0.0.1:${server.address().port}`);
+      await t.test("Boş Shopify dönemi kartta ve geçmişte açıklanır", async () => {
+        await page.evaluate(value => window.showJobs(value), {
+          ...job, automatic: true, status: "failed", errorCode: "shopify_empty", preview: { ...job.preview, rows: 0 },
+        });
+        const title = page.getByText("Son 30 günde aktarılacak gerçek sipariş yok", { exact: true });
+        await title.waitFor();
+        await page.getByRole("button", { name: /Aktarım geçmişi/ }).click();
+        await page.getByText("Otomatik · Son 30 günde aktarılacak gerçek sipariş yok", { exact: true }).waitFor();
+        assert.equal(await page.getByText(/tamamlanamadı/i).count(), 0);
+      });
       await t.test("Shopify hazırlığı rapor yayımlamaz ve hazır önizleme inceleme bekler", async () => {
         const source = {kind:"shopify",shopDomain:"demo.myshopify.com",windowStart:"2026-10-01T10:00:00Z",windowEnd:"2026-10-31T10:00:00Z",fetchedAt:"2026-10-31T10:01:00Z"};
         await page.evaluate(value => window.showJobs(value), {...job,status:"fetching",preview:{...job.preview,source}});
