@@ -18,6 +18,9 @@ const labels: Record<ImportJob["status"], string> = {
   cancelled: "İptal edildi",
   expired: "Süresi doldu",
 };
+const emptyShopifyTitle = "Son 30 günde aktarılacak gerçek sipariş yok";
+const isEmptyShopify = (job: ImportJob) =>
+  job.status === "failed" && job.errorCode === "shopify_empty";
 const pending = (job: ImportJob) =>
   ["preparing", "fetching", "queued", "processing"].includes(job.status);
 function Action({
@@ -240,7 +243,11 @@ export function ImportJobsPanel({
           </View>
         </View>
       ))}
-      {failed && !expanded ? (
+      {failed && !expanded && isEmptyShopify(failed) ? (
+        <View style={s.card} accessibilityLiveRegion="polite">
+          <Text style={s.heading}>{emptyShopifyTitle}</Text>
+        </View>
+      ) : failed && !expanded ? (
         <View style={s.card} accessibilityLiveRegion="polite">
           <Text style={s.heading}>Aktarım tamamlanamadı</Text>
           <Text style={s.body}>
@@ -274,13 +281,13 @@ export function ImportJobsPanel({
             ? history.map((job) => (
                 <View key={job.id} style={s.history}>
                   <Text style={s.label}>
-                    {job.automatic ? "Otomatik · " : ""}{labels[job.status]} · {job.preview.rows} satır
+                    {job.automatic ? "Otomatik · " : ""}{isEmptyShopify(job) ? emptyShopifyTitle : `${labels[job.status]} · ${job.preview.rows} satır`}
                   </Text>
                   <Text style={s.body}>
                     {new Date(job.createdAt).toLocaleString("tr-TR")}
                     {job.result ? ` · Veri sürümü ${job.result.version}` : ""}
                   </Text>
-                  {job.status === "failed" || job.status === "expired" ? (
+                  {(job.status === "failed" && !isEmptyShopify(job)) || job.status === "expired" ? (
                     <Text style={s.body}>
                       {job.canRetry
                         ? "Geçici sorun nedeniyle tamamlanamadı. Aynı dosyayı yeniden yüklemeden deneyebilirsin."
