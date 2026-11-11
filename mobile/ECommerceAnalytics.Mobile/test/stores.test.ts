@@ -224,3 +224,17 @@ test("ürün vergisi satışı değiştirmez ve tutarsız vergi özeti reddedili
   assert.equal(validatePrivateReport({ ...report, summary: { ...report.summary, taxes: { salesTax: 0.30, refundedTax: 0.10, netTax: 0.20 } } }, store, "all").summary.taxes?.netTax, 0.2);
 });
 
+
+
+test("hızlı güncelleme seçimi sahip mağazaya çerez ve CSRF ile gider", async () => {
+  const calls: { url: string; init?: RequestInit }[] = [];
+  const client = new StoreClient("https://store.example", true, vault(), async (url, init) => {
+    calls.push({ url: String(url), init });
+    return String(url).endsWith("/csrf") ? response({ token: "csrf-live" }) : response({ enabled: true });
+  });
+  await client.setLiveUpdates({ id: "store-id" } as Parameters<StoreClient["setLiveUpdates"]>[0], true);
+  assert.equal(calls[1].url, "https://store.example/api/stores/store-id/connections/shopify/live-updates");
+  assert.equal(calls[1].init?.method, "PUT");
+  assert.equal(new Headers(calls[1].init?.headers).get("X-CSRF-TOKEN"), "csrf-live");
+  assert.deepEqual(JSON.parse(String(calls[1].init?.body)), { enabled: true });
+});

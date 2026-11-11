@@ -12,7 +12,7 @@ public sealed record ImportJobPayload(IReadOnlyList<SalesLine> Lines, CsvMapping
 
 public static class ImportJobPolicy
 {
-    public const int PayloadVersion = 4;
+    public const int PayloadVersion = 5;
     public const int PayloadBytes = 8 * 1024 * 1024;
     public const int ActivePayloadsPerStore = 2;
     public const int HistoryPerStore = 50;

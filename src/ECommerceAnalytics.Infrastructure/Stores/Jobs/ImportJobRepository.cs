@@ -47,6 +47,7 @@ public sealed partial class ImportJobRepository(DatabaseConnectionFactory factor
     }
     private sealed class Input
     {
+        public long WebhookVersion { get; set; }
         public int FinancialVersion { get; set; }
         public Guid? AutoRefreshGeneration { get; set; }
         public string Payload { get; set; } = ""; public long BaseVersion { get; set; }
@@ -168,7 +169,7 @@ public sealed partial class ImportJobRepository(DatabaseConnectionFactory factor
         var dispatch = await LockDispatch(c, tx, lease.OwnerId, lease.StoreId, lease.JobId, ct);
         if (dispatch.LeaseId != lease.LeaseId || !dispatch.Live) return false;
         if (state.Expired) throw new StoreFlowException(410, "input_expired", ImportJobPolicy.Message("input_expired")!);
-        var input = await c.QuerySingleAsync<Input>(Cmd("SELECT financial_version AS FinancialVersion,auto_refresh_generation AS AutoRefreshGeneration,payload::text AS Payload,base_version AS BaseVersion,content_sha256 AS Sha256,remember_mapping AS Remember,expires_at AS ExpiresAt FROM commerce.import_jobs WHERE owner_id=@OwnerId AND store_id=@StoreId AND id=@JobId", lease, tx, ct));
+        var input = await c.QuerySingleAsync<Input>(Cmd("SELECT webhook_version AS WebhookVersion,financial_version AS FinancialVersion,auto_refresh_generation AS AutoRefreshGeneration,payload::text AS Payload,base_version AS BaseVersion,content_sha256 AS Sha256,remember_mapping AS Remember,expires_at AS ExpiresAt FROM commerce.import_jobs WHERE owner_id=@OwnerId AND store_id=@StoreId AND id=@JobId", lease, tx, ct));
         await AutomaticRefreshGuard.RequireAsync(c, tx, lease.OwnerId, lease.StoreId, input.AutoRefreshGeneration, ct);
         var payload = JsonSerializer.Deserialize<ImportJobPayload>(input.Payload, Json) ?? throw new InvalidOperationException("Aktarım verisi okunamadı.");
         if (input.FinancialVersion == 2 && payload.Lines.Any(x => x.Taxes is null))
@@ -177,7 +178,7 @@ public sealed partial class ImportJobRepository(DatabaseConnectionFactory factor
         var published = await StoreRepository.PublishInTransactionAsync(c, tx, preview, ct, input.AutoRefreshGeneration);
         var result = JsonSerializer.Serialize(published, Json);
         await c.ExecuteAsync(Cmd("UPDATE commerce.import_jobs SET status='succeeded',payload=NULL,fetch_spec=NULL,result=@result::jsonb,error_code=NULL,updated_at=clock_timestamp() WHERE owner_id=@OwnerId AND store_id=@StoreId AND id=@JobId; UPDATE operations.import_dispatch SET due_at=NULL,lease_id=NULL,lease_until=NULL,cleaned_at=clock_timestamp() WHERE owner_id=@OwnerId AND store_id=@StoreId AND job_id=@JobId", new { lease.OwnerId, lease.StoreId, lease.JobId, result }, tx, ct));
-        if(input.AutoRefreshGeneration is {} generation) await AutomaticRefreshGuard.SucceededAsync(c, tx, lease.OwnerId, lease.StoreId, generation, ct);
+        if(input.AutoRefreshGeneration is {} generation) await AutomaticRefreshGuard.SucceededAsync(c, tx, lease.OwnerId, lease.StoreId, generation, input.WebhookVersion, ct);
         await tx.CommitAsync(ct); return true;
     }
     public async Task FailClaimedAsync(ImportJobLease lease, string code, bool transient, CancellationToken ct)
@@ -229,3 +230,4 @@ public sealed partial class ImportJobRepository(DatabaseConnectionFactory factor
         await tx.CommitAsync(ct);
     }
 }
+

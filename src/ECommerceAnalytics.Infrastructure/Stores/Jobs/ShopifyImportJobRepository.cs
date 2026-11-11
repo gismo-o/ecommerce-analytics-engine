@@ -36,15 +36,16 @@ public sealed partial class ImportJobRepository
         await c.ExecuteAsync(Cmd("DELETE FROM commerce.import_jobs WHERE owner_id=@owner AND store_id=@store AND id IN (SELECT id FROM commerce.import_jobs WHERE owner_id=@owner AND store_id=@store AND payload IS NULL AND fetch_spec IS NULL ORDER BY created_at LIMIT greatest(0,(SELECT count(*) FROM commerce.import_jobs WHERE owner_id=@owner AND store_id=@store)-49))", new { owner, store }, tx, ct));
         var now = new DateTimeOffset(await c.ExecuteScalarAsync<DateTime>(Cmd("SELECT clock_timestamp()", new { }, tx, ct)));
         var source = new ImportSource("shopify", now.AddDays(-60), now, null, binding.ShopDomain);
+        var webhookVersion=generation is {} consent ? await ShopifyWebhookSignals.CaptureAsync(c,tx,owner,store,consent,ct) : 0;
         var spec = JsonSerializer.Serialize(new ShopifyFetchSpec(binding, source, current.Currency, current.TimeZone), Json);
         var id = Guid.NewGuid(); var requestHash = Convert.ToHexString(SHA256.HashData(id.ToByteArray()));
         var summary = JsonSerializer.Serialize(new PreviewResponse(id, now.AddHours(24), current.Version, 0, 0, 0, 0, 0, 0, 0, 0, current.Currency, source), Json);
         await c.ExecuteAsync(Cmd("""
-            INSERT INTO commerce.import_jobs(id,store_id,owner_id,status,base_version,content_sha256,request_sha256,summary,fetch_spec,has_mapping,financial_version,auto_refresh_generation,processing_version)
-            VALUES(@id,@store,@owner,'preparing',@version,@hash,@hash,@summary::jsonb,@spec::jsonb,false,2,@generation,@processing);
+            INSERT INTO commerce.import_jobs(id,store_id,owner_id,status,base_version,content_sha256,request_sha256,summary,fetch_spec,has_mapping,financial_version,auto_refresh_generation,processing_version,webhook_version)
+            VALUES(@id,@store,@owner,'preparing',@version,@hash,@hash,@summary::jsonb,@spec::jsonb,false,2,@generation,@processing,@webhookVersion);
             INSERT INTO operations.import_dispatch(job_id,store_id,owner_id,created_at,expires_at,due_at,work_kind,min_reader_version)
             SELECT id,store_id,owner_id,created_at,expires_at,clock_timestamp(),'shopify',@reader FROM commerce.import_jobs WHERE id=@id AND owner_id=@owner AND store_id=@store
-            """, new { id, store, owner, version = current.Version, hash = requestHash, summary, spec, generation, reader=4, processing=4 }, tx, ct));
+            """, new { id, store, owner, version = current.Version, hash = requestHash, summary, spec, generation, reader=5, processing=5, webhookVersion }, tx, ct));
         return (await Get(c, tx, owner, store, id, ct))!;
     }
     private sealed class FetchInput
@@ -98,7 +99,7 @@ public sealed partial class ImportJobRepository
             UPDATE commerce.import_jobs SET status=CASE WHEN @automatic THEN 'queued' ELSE 'ready' END,financial_version=2,summary=@summary::jsonb,payload=@payload::jsonb,
                 confirmed_at=CASE WHEN @automatic THEN (SELECT enabled_at FROM commerce.automatic_refresh WHERE owner_id=@OwnerId AND store_id=@StoreId) ELSE confirmed_at END,
                 content_sha256=@hash,error_code=NULL,updated_at=clock_timestamp() WHERE owner_id=@OwnerId AND store_id=@StoreId AND id=@JobId;
-            UPDATE operations.import_dispatch SET work_kind='publish',min_reader_version=4,due_at=CASE WHEN @automatic THEN clock_timestamp() ELSE NULL END,attempts=0,lease_id=NULL,lease_until=NULL
+            UPDATE operations.import_dispatch SET work_kind='publish',min_reader_version=5,due_at=CASE WHEN @automatic THEN clock_timestamp() ELSE NULL END,attempts=0,lease_id=NULL,lease_until=NULL
                 WHERE owner_id=@OwnerId AND store_id=@StoreId AND job_id=@JobId
             """, new { lease.OwnerId, lease.StoreId, lease.JobId, summary, payload, hash, automatic=input.AutoRefreshGeneration is not null }, tx, ct));
         await tx.CommitAsync(ct); return true;

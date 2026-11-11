@@ -36,12 +36,14 @@ internal static class AutomaticRefreshGuard
                   AND j.auto_refresh_generation IS NOT NULL AND j.status='cancelled'
             """, new { owner, store, error, generation = Guid.NewGuid() }, tx, ct));
     }
-    internal static async Task SucceededAsync(NpgsqlConnection c, NpgsqlTransaction tx, string owner, Guid store, Guid generation, CancellationToken ct)
+    internal static async Task SucceededAsync(NpgsqlConnection c, NpgsqlTransaction tx, string owner, Guid store, Guid generation, long webhookVersion, CancellationToken ct)
     {
         var next = await NextAsync(c, tx, store, ct);
+        next=await ShopifyWebhookSignals.CompleteAsync(c,tx,owner,store,generation,webhookVersion,next,ct);
         await c.ExecuteAsync(Cmd("""
             UPDATE commerce.automatic_refresh SET last_succeeded_at=clock_timestamp(),error_code=NULL WHERE owner_id=@owner AND store_id=@store AND generation=@generation AND enabled;
             UPDATE operations.shopify_shop_claims SET refresh_due_at=@next WHERE owner_id=@owner AND store_id=@store
             """, new { owner, store, generation, next }, tx, ct));
     }
 }
+

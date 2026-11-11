@@ -182,3 +182,7 @@ email outbox. See [development inbox and operator setup](docs/operations/account
 ## Kalıcı Shopify geçmişi
 
 Shopify siparişleri onaydan sonra ayrı, FORCE RLS korumalı geçmişte biriktirilir. Son 60 günlük kontrol penceresinden çıkan satışlar silinmez; tekrar alınan sipariş ve iadeler çoğaltılmaz. CSV raporları ayrı kalır. [Kurulum, erişim sınırları ve güvenli yükseltme](docs/operations/shopify-history.md).
+
+## Shopify değişiklik bildirimleri
+
+İmzalı webhook bildirimleri kalıcı makbuz ve sıra numarasıyla mevcut kuyruğu uyandırır. Kullanıcı hızlı güncellemeyi ayrıca açar; saatlik kontrol devam eder. Gelen tutar doğrudan satışa yazılmaz. [Kurulum, güvenlik ve kapsam](docs/operations/shopify-webhooks.md).

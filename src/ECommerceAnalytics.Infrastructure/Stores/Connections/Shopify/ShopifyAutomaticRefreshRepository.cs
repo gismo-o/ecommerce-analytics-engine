@@ -34,7 +34,8 @@ public sealed class ShopifyAutomaticRefreshRepository(DatabaseConnectionFactory 
             LEFT JOIN commerce.imports i ON i.id=t.active_import_id AND i.owner_id=t.owner_id AND i.store_id=t.id
             WHERE t.owner_id=@owner AND t.id=@store
             """, new { owner, store }, tx, ct)) ?? throw StoreService.Missing();
-        return new(r.Enabled, options.Value.Enabled && r.CanEnable, r.NextRunAt, r.LastSucceededAt, r.ErrorCode, AutomaticRefreshPolicy.Message(r.ErrorCode), r.ActiveJobId);
+        return new(r.Enabled, options.Value.Enabled && r.CanEnable, r.NextRunAt, r.LastSucceededAt, r.ErrorCode, AutomaticRefreshPolicy.Message(r.ErrorCode), r.ActiveJobId,
+            await ShopifyWebhookInbox.ReadAsync(c,tx,owner,store,options.Value.Enabled && options.Value.WebhooksEnabled,ct));
     }
     public async Task<AutomaticRefreshState> GetAsync(string owner, Guid store, CancellationToken ct)
     {
@@ -105,3 +106,4 @@ public sealed class ShopifyAutomaticRefreshRepository(DatabaseConnectionFactory 
         await tx.CommitAsync(ct);return true;
     }
 }
+

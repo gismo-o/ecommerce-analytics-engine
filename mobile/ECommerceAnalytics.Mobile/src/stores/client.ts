@@ -83,7 +83,9 @@ export type StoreConnectionState = {
   automaticRefresh?: AutomaticRefreshState;
   testPreviewAvailable?: boolean;
 };
+export type LiveUpdatesState = { available: boolean; enabled: boolean; pending: boolean; lastReceivedAt: string | null; lastAppliedAt: string | null };
 export type AutomaticRefreshState = {
+  liveUpdates?: LiveUpdatesState;
   enabled: boolean;
   canEnable: boolean;
   nextRunAt: string | null;
@@ -509,6 +511,9 @@ export class StoreClient {
       `/api/stores/${store.id}/connections/shopify/verify`,
       { method: "POST" },
     );
+  }
+  setLiveUpdates(store: Store, enabled: boolean) {
+    return this.request<LiveUpdatesState>(`/api/stores/${store.id}/connections/shopify/live-updates`, { method: "PUT", body: JSON.stringify({ enabled }) });
   }
   useShopifySettings(store: Store) {
     return this.request<Store>(`/api/stores/${store.id}/connections/shopify/use-settings`, { method: "POST" });
