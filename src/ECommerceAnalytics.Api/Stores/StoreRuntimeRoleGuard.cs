@@ -30,9 +30,10 @@ internal sealed class StoreRuntimeRoleGuard(DatabaseConnectionFactory factory) :
         cmd.CommandText = "SELECT bool_and(has_schema_privilege(current_user,n,'USAGE')) FROM unnest(ARRAY['accounts','commerce','operations']) AS schemas(n)";
         if (await cmd.ExecuteScalarAsync(ct) is not true)
             throw new InvalidOperationException("Özel veri şemalarının kullanım izni eksik. Çalışma hesabının izinlerini güncelle.");
-        cmd.CommandText = "SELECT bool_and(has_table_privilege(current_user,t,p)) FROM unnest(ARRAY['commerce.import_jobs','operations.import_dispatch','commerce.store_connections','commerce.connection_authorizations','operations.shopify_shop_claims']) AS tables(t) CROSS JOIN unnest(ARRAY['SELECT','INSERT','UPDATE','DELETE']) AS permissions(p)";
+        cmd.CommandText = "SELECT bool_and(has_table_privilege(current_user,t,p)) FROM unnest(ARRAY['commerce.import_jobs','operations.import_dispatch','commerce.store_connections','commerce.shopify_order_history','commerce.connection_authorizations','operations.shopify_shop_claims']) AS tables(t) CROSS JOIN unnest(ARRAY['SELECT','INSERT','UPDATE','DELETE']) AS permissions(p)";
         if (await cmd.ExecuteScalarAsync(ct) is not true)
             throw new InvalidOperationException("Mağaza altyapısının veri izinleri eksik. Migration 0010'u uygula ve çalışma hesabının izinlerini güncelle.");
     }
     public Task StopAsync(CancellationToken ct) => Task.CompletedTask;
 }
+

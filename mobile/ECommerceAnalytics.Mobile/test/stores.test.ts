@@ -202,9 +202,12 @@ test("Shopify dönemi doğrulanır ve eksik geçmiş yeni müşteri gibi sunulam
   const source = { kind: "shopify", shopDomain: "demo.myshopify.com", windowStart: "2026-10-01T10:00:00Z", windowEnd: "2026-10-31T10:00:00Z", fetchedAt: "2026-10-31T10:01:00Z" };
   const report = { ...snapshots.reports.all, storeId: store.id, currency: "TRY", rulesVersion: "store-csv-v1", periods: ["all"], cohorts: [], countries: [], source, customers: snapshots.reports.all.customers.map(c => ({ ...c, segment: "active" })) };
   assert.equal(validatePrivateReport(report, store, "all").source?.kind, "shopify");
+  assert.equal(validatePrivateReport({ ...report, source: { ...source, historyStart: "2026-09-01T10:00:00Z" } }, store, "all").source?.historyStart, "2026-09-01T10:00:00Z");
   for (const invalid of [
-    { ...source, windowEnd: "2026-11-05T10:00:00Z" },
+    { ...source, windowEnd: "2026-12-05T10:00:00Z" },
     { ...source, windowEnd: source.windowStart },
+    { ...source, historyStart: "geçersiz" },
+    { ...source, historyStart: "2026-10-02T10:00:00Z" },
     { ...source, fetchedAt: null },
     { ...source, shopDomain: "demo.myshopify.com.evil.test" },
   ]) assert.throws(() => validatePrivateReport({ ...report, source: invalid }, store, "all"));
@@ -220,3 +223,4 @@ test("ürün vergisi satışı değiştirmez ve tutarsız vergi özeti reddedili
     assert.throws(() => validatePrivateReport({ ...report, summary: { ...report.summary, taxes } }, store, "all"));
   assert.equal(validatePrivateReport({ ...report, summary: { ...report.summary, taxes: { salesTax: 0.30, refundedTax: 0.10, netTax: 0.20 } } }, store, "all").summary.taxes?.netTax, 0.2);
 });
+

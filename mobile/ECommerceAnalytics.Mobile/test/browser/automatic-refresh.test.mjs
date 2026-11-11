@@ -34,7 +34,7 @@ test("Otomatik rapor güncellemesi açık onay ister ve tek işlemle durdurulur"
     });
     await t.test("açma düğmesi yalnızca kapsamı açıklar; ikinci onay işlemi başlatır",async()=>{
       await page.evaluate(()=>window.fixture(true));await page.getByRole("button",{name:"Raporları otomatik güncelle",exact:true}).click();
-      await page.getByText(/Tam geçmiş biriktirilmez/).waitFor();assert.deepEqual(await page.evaluate(()=>window.changes),[]);
+      await page.getByText(/60 günden eski siparişlerdeki yeni değişiklikler kontrol edilemez/).waitFor();assert.deepEqual(await page.evaluate(()=>window.changes),[]);
       assert.equal(await page.locator("input").count(),0);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
       await mkdir(artifacts,{recursive:true});await page.screenshot({path:resolve(artifacts,"automatic-refresh-consent.png")});
       await page.getByRole("button",{name:"Onayla ve otomatiği aç",exact:true}).click();await page.getByText("Otomatik güncelleme açık",{exact:true}).waitFor();
@@ -53,3 +53,4 @@ test("Otomatik rapor güncellemesi açık onay ister ve tek işlemle durdurulur"
     });
   }finally{await browser.close();await new Promise(r=>server.close(r));}
 });
+

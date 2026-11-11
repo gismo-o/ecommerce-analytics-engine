@@ -37,10 +37,11 @@ export function PreviewComparison({ client, store, preview, report, onSessionExp
   const baseline = cached ?? loaded;
   if (!baseline) return <Text style={s.body}>{message || "Etkin raporla karşılaştırılıyor…"}</Text>;
   return <View style={s.panel}>
-    <Text style={s.title}>Onaydan sonra ne değişecek?</Text>
-    <Text style={s.body}>Net satış: {money(baseline.summary.netSales, false, store.currency)} → {money(preview.netSales, false, store.currency)}</Text>
-    <Text style={s.body}>Ödenmiş sipariş: {baseline.summary.invoiceCount} → {preview.paidOrders}</Text>
-    <Text style={s.body}>İlk değer etkin raporunun tamamı, ikincisi bu aktarımın toplamı. Kapsadıkları tarihler farklı olabilir.</Text>
+    <Text style={s.title}>{preview.source ? "Bu güncellemede kontrol edilen satışlar" : "Onaydan sonra ne değişecek?"}</Text>
+    <Text style={s.body}>{preview.source ? "Kontrol edilen siparişlerde iadeler sonrası satış" : "Yeni raporda net satış"}: {money(preview.netSales, false, store.currency)}</Text>
+    <Text style={s.body}>Mevcut raporun net satışı: {money(baseline.summary.netSales, false, store.currency)}</Text>
+    <Text style={s.body}>Bu aktarımda ödeme alınan sipariş: {preview.paidOrders}</Text>
+    <Text style={s.body}>{preview.source ? "Bu tutarı mevcut rapora ekleme. Aynı siparişler güncellenir, daha eski kayıtlar korunur. CSV verileri Shopify ile toplanmaz." : "Kapsanan tarihler farklı olabilir. Onaydan sonra rapor bu dosyanın tamamını gösterir."}</Text>
   </View>;
 }
 const s = StyleSheet.create({
@@ -48,3 +49,4 @@ const s = StyleSheet.create({
   title: { color: "#14233C", fontWeight: "700" },
   body: { color: "#39586B", fontSize: 13, lineHeight: 20 },
 });
+

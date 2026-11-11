@@ -106,6 +106,7 @@ public sealed partial class ShopifyConnectionTests
                 }
                 Assert.Contains("test:false", args.GetProperty("filter").GetString());
                 var second = args.GetProperty("after").ValueKind != JsonValueKind.Null;
+                if (Mode == "single_recent") return JsonSerializer.SerializeToDocument(new { data = new { orders = Page([Order(2)]) } });
                 data = new { orders = Page(Mode == "empty" ? [] : [Order(second && Mode != "duplicate" && Mode != "loop" ? 2 : 1)], Mode == "loop" || !second && Mode != "empty", "page-1") };
             }
             else if (query.Contains("ImportOrderLines", StringComparison.Ordinal))
@@ -159,7 +160,7 @@ public sealed partial class ShopifyConnectionTests
         Assert.True(await Dispatch()); job = await Job(a, job.Id); Assert.Equal("ready", job.Status);
         Assert.Equal(2, job.Preview.Rows); Assert.Equal(430m, job.Preview.GrossSales); Assert.Equal(90m, job.Preview.Refunds); Assert.Equal(340m, job.Preview.NetSales);
         Assert.Equal(2, job.Preview.PaidOrders); Assert.NotNull(job.Preview.Source!.FetchedAt);
-        Assert.Equal(TimeSpan.FromDays(30), job.Preview.Source.WindowEnd - job.Preview.Source.WindowStart);
+        Assert.Equal(TimeSpan.FromDays(60), job.Preview.Source.WindowEnd - job.Preview.Source.WindowStart);
         Assert.Equal(0, await Admin<int>("SELECT count(*) FROM commerce.imports WHERE store_id=@Id", a.Store));
         (await a.Client.PostAsJsonAsync(Jobs(a.Store) + $"/{job.Id}/confirm", new ConfirmImport())).EnsureSuccessStatusCode();
         Assert.True(await Dispatch()); Assert.Equal("succeeded", (await Job(a, job.Id)).Status);
@@ -298,3 +299,4 @@ public sealed partial class ShopifyConnectionTests
         finally { await Admin<object>($"DROP OWNED BY {role}; DROP ROLE {role}"); }
     }
 }
+

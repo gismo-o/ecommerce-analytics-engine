@@ -39,7 +39,8 @@ export function validatePrivateReport(
     typeof source.windowStart === "string" && typeof source.windowEnd === "string" &&
     Number.isFinite(Date.parse(source.windowStart)) && Number.isFinite(Date.parse(source.windowEnd)) &&
     Date.parse(source.windowEnd) > Date.parse(source.windowStart) &&
-    Date.parse(source.windowEnd) - Date.parse(source.windowStart) <= 30 * 86400000 &&
+    Date.parse(source.windowEnd) - Date.parse(source.windowStart) <= 60 * 86400000 &&
+    (source.historyStart == null || (typeof source.historyStart === "string" && Number.isFinite(Date.parse(source.historyStart)) && Date.parse(source.historyStart) <= Date.parse(source.windowStart))) &&
     typeof source.fetchedAt === "string" && Number.isFinite(Date.parse(source.fetchedAt)) &&
     Array.isArray(r.cohorts) && r.cohorts.length === 0 && Array.isArray(r.customers) && r.customers.every(c => c?.segment === "active")
   );
@@ -94,3 +95,4 @@ export function validatePrivateReport(
     throw new Error("Mağaza raporu doğrulanamadı. Veriler gösterilmedi.");
   return r;
 }
+

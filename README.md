@@ -177,3 +177,8 @@ See [local setup, CSV contract and hosting gates](docs/operations/store-onboardi
 
 Account email confirmation and password recovery use a transactional, encrypted
 email outbox. See [development inbox and operator setup](docs/operations/account-email.md).
+
+
+## Kalıcı Shopify geçmişi
+
+Shopify siparişleri onaydan sonra ayrı, FORCE RLS korumalı geçmişte biriktirilir. Son 60 günlük kontrol penceresinden çıkan satışlar silinmez; tekrar alınan sipariş ve iadeler çoğaltılmaz. CSV raporları ayrı kalır. [Kurulum, erişim sınırları ve güvenli yükseltme](docs/operations/shopify-history.md).

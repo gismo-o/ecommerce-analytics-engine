@@ -1,19 +1,19 @@
 # Shopify sipariş aktarımı
 
-Bu özellik, bağlı Shopify mağazasının son 30 günlük siparişlerini alır. Dosya veya sütun eşleştirmesi gerekmez. İş sunucuda devam eder; kullanıcı ekranı kapatabilir.
+Bu özellik, bağlı Shopify mağazasının son 60 günlük siparişlerini kontrol eder ve onaydan sonra kalıcı Shopify geçmişine işler. Dosya veya sütun eşleştirmesi gerekmez. İş sunucuda devam eder; kullanıcı ekranı kapatabilir.
 
 ## Kullanıcı akışı
 
 1. **Veri ekle** alanından Shopify bağlantısını kur.
-2. **Son 30 günü al** düğmesine bas.
+2. **Siparişleri getir** düğmesine bas.
 3. İş hazır olunca **Siparişleri incele** düğmesini aç. Dönemi, satışları ve iadeleri kontrol et.
-4. Aktif raporların bu dönemle değişeceğini onayla. Ardından raporları oluştur.
+4. Shopify siparişlerinin kayıtlı Shopify geçmişiyle birleştirileceğini onayla. Ardından raporları oluştur.
 
-Onaydan önce raporlar değişmez. Aktarımlar önceki CSV verisiyle birleştirilmez. Bağlantının kurulması otomatik veri yayımlama izni vermez. İlk raporu onayladıktan sonra [otomatik güncellemeyi](shopify-automatic-refresh.md) ayrıca açabilirsin. Açmazsan yeni siparişler için tekrar aktarım gerekir.
+Onaydan önce raporlar değişmez. Aktarımlar önceki CSV verisiyle birleştirilmez. Aynı Shopify mağazasının siparişleri kalıcı geçmişte birleştirilir; aynı sipariş ikinci kez eklenmez. Kontrol penceresinden çıkan kayıtlar silinmez. [Geçmiş modeli ve yükseltme](shopify-history.md). Bağlantının kurulması otomatik veri yayımlama izni vermez. İlk raporu onayladıktan sonra [otomatik güncellemeyi](shopify-automatic-refresh.md) ayrıca açabilirsin. Açmazsan yeni siparişler için tekrar aktarım gerekir.
 
 ## Dönem ve tutarlar
 
-Başlangıç, iş oluşturulurken sunucu saatinden 30 gün geriye alınır. Bitiş işin oluşturulma anıdır ve aralığa dahil değildir. Bu aralıkta **oluşturulmuş** siparişler ve bu siparişlerin alınma anında görülen iadeleri kullanılır. Eski bir siparişe bu ay yapılan iade bu pencereye girmez. İade, özgün sipariş tarihine yazılır; nakit akışı raporu üretilmez.
+Başlangıç, iş oluşturulurken sunucu saatinden 60 gün geriye alınır. Bitiş işin oluşturulma anıdır ve aralığa dahil değildir. Bu aralıkta **oluşturulmuş** siparişler ve bu siparişlerin alınma anında görülen iadeleri kullanılır. 45 gün önce oluşturulmuş siparişe yeni iade bu kontrolde alınabilir. Mevcut `read_orders` izniyle 60 günden eski siparişlerdeki yeni değişiklikler alınamaz; kaydedilmiş eski tutarlar son gözlenen halleriyle korunur. İade, özgün sipariş tarihine yazılır; nakit akışı raporu üretilmez.
 
 Ürün brüt satışı, özgün adet × özgün birim fiyat − satıra dağıtılmış tüm indirimlerdir. İadeden sonra kalan adet kullanılarak iade ikinci kez düşülmez. Ürünler, benzersiz olması gerekmeyen SKU yerine Shopify çeşit kimliğiyle ayrılır. Çeşit silinmişse satır kimliği kullanılır.
 
@@ -39,14 +39,15 @@ Birden fazla API örneği aynı kuyruğu güvenle tüketebilir. Shopify tüm say
 
 ## Kurulum ve doğrulama
 
-Önce [Shopify bağlantısını](shopify-connection.md) yapılandır. Migration `0011` ve `0012` uygulanmalıdır. Yeni tablo veya dış servis gerekmez; mevcut aktarım işçisi açık olmalıdır. Migration işlemini şema sahibiyle, uygulamayı ayrı çalışma rolüyle çalıştır.
+Önce [Shopify bağlantısını](shopify-connection.md) yapılandır. Migration `0014` dahil uygulanmalıdır. İzin scripti yeniden çalıştırılmalı; önceki otomatik güncelleme onayı yeni kapsam için yenilenmelidir. Yeni tablo veya dış servis gerekmez; mevcut aktarım işçisi açık olmalıdır. Migration işlemini şema sahibiyle, uygulamayı ayrı çalışma rolüyle çalıştır.
 
 Web oturumu HttpOnly ve SameSite=Strict olarak kalır. Yazma işlemleri CSRF doğrulaması ister. Telefonda özel hesap işlemleri HTTPS gerektirir. Token tarayıcıya, telefona veya hata günlüğüne gönderilmez. Ad, e-posta, telefon ve adres alanları Shopify'dan istenmez; müşteri raporu için yalnızca platform kimliği kullanılır.
 
-Testlerde sağlayıcı yanıtları taklit edilir; gerçek PostgreSQL, API oturumu, RLS, kalıcı iş, token yenileme ve yayımlama yolu çalışır. Gerçek mağaza kurulumu, izin incelemesi ve HTTPS ortamındaki uçtan uca pilot ayrıca yapılmalıdır. İsteğe bağlı saatlik rapor güncellemesi vardır; webhook ve artımlı tam geçmiş eşitlemesi henüz yoktur.
+Testlerde sağlayıcı yanıtları taklit edilir; gerçek PostgreSQL, API oturumu, RLS, kalıcı iş, token yenileme ve yayımlama yolu çalışır. Gerçek mağaza kurulumu, izin incelemesi ve HTTPS ortamındaki uçtan uca pilot ayrıca yapılmalıdır. İsteğe bağlı saatlik rapor güncellemesi vardır; webhook ve tüm mağaza geçmişinin artımlı eşitlemesi henüz yoktur. Kalıcı geçmiş yalnızca gerçekten alınan siparişleri biriktirir.
 
 Resmî başvurular: [siparişler](https://shopify.dev/docs/api/admin-graphql/2026-10/queries/orders), [satır tutarları](https://shopify.dev/docs/api/admin-graphql/2026-10/objects/LineItem), [iade işlemleri](https://shopify.dev/docs/api/admin-graphql/2026-10/objects/Refund).
 
 ## Vergi dahil fiyatlar
 
 Vergi dahil ve hariç fiyatlar [ürün vergisi kurallarıyla](shopify-product-taxes.md) aynı modele dönüştürülür. Ürün vergisi ayrı saklanır; eski CSV dosyalarından vergi tahmin edilmez. Tahmini vergiler ve fiyata dahil gümrük vergileri aktarımı durdurur.
+

@@ -16,6 +16,7 @@ public static class AutomaticRefreshPolicy
     public const int ManualSnapshots = 20;
     public static string? Message(string? code) => code switch
     {
+        "history_upgrade" => "Sipariş geçmişi özelliği hazır. Yeni kapsamı inceleyip otomatik güncellemeyi yeniden açabilirsin. Son raporun korundu.",
         "manual_import" => "Yeni bir aktarım yayımladığın için otomatik güncelleme durdu.",
         "automatic_stopped" => "Otomatik güncelleme durduruldu. Son başarılı raporların korundu.",
         "retry_limit" or "temporary_failure" => "Sunucuya ulaşılamadığı için otomatik güncelleme durdu. Son başarılı raporların korundu; daha sonra otomatiği yeniden açabilirsin.",
@@ -23,3 +24,4 @@ public static class AutomaticRefreshPolicy
         _ => Jobs.ImportJobPolicy.Message(code)
     };
 }
+

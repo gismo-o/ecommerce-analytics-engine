@@ -12,7 +12,7 @@ public sealed record ImportJobPayload(IReadOnlyList<SalesLine> Lines, CsvMapping
 
 public static class ImportJobPolicy
 {
-    public const int PayloadVersion = 3;
+    public const int PayloadVersion = 4;
     public const int PayloadBytes = 8 * 1024 * 1024;
     public const int ActivePayloadsPerStore = 2;
     public const int HistoryPerStore = 50;
@@ -20,6 +20,7 @@ public static class ImportJobPolicy
     public const int AutomaticAttempts = 3;
     public static string? Message(string? code) => code switch
     {
+        "history_upgrade" => "Sipariş geçmişi özelliği hazır. Yeni kapsamla siparişlerini yeniden getirip onayla. Son raporun korundu.",
         "snapshot_changed" => "Bu sırada mağazanın verisi değişti. Yeni bir aktarım hazırlayıp tekrar onayla.",
         "import_limit" => "Mağazanın veri sürümü sınırına ulaşıldı.",
         "input_expired" => "Önizlemenin süresi doldu. Yeni bir aktarım başlat.",
@@ -27,10 +28,11 @@ public static class ImportJobPolicy
         "retry_limit" => "Aktarım tamamlanamadı. Yeni bir aktarım başlatarak tekrar deneyebilirsin.",
         "processing_failed" => "Aktarım tamamlanamadı. Mevcut raporların değişmedi.",
         "automatic_stopped" => "Otomatik güncelleme durduruldu. Son başarılı raporların korundu.",
-        "shopify_empty" => "Son 30 günde aktarılabilir sipariş bulunamadı. Mevcut raporların değişmedi.",
+        "shopify_empty" => "Son 60 günde aktarılabilir sipariş bulunamadı. Mevcut raporların değişmedi.",
         "shopify_order_access" => "Shopify sipariş sorgusuna izin vermedi. Uygulamanın sipariş okuma ve korumalı veri erişimini kontrol et.",
         "shopify_reconnect" => "Shopify erişimi değişti. Mağazanı yeniden bağlayıp aktarımı başlat.",
         "shopify_currency" => "Shopify ile mağazanın para birimi ve saat dilimi aynı olmalı. Otomatik para birimi dönüşümü yapılmaz.",
+        "shopify_history_limit" => ShopifyHistoryPolicy.LimitMessage,
         "shopify_limit" => "Bu aktarımın kayıt veya süre sınırı aşıldı. Mevcut raporların değişmedi.",
         "shopify_tax_included" => "Vergi dahil ürün fiyatları bu sürümde desteklenmiyor. Vergiyi satış gibi göstermemek için aktarım durduruldu; mevcut raporların değişmedi.",
         "shopify_financials" => "Ürün, vergi ve iade tutarları Shopify kayıtlarıyla uyuşmuyor. Eksik rapor yayımlanmadı; mevcut raporların değişmedi.",
@@ -59,3 +61,4 @@ public interface IImportDispatchQueue
     Task<ImportJobLease?> ClaimAsync(CancellationToken ct);
     Task<IReadOnlyList<ImportJobReference>> CleanupCandidatesAsync(CancellationToken ct);
 }
+

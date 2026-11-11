@@ -510,6 +510,9 @@ export class StoreClient {
       { method: "POST" },
     );
   }
+  useShopifySettings(store: Store) {
+    return this.request<Store>(`/api/stores/${store.id}/connections/shopify/use-settings`, { method: "POST" });
+  }
   disconnectShopify(store: Store) {
     return this.request<void>(`/api/stores/${store.id}/connections/shopify`, {
       method: "DELETE",
@@ -537,3 +540,4 @@ export class StoreClient {
     await this.vault.clear();
   }
 }
+

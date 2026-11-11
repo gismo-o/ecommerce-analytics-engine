@@ -56,7 +56,7 @@ public sealed class ShopifyOrderReader(ShopifyConnectionFlow access, IShopifyOrd
 
     private async Task<ShopifyOrderReadResult> ReadOrdersAsync(string owner, Guid store, ShopifyFetchSpec spec, bool testOrders, CancellationToken ct)
     {
-        if (spec.Source.Kind != "shopify" || spec.Source.WindowEnd <= spec.Source.WindowStart || spec.Source.WindowEnd - spec.Source.WindowStart > TimeSpan.FromDays(30)) throw Invalid();
+        if (spec.Source.Kind != "shopify" || spec.Source.WindowEnd <= spec.Source.WindowStart || spec.Source.WindowEnd - spec.Source.WindowStart > TimeSpan.FromDays(testOrders ? 30 : 60)) throw Invalid();
         var shop = await access.ReadAuthorizedAsync(owner, store, spec.Binding, (domain, token, tokenCt) => identity.ReadShopAsync(domain, token, tokenCt), ct);
         if (shop.Id != spec.Binding.RemoteShopId || shop.Domain != spec.Binding.ShopDomain) throw ShopifySecurity.Reconnect();
         if (shop.Currency != spec.Currency || shop.TimeZone != spec.TimeZone) throw Error("shopify_currency");
@@ -257,3 +257,4 @@ public sealed class ShopifyOrderReader(ShopifyConnectionFlow access, IShopifyOrd
     private static StoreFlowException Error(string code) => new(422, code, Application.Stores.Jobs.ImportJobPolicy.Message(code)!);
     private static StoreFlowException Invalid() => Error("shopify_response");
 }
+

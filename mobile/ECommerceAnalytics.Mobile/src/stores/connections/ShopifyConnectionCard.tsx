@@ -49,6 +49,7 @@ export function ShopifyConnectionCard({
   onAuthorize,
   onPilotAvailability,
   onImportStarted,
+  onStoreUpdated,
   onSessionExpired,
   disabled,
 }: {
@@ -57,6 +58,7 @@ export function ShopifyConnectionCard({
   onAuthorize: (url: string) => void;
   onPilotAvailability?: (available: boolean) => void;
   onImportStarted?: (job: ImportJob) => void;
+  onStoreUpdated?: (store: Store) => void;
   onSessionExpired: () => void;
   disabled: boolean;
 }) {
@@ -170,7 +172,7 @@ export function ShopifyConnectionCard({
       {state?.available ? (
         <>
           <Text style={s.note}>
-            {state.automaticRefresh?.enabled ? "Son 30 günün siparişleri otomatik kontrol ediliyor. Doğrulanan sonuçlar raporlarına yansır." : "Son 30 günün siparişlerini dosya yüklemeden al. Önce tutarları incele; onayına kadar mevcut raporların korunur."}
+            {state.automaticRefresh?.enabled ? "Son 60 günün siparişleri otomatik kontrol ediliyor. Doğrulanan sonuçlar raporlarına yansır." : "Son 60 günün siparişlerini dosya yüklemeden al. Önce tutarları incele; onayına kadar mevcut raporların korunur."}
           </Text>
           {connection?.status === "connecting" ? (
             <Text style={s.body}>
@@ -229,8 +231,17 @@ export function ShopifyConnectionCard({
               </Text>
               {connection.orderSyncSupported ? (
                 store.currency && (store.currency !== connection.currency || store.timeZone !== connection.timeZone) ?
-                  <Text style={s.error}>Aktarım için mağazanın para birimi ve saat dilimi Shopify ile aynı olmalı. Otomatik dönüşüm yapılmaz.</Text> :
-                  <View style={{ gap: 10 }}><Text style={s.body}>Vergi dahil ve hariç fiyatlar desteklenir. Ürün satışı vergiden ayrılır. Düzenlenmiş siparişler ve karmaşık iadeler aktarımı durdurabilir.</Text><Action label="Son 30 günü al" disabled={locked} onPress={() => void act(async () => {
+                  <View style={{ gap: 8 }}>
+                    <Text style={s.body}>Shopify ayarların: {connection.currency} · {connection.timeZone}</Text>
+                    {store.version === 0 && onStoreUpdated ? <>
+                      <Text style={s.body}>İlk satışını almadan önce bu ayarları tek dokunuşla kullanabilirsin.</Text>
+                      <Action label="Shopify ayarlarını kullan" disabled={locked} onPress={() => void act(async () => {
+                        const updated = await client.useShopifySettings(store);
+                        if (mounted.current) { onStoreUpdated(updated); setMessage("Mağaza ayarların hazır. Şimdi siparişlerini getirebilirsin."); }
+                      })} />
+                    </> : <Text style={s.error}>Aktarım için para birimi ve saat dilimi aynı olmalı. Veri içeren mağazanın ayarları değiştirilemez.</Text>}
+                  </View> :
+                  <View style={{ gap: 10 }}><Text style={s.body}>Vergi dahil ve hariç fiyatlar desteklenir. Ürün satışı vergiden ayrılır. Düzenlenmiş siparişler ve karmaşık iadeler aktarımı durdurabilir.</Text><Action label="Siparişleri getir" disabled={locked} onPress={() => void act(async () => {
                     const job = await client.prepareShopifyOrders(store);
                     if (mounted.current) {
                       callbacks.current.onImportStarted?.(job);
@@ -404,3 +415,4 @@ const s = StyleSheet.create({
     paddingTop: 16,
   },
 });
+

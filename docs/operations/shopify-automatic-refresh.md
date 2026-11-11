@@ -7,10 +7,15 @@ yayımlar. Uygulamayı açık tutman veya her aktarımı tekrar onaylaman gerekm
 
 ## Kapsamı bil
 
-Her rapor, kontrol anından geriye doğru **son 30 günde oluşturulmuş siparişleri**
-kapsar. Zaman ilerledikçe dönem de ilerler. Önceki dönemlerle birleştirme veya
-tam mağaza geçmişi oluşturma yapılmaz. İade özgün sipariş tarihine yazılır;
-30 günden eski siparişe yapılan yeni iade bu rapora girmez.
+Her kontrolde son 60 günde oluşturulmuş siparişler yeniden alınır. Başarıyla
+onaylanan siparişler aynı Shopify mağazasının kalıcı geçmişinde birleştirilir.
+Aynı sipariş çoğaltılmaz; yeni iade siparişin önceki halini günceller. Pencereden
+çıkan eski kayıtlar saklanır. Rapor kopyalarının temizlenmesi bu geçmişi silmez.
+
+Bu, tüm mağaza geçmişinin alındığı anlamına gelmez. `read_orders` izniyle 60 günden
+eski siparişlerdeki yeni değişiklikler kontrol edilemez. İadeler özgün sipariş
+tarihine yazılır; rapor kâr veya nakit akışı değildir. Kapsam ve geçiş kuralları
+[Shopify geçmişi](shopify-history.md) belgesindedir.
 
 Bu sürüm anlık webhook eşitlemesi yapmaz. Kontroller arasında yeni siparişler
 rapora henüz yansımamış olabilir. Sunucu kapalı kalırsa açıldığında güncel dönem
@@ -63,12 +68,12 @@ Aktarım geçmişinin mevcut 50 kayıt/30 gün sınırı değişmez.
 
 ## Geçiş ve işletim
 
-Migration `0013` uygulanmalı. Ardından migration hesabıyla
+Migration `0014` dahil uygulanmalı. Yükseltme önceki 30 günlük otomatik onayı durdurur; kullanıcı yeni kapsamı inceleyerek yeniden açar. Ardından migration hesabıyla
 `database/setup/0004_store_runtime_permissions.sql` dosyasını yeniden çalıştır.
 Uygulama hesabı `NOSUPERUSER/NOBYPASSRLS` olmalı ve şemaların sahibi olmamalı.
 Migration hesabı uygulama bağlantısında kullanılmaz.
 
-Yeni işlerin `processing_version=3` değeri vardır. Eski okuyucu/işçiler bu işleri
+Yeni işlerin `processing_version=4` değeri vardır. Eski okuyucu/işçiler bu işleri
 RLS üzerinden göremez. Veritabanı tetikleyicisi otomatik onayı atlayan eski
 yayımlayıcıyı da reddeder. Mevcut CSV ve elle hazırlanan Shopify işlerinin
 işleme biçimi korunur. Özelliği açmadan önce istekleri yeni API sürümüne yönlendir.
@@ -83,3 +88,4 @@ mağazada kurulum, fiziksel telefon veya üretim yayını bu doğrulamanın par�
 değildir. Shopify'ın kayıt sınırları ve desteklenmeyen finansal durumları için
 [sipariş aktarımı](shopify-order-import.md) ve [ürün vergileri](shopify-product-taxes.md)
 belgelerine bak.
+

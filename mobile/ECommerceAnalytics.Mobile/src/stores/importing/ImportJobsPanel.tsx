@@ -18,7 +18,7 @@ const labels: Record<ImportJob["status"], string> = {
   cancelled: "İptal edildi",
   expired: "Süresi doldu",
 };
-const emptyShopifyTitle = "Son 30 günde aktarılacak gerçek sipariş yok";
+const emptyShopifyTitle = "Son 60 günde aktarılacak gerçek sipariş yok";
 const isEmptyShopify = (job: ImportJob) =>
   job.status === "failed" && job.errorCode === "shopify_empty";
 const pending = (job: ImportJob) =>
@@ -346,3 +346,4 @@ const s = StyleSheet.create({
   },
   error: { color: "#B33D2D", lineHeight: 22 },
 });
+

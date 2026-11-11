@@ -1,3 +1,4 @@
+import { StoreSetupForm } from "./onboarding/StoreSetupForm";
 import { ProductTaxDetails } from "./finance/ProductTaxDetails";
 import { storeTime } from "./storeTime";
 import { ImportSourceNotice } from "./connections/ImportSourceNotice";
@@ -39,14 +40,6 @@ import { ImportErrors } from "./importing/ImportErrors";
 import { ShopifyConnectionCard } from "./connections/ShopifyConnectionCard";
 import type { MappingMemory } from "./importing/types";
 
-const currencies = ["TRY", "GBP", "EUR", "USD"];
-const zones = [
-  "Europe/Istanbul",
-  "Europe/London",
-  "Europe/Berlin",
-  "America/New_York",
-  "UTC",
-];
 function Button({
   label,
   action,
@@ -142,9 +135,6 @@ export function StoreWorkspace({
   const [error, setError] = useState("");
   const [stores, setStores] = useState<Store[]>([]);
   const [creating, setCreating] = useState(false);
-  const [name, setName] = useState("");
-  const [currency, setCurrency] = useState("TRY");
-  const [zone, setZone] = useState("Europe/Istanbul");
   const [store, setStore] = useState<Store | null>(null);
   const [report, setReport] = useState<Report | null>(null);
   const [pilotAvailable, setPilotAvailable] = useState(false);
@@ -424,7 +414,7 @@ export function StoreWorkspace({
       <View style={s.header}>
         <View>
           <Text style={s.brand}>Mağazam</Text>
-          <Text style={s.kicker}>KENDİ VERİN · ÖZEL ALAN</Text>
+          <Text style={s.kicker}>{!store?.activeImportId && pilotReport ? "TEST SİPARİŞLERİ · ÖZEL ALAN" : "MAĞAZANA ÖZEL"}</Text>
         </View>
         <Pressable
           accessibilityRole="button"
@@ -553,60 +543,12 @@ export function StoreWorkspace({
                   />
                 ) : null}
                 {showForm ? (
-                  <View style={s.card}>
-                    <Field
-                      label="Mağaza adı"
-                      value={name}
-                      onChangeText={setName}
-                      maxLength={80}
-                      placeholder="Örneğin: Ada Tasarım"
-                    />
-                    <Text style={s.label}>Satış dosyasının para birimi</Text>
-                    <View style={s.choices}>
-                      {currencies.map((x) => (
-                        <Pressable
-                          key={x}
-                          onPress={() => setCurrency(x)}
-                          style={[s.choice, currency === x && s.activeChoice]}
-                        >
-                          <Text style={s.choiceText}>{x}</Text>
-                        </Pressable>
-                      ))}
-                    </View>
-                    <Text style={s.label}>Mağazanın saat dilimi</Text>
-                    <View style={s.wrap}>
-                      {zones.map((x) => (
-                        <Pressable
-                          key={x}
-                          onPress={() => setZone(x)}
-                          style={[s.choice, zone === x && s.activeChoice]}
-                        >
-                          <Text style={s.choiceText}>{x}</Text>
-                        </Pressable>
-                      ))}
-                    </View>
-                    <Text style={s.small}>
-                      Bu seçimler veri aktarıldıktan sonra değişmez. Döviz
-                      dönüşümü yapılmaz.
-                    </Text>
-                    <Button
-                      label="Mağazayı oluştur"
-                      disabled={busy || !name.trim()}
-                      action={() =>
-                        act(async () => {
-                          const created = await client!.create(
-                            name,
-                            currency,
-                            zone,
-                          );
-                          setStores(await client!.stores());
-                          setCreating(false);
-                          setName("");
-                          await openStore(created);
-                        })
-                      }
-                    />
-                  </View>
+                  <StoreSetupForm disabled={busy} onCreate={(name, currency, zone) => act(async () => {
+                    const created = await client!.create(name, currency, zone);
+                    setStores(await client!.stores());
+                    setCreating(false);
+                    await openStore(created);
+                  })} />
                 ) : null}
               </>
             ) : (
@@ -645,7 +587,7 @@ export function StoreWorkspace({
                     })}
                   />
                   <Button
-                    label="Veri ekle"
+                    label={store.activeImportId ? "Bağlantı ve veri" : "Mağazanı bağla"}
                     secondary={!dataTab}
                     disabled={busy}
                     action={() => {
@@ -691,6 +633,7 @@ export function StoreWorkspace({
                           setWatchJobId(job.id);
                           setJobsRevision((n) => n + 1);
                         }}
+                        onStoreUpdated={(updated) => { setStore(updated); setStores(items => items.map(item => item.id === updated.id ? updated : item)); }}
                         onPilotAvailability={setPilotAvailable}
                         onAuthorize={(url) => {
                           if (Platform.OS === "web")
@@ -890,7 +833,7 @@ export function StoreWorkspace({
                         >
                           <Text style={s.body}>
                             {acknowledged && !previewProblem ? "☑" : "☐"}{" "}
-                            {preview.source ? "Aktif raporlarımın yalnızca bu 30 günlük Shopify dönemiyle değişeceğini biliyorum. Önceki verilerle birleştirilmez." : "Bu dosya tam satış geçmişimdir. Onayladığımda aktif raporların bu dosyayla değişeceğini biliyorum."}
+                            {preview.source ? "Bu Shopify mağazasının siparişleri kayıtlı Shopify geçmişiyle birleştirilir. Aynı sipariş ikinci kez eklenmez. CSV raporum varsa bu görünümün yerini Shopify geçmişi alır." : "Bu dosya tam satış geçmişimdir. Onayladığımda aktif raporların bu dosyayla değişeceğini biliyorum."}
                           </Text>
                         </Pressable>
                         <Button
@@ -1032,7 +975,7 @@ export function StoreWorkspace({
                     {!store.activeImportId && pilotReport && (
                       <View style={s.card}>
                         <Text style={s.heading}>Test verisi · Son 30 gün</Text>
-                        <Text style={s.label}>Net ürün satışı</Text>
+                        <Text style={s.label}>İadeler sonrası satış</Text>
                         <Text style={s.title}>{money(pilotReport.netSales, false, pilotReport.currency)}</Text>
                         <View style={s.summaryRow}>
                           <Text style={s.body}>Ürün satışı</Text>
@@ -1043,7 +986,7 @@ export function StoreWorkspace({
                           <Text style={s.label}>{money(pilotReport.refunds, false, pilotReport.currency)}</Text>
                         </View>
                         {pilotReport.units > 0 && pilotReport.refundedUnits === pilotReport.units && pilotReport.netSales === 0 && (
-                          <Text style={s.label}>Tamamı iade edildi</Text>
+                          <Text style={s.label}>{pilotReport.paidOrders} siparişte satılan {pilotReport.units} ürünün tamamı iade edildi.</Text>
                         )}
                         <Text style={s.body}>Ödeme alınan sipariş: {pilotReport.paidOrders}</Text>
                         <Text style={s.body}>Sipariş edilen adet: {pilotReport.units}</Text>
@@ -1070,7 +1013,7 @@ export function StoreWorkspace({
                             </Pressable>
                           ))}
                         </ScrollView>
-                        <Text style={s.small}>Rapor dönemi: {report.startDate} – {report.endDate} (bitiş hariç).</Text>
+                        <Text style={s.small}>Rapor başlangıcı: {report.startDate}</Text>
                         <Text style={s.small}>
                           {report.source ? "Shopify raporu" : "CSV raporu"} · {store.timeZone}
                           {publishedTime && ` · Yayımlanma: ${publishedTime}`}
@@ -1244,3 +1187,4 @@ const s = StyleSheet.create({
   },
   template: { fontSize: 10, lineHeight: 16, color: "#718198" },
 });
+
