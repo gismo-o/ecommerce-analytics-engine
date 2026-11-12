@@ -77,6 +77,8 @@ export type StoreConnectionView = {
   verifiedAt: string | null;
   orderSyncSupported: boolean;
 };
+export type SalesPlatformOption = { id: string; name: string; kind: "store" | "marketplace" | "file"; availability: "available" | "unavailable" | "planned" };
+export type StorePlatformCatalog = { platforms: SalesPlatformOption[]; linkedPlatform: string | null };
 export type StoreConnectionState = {
   available: boolean;
   connection: StoreConnectionView | null;
@@ -497,6 +499,9 @@ export class StoreClient {
     return this.request<AutomaticRefreshState>(`/api/stores/${store.id}/connections/shopify/automatic-refresh`, {
       method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ enabled }),
     });
+  }
+  salesPlatforms(store: Store) {
+    return this.request<StorePlatformCatalog>(`/api/stores/${store.id}/platforms`);
   }
   shopifyConnection(store: Store) {
     return this.request<StoreConnectionState>(

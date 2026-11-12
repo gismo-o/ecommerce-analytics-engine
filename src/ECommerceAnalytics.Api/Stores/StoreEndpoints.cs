@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using System.Text;
 using ECommerceAnalytics.Application.Stores;
+using ECommerceAnalytics.Application.Stores.Connections;
 
 namespace ECommerceAnalytics.Api.Stores;
 
@@ -19,6 +20,8 @@ public static class StoreEndpoints
         });
         group.MapGet("/template", () => Results.File(Encoding.UTF8.GetBytes(StoreService.CsvHeader + "\n" +
             "DEMO-1001,1,2026-01-10T14:30:00+03:00,C001,SKU-01,Örnek ürün,2,150.00,10.00,paid,20.00\n"), "text/csv; charset=utf-8", "sales-template.csv"));
+        group.MapGet("/{id:guid}/platforms", async (Guid id, HttpContext c, ISalesPlatformCatalog catalog, CancellationToken ct) =>
+            Results.Ok(await catalog.GetAsync(Owner(c), id, ct)));
         group.MapGet("/{id:guid}", async (Guid id, HttpContext c, StoreService service, CancellationToken ct) => Results.Ok(await service.RequireAsync(Owner(c), id, ct)));
         group.MapGet("/{id:guid}/reports/{period}", async (Guid id, string period, HttpContext c, StoreService service, CancellationToken ct) =>
             Results.Ok(await service.ReportAsync(Owner(c), id, period, ct)));
@@ -45,3 +48,4 @@ public static class StoreEndpoints
             await service.DeleteAsync(Owner(c), id, ct) ? Results.NoContent() : Results.NotFound());
     }
 }
+
