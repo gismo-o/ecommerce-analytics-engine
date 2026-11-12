@@ -16,7 +16,7 @@ node scripts/run-local.mjs start
 İlk çalıştırma PostgreSQL ve test posta kutusunu hazırlar, migration'ları uygular, sınırlı çalışma hesabını oluşturur, API ve web ekranını derleyip açar. İlk indirme/derleme birkaç dakika sürebilir.
 
 - Mağazam: **http://localhost:8081**
-- Test e-postaları: **http://localhost:8025**
+- Test e-postaları: **http://localhost:8026**
 - Yerel API: `http://127.0.0.1:5156`
 - Ayrılmış PostgreSQL: `127.0.0.1:55433`
 
@@ -28,7 +28,11 @@ node scripts/run-local.mjs start
 node scripts/run-local.mjs stop
 ```
 
-Veriler silinmez. Sonraki açılışta aynı `start` komutunu kullan. Araç başka bir Compose projesindeki veritabanına, uzak Docker bağlantısına veya üretim ortamı değişkenlerine bağlanmaz. Dolu portları kendiliğinden boşaltmaz; ilgili uygulamayı kendi terminalinden durdurmalısın. `5156`, `8081`, `1025`, `8025` ve `55433` portlarını bu kurulum kullanır.
+Veriler silinmez. Sonraki açılışta aynı `start` komutunu kullan. Araç başka bir Compose projesindeki veritabanına, uzak Docker bağlantısına veya üretim ortamı değişkenlerine bağlanmaz. Dolu portları kendiliğinden boşaltmaz; ilgili uygulamayı kendi terminalinden durdurmalısın. `5156`, `8081`, `1026`, `8026` ve `55433` portlarını bu kurulum kullanır.
+
+## Önceki sürümde posta portu çakıştıysa
+
+`Bind for 127.0.0.1:1025 failed: port is already allocated` hatası, eski test posta kutusunun aynı portu kullanmasından kaynaklanabilir. Güncel yerel ortam SMTP için `1026`, posta ekranı için `8026` kullanır; diğer posta kutusunu durdurman gerekmez. Güncel kodu aldıktan sonra aynı `start` komutunu yeniden çalıştır. Compose yalnızca bu projenin Mailpit konteynerini yeni portlarla yeniden oluşturur; PostgreSQL volume ve kalıcı anahtarlar korunur. `down -v` veya anahtar dosyalarını silme işlemi gerekmez.
 
 ## Yerel verilerin güvenliği
 

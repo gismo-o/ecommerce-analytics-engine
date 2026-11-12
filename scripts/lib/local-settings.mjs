@@ -146,7 +146,7 @@ export function localEnvironment(settings, inherited = process.env) {
     StoreImportJobs__WorkerEnabled: "true",
     RevenueSummary__RefreshEnabled: "false",
     AccountMail__Host: "127.0.0.1",
-    AccountMail__Port: "1025",
+    AccountMail__Port: "1026",
     AccountMail__Tls: "None",
     AccountMail__From: "commerce@example.test",
     AccountMail__Username: "",
