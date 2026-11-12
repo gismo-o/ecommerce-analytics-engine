@@ -27,7 +27,7 @@ public sealed partial class ShopifyConnectionTests : IAsyncLifetime
     private const string Password="a connection test passphrase";private static readonly string Secret=new('a',32);private static readonly string ClientId=new('b',32);
     private sealed class Gateway : IShopifyGateway
     {
-        public int Exchanges;public int Refreshes;public int RejectReads;public Exception? RefreshError;
+        public int Exchanges;public int Refreshes;public int Reads;public int RejectReads;public Exception? RefreshError;
         public TaskCompletionSource<bool>? Entered;public TaskCompletionSource<bool>? Continue;
         public async Task<ShopifyTokenGrant> ExchangeAsync(string shop,string code,CancellationToken ct)
         {
@@ -43,6 +43,7 @@ public sealed partial class ShopifyConnectionTests : IAsyncLifetime
         }
         public Task<ShopifyShop> ReadShopAsync(string shop,string token,CancellationToken ct)
         {
+            Interlocked.Increment(ref Reads);
             if(Interlocked.Decrement(ref RejectReads)>=0) throw new ShopifyAccessRejectedException();
             var id=BitConverter.ToUInt32(SHA256.HashData(Encoding.UTF8.GetBytes(shop)))+1L;
             return Task.FromResult(new ShopifyShop("gid://shopify/Shop/"+id,shop,"Deneme Shopify mağazası","TRY","Europe/Istanbul",["read_orders"]));
@@ -226,9 +227,14 @@ public sealed partial class ShopifyConnectionTests : IAsyncLifetime
         var start=await Start(b,"other"+_suffix+".myshopify.com");Assert.Equal(HttpStatusCode.Redirect,(await second.GetAsync(Callback(start.State,start.Domain))).StatusCode);
         var original=await Admin<string>("SELECT protected_credentials FROM commerce.store_connections WHERE store_id=@Id",a.Store);
         await Admin<object>("UPDATE commerce.store_connections SET protected_credentials=@original WHERE store_id=@store",new{original,store=b.Store.Id});
-        Assert.Equal(HttpStatusCode.Conflict,(await second.PostAsync(Path(b.Store)+"/verify",null)).StatusCode);
-        Assert.Equal("reconnect_required",(await State(b)).Connection!.Status);Assert.Equal("connected",(await State(a)).Connection!.Status);
-        Assert.True(await Admin<bool>("SELECT protected_credentials IS NULL FROM commerce.store_connections WHERE store_id=@Id",b.Store));
+        var reads=_gateway.Reads;
+        var response=await second.PostAsync(Path(b.Store)+"/verify",null);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable,response.StatusCode);
+        var error=await response.Content.ReadFromJsonAsync<JsonElement>();Assert.Equal("shopify_protection",error.GetProperty("code").GetString());
+        Assert.Equal(reads,_gateway.Reads);Assert.Equal(0,_gateway.Refreshes);
+        Assert.Equal("connected",(await State(b)).Connection!.Status);Assert.Equal("connected",(await State(a)).Connection!.Status);
+        Assert.Equal(original,await Admin<string>("SELECT protected_credentials FROM commerce.store_connections WHERE store_id=@Id",b.Store));
+        Assert.DoesNotContain(original,error.ToString());Assert.DoesNotContain("fixture-access",error.ToString());
     }
     [Fact]
     public async Task Session_revocation_during_exchange_prevents_saving_new_credentials()

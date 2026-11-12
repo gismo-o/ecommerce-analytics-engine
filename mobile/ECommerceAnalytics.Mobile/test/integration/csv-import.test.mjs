@@ -185,6 +185,8 @@ test(
         r.url().endsWith("/import-jobs/mapped") &&
         r.request().method() === "POST";
       async function upload(name, heading = "Dosyan hazır") {
+        if (!await page.getByRole("button", { name: /CSV dosyamı seç|Başka dosya seç/ }).isVisible())
+          await page.getByRole("button", { name: "Dosyayla veri ekle", exact: true }).click();
         const response = page.waitForResponse(previewUrl);
         const chooser = page.waitForEvent("filechooser");
         await page
@@ -428,9 +430,10 @@ test(
       await page.goto("about:blank");
       await page.goto(webBase + "/#store-connection/" + ownedStoreId);
       await page.getByText("Eşleme denemesi", { exact: true }).waitFor();
-      await page
-        .getByRole("button", { name: "CSV dosyamı seç", exact: true })
-        .waitFor();
+      await page.getByText("Shopify mağazanı bağla",{exact:true}).waitFor();
+      assert.equal(await page.getByRole("button",{name:"CSV dosyamı seç",exact:true}).isVisible(),false);
+      await page.getByRole("button",{name:"Dosyayla veri ekle",exact:true}).click();
+      await page.getByRole("button",{name:"CSV dosyamı seç",exact:true}).waitFor();
       assert.equal(await page.evaluate(() => window.location.hash), "");
       assert.deepEqual(failures, []);
       console.log(
