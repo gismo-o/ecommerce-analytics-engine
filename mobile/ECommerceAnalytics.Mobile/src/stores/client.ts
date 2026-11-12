@@ -495,6 +495,9 @@ export class StoreClient {
   prepareShopifyOrders(store: Store) {
     return this.request<ImportJob>(`/api/stores/${store.id}/connections/shopify/orders`, { method: "POST" });
   }
+  prepareShopifyReport(store: Store) {
+    return this.request<{ store: Store; job: ImportJob }>(`/api/stores/${store.id}/connections/shopify/prepare`, { method: "POST" });
+  }
   setAutomaticRefresh(store: Store, enabled: boolean) {
     return this.request<AutomaticRefreshState>(`/api/stores/${store.id}/connections/shopify/automatic-refresh`, {
       method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ enabled }),

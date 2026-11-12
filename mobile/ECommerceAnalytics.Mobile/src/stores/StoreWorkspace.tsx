@@ -139,7 +139,9 @@ export function StoreWorkspace({
   const [creating, setCreating] = useState(false);
   const [store, setStore] = useState<Store | null>(null);
   const [selectedPlatform, setSelectedPlatform] = useState<SalesPlatformSelection>("initial");
+  const [connectionBusy, setConnectionBusy] = useState(false);
   useEffect(() => setSelectedPlatform("initial"), [client, account?.id, store?.id]);
+  useEffect(() => setConnectionBusy(false), [client, account?.id, store?.id]);
   const [report, setReport] = useState<Report | null>(null);
   const [pilotAvailable, setPilotAvailable] = useState(false);
   const [pilotReport, setPilotReport] = useState<ShopifyTestReport | null>(null);
@@ -412,6 +414,7 @@ export function StoreWorkspace({
     setMessage(
       (job.result.alreadyPublished
         ? "Bu dosya zaten aktif. Satışlar çoğaltılmadı."
+        : job.preview.source?.kind === "shopify" ? "Shopify satışların alındı. Raporların hazır."
         : "Satış dosyan aktarıldı. Raporların hazır.") + memory,
     );
   }
@@ -619,18 +622,21 @@ export function StoreWorkspace({
                     <SalesPlatformPicker
                       key={`platforms:${account.id}:${store.id}:${base}`}
                       client={client} store={store} selection={effectivePlatform}
-                      onSelect={setSelectedPlatform} locked={busy || !!pendingFile || !!preview}
+                      onSelect={setSelectedPlatform} locked={busy || connectionBusy || !!pendingFile || !!preview}
                       onSessionExpired={expireSession}
                     />
                   </View>
                 )}
-                <View style={(!dataTab || effectivePlatform !== "shopify") && { display: "none" }}>
+                <View style={(dataTab ? effectivePlatform !== "shopify" : report?.source?.kind !== "shopify") && { display: "none" }}>
                     {client ? (
                       <ShopifyConnectionCard
                         key={`connection:${account.id}:${store.id}:${base}`}
                         client={client}
                         store={store}
-                        disabled={busy}
+                        disabled={busy || !!pendingFile || !!preview}
+                        compact={!dataTab}
+                        onBusyChange={setConnectionBusy}
+                        onManageConnection={() => { setSelectedPlatform("shopify"); setDataTab(true); }}
                         onSessionExpired={expireSession}
                         onImportStarted={(job) => {
                           setWatchJobId(job.id);
@@ -654,7 +660,8 @@ export function StoreWorkspace({
                     visiblePreviewId={preview?.jobId}
                     watchId={watchJobId}
                     revision={jobsRevision}
-                    disabled={busy}
+                    disabled={busy || connectionBusy}
+                    autoResume={dataTab && effectivePlatform === "shopify" && !pendingFile && !preview && !busy && !connectionBusy}
                     onPublished={importPublished}
                     onSessionExpired={expireSession}
                     onResume={(job) => {

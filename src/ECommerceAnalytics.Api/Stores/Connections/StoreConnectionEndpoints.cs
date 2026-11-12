@@ -39,6 +39,14 @@ public static class StoreConnectionEndpoints
         }
         group.MapPost("/use-settings",async(Guid storeId,HttpContext c,ShopifyConnectionRepository repository,CancellationToken ct)=>
             Results.Ok(await repository.AdoptSettingsAsync(Owner(c),storeId,ct))).RequireRateLimiting("StoreConnect");
+        group.MapPost("/prepare", async (Guid storeId, HttpContext c, StoreService stores,
+            IShopifyConnectionFlow flow, IShopifyReportPreparation preparation, CancellationToken ct) =>
+        {
+            await stores.RequireAsync(Owner(c), storeId, ct);
+            if (!flow.Available) throw new StoreFlowException(503, "shopify_disabled", "Shopify bağlantısı bu sunucuda henüz açılmadı.");
+            var result = await preparation.PrepareAsync(Owner(c), storeId, ct);
+            return Results.Accepted($"/api/stores/{storeId}/import-jobs/{result.Job.Id}", result);
+        }).RequireRateLimiting("StoreConnect");
         group.MapPut("/live-updates",async(Guid storeId,SetLiveUpdates body,HttpContext c,IShopifyWebhookInbox inbox,CancellationToken ct)=>
             Results.Ok(await inbox.SetAsync(Owner(c),storeId,body.Enabled,ct))).RequireRateLimiting("StoreConnect");
         group.MapPut("/automatic-refresh",async(Guid storeId,SetAutomaticRefresh body,HttpContext c,StoreService stores,IAutomaticRefreshRepository refresh,CancellationToken ct)=>

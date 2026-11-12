@@ -38,7 +38,7 @@ test(
       import { ImportJobsPanel } from "./src/stores/importing/ImportJobsPanel";
       const root = createRoot(document.getElementById("root"));
       let generation = 0;
-      window.showJobs = (job, holdCancel = false) => {
+      window.showJobs = (job, holdCancel = false, autoResume = false) => {
         window.jobs = [job]; window.published = 0; window.resumed = 0; window.expired = 0; window.retryCalls = 0;
         const client = {
           importJobs: async () => window.jobs,
@@ -49,7 +49,7 @@ test(
           }
         };
         root.render(<ImportJobsPanel key={++generation} client={client} store={{ id: job.storeId, version: 0 }}
-          watchId={null} revision={0} disabled={false} onResume={() => window.resumed++}
+          watchId={autoResume ? job.id : null} autoResume={autoResume} revision={0} disabled={false} onResume={() => window.resumed++}
           onPublished={async () => { window.published++; }} onSessionExpired={() => window.expired++} />);
       };
       window.closeJobs = () => root.render(<div>Başka mağaza</div>);
@@ -89,6 +89,16 @@ test(
         await page.getByRole("button", { name: /Aktarım geçmişi/ }).click();
         await page.getByText("Otomatik · Son 60 günde aktarılacak gerçek sipariş yok", { exact: true }).waitFor();
         assert.equal(await page.getByText(/tamamlanamadı/i).count(), 0);
+      });
+      await t.test("istenen Shopify önizlemesi hazır olunca açılır; dosya ve rapor kendiliğinden yayımlanmaz", async () => {
+        await page.evaluate(value => window.showJobs(value, false, true), {
+          ...job,status:"ready",preview:{...job.preview,source:{kind:"shopify"}},
+        });
+        await page.waitForFunction(()=>window.resumed===1);
+        assert.equal(await page.evaluate(()=>window.published),0);
+        await page.evaluate(value=>window.showJobs(value,false,true),{...job,status:"ready"});
+        await page.getByText("Hazır bir dosyan var",{exact:true}).waitFor();
+        assert.equal(await page.evaluate(()=>window.resumed),0);
       });
       await t.test("Shopify hazırlığı rapor yayımlamaz ve hazır önizleme inceleme bekler", async () => {
         const source = {kind:"shopify",shopDomain:"demo.myshopify.com",windowStart:"2026-10-01T10:00:00Z",windowEnd:"2026-10-31T10:00:00Z",fetchedAt:"2026-10-31T10:01:00Z"};

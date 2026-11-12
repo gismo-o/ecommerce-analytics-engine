@@ -124,7 +124,9 @@ public static class StorePlatform
         services.AddHostedService<ShopifyMaintenanceWorker>();
         services.AddScoped<CsvImportService>();
         services.AddScoped<ImportJobService>();
-        services.AddScoped<IImportJobRepository, ImportJobRepository>();
+        services.AddScoped<ImportJobRepository>();
+        services.AddScoped<IImportJobRepository>(p => p.GetRequiredService<ImportJobRepository>());
+        services.AddScoped<IShopifyReportPreparation>(p => p.GetRequiredService<ImportJobRepository>());
         services.AddScoped<IImportDispatchQueue, ImportDispatchQueue>();
         services.AddScoped<ImportJobDispatcher>();
         services.AddOptions<ImportJobOptions>().Configure(o =>
