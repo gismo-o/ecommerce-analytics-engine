@@ -33,6 +33,8 @@ public static class StorePlatform
         var services = builder.Services;
         var local = builder.Environment.IsDevelopment() || builder.Environment.IsEnvironment("Testing");
         var keys = services.AddDataProtection().SetApplicationName("CommerceAnalytics.Stores.v1");
+        if (local && !string.IsNullOrWhiteSpace(builder.Configuration["StoreAccounts:KeyRingPath"]))
+            keys.PersistKeysToFileSystem(new DirectoryInfo(builder.Configuration["StoreAccounts:KeyRingPath"]!));
         if (!local)
         {
             var path = builder.Configuration["StoreAccounts:KeyRingPath"];

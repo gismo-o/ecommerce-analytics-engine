@@ -1,0 +1,35 @@
+# Yalnızca bu bilgisayarda çalışan, ücretli servis gerektirmeyen geliştirme ortamı.
+# Parolalar scripts/run-local.mjs tarafından özel dosyadan okunur; buraya yazılmaz.
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: ecommerce_analytics
+      POSTGRES_USER: commerce_local_admin
+      POSTGRES_PASSWORD: ${LOCAL_POSTGRES_PASSWORD:?Yerel başlatıcıyı kullan}
+    ports:
+      - "127.0.0.1:55433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U commerce_local_admin -d ecommerce_analytics"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+  mailpit:
+    image: axllent/mailpit:v1.33.0
+    command: ["--disable-version-check", "--allowed-hosts", "localhost,127.0.0.1"]
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+    environment:
+      MP_MAX_MESSAGES: "100"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+      start_period: 3s
+volumes:
+  postgres_data:
