@@ -11,7 +11,7 @@ const require=createRequire(join(root,"mobile/ECommerceAnalytics.Mobile/package.
 const { chromium }=require("playwright");
 const artifacts=join(root,"artifacts/local-development");
 // Bu test yalnızca önceden açılmış yerel geliştirme ortamını kullanır.
-for(const address of ["http://127.0.0.1:5156/health/ready","http://127.0.0.1:8025/readyz","http://127.0.0.1:8081/"])
+for(const address of ["http://127.0.0.1:5156/health/ready","http://127.0.0.1:8026/readyz","http://127.0.0.1:8081/"])
   assert.equal((await fetch(address,{signal:AbortSignal.timeout(3000)})).ok,true,"Önce node scripts/run-local.mjs start çalışmalı.");
 await mkdir(artifacts,{recursive:true});
 const browser=await chromium.launch();
@@ -28,9 +28,9 @@ try {
   await page.getByRole("button",{name:"Hesabımı oluştur",exact:true}).click();
   let message;
   for(let n=0;n<60;n++) {
-    const list=await (await fetch("http://127.0.0.1:8025/api/v1/messages")).json();
+    const list=await (await fetch("http://127.0.0.1:8026/api/v1/messages")).json();
     const hit=list.messages.find(m=>m.To.some(to=>to.Address===email));
-    if(hit){message=await(await fetch("http://127.0.0.1:8025/api/v1/message/"+hit.ID)).json();break;}
+    if(hit){message=await(await fetch("http://127.0.0.1:8026/api/v1/message/"+hit.ID)).json();break;}
     await delay(500);
   }
   assert.ok(message,"Doğrulama e-postası yerel kutuya ulaşmalı.");

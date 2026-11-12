@@ -2,7 +2,7 @@
 
 ## Ücretli servis olmadan başlat
 
-Node.js 24, .NET 10 SDK ve yerel Docker hazırken `node scripts/run-local.mjs start` komutunu çalıştır. Mağazam `http://localhost:8081`, test posta kutusu `http://localhost:8025` adresinde açılır. [Tek komutlu kurulum, ücretsiz webhook denemesi ve yerel testler](docs/operations/local-development.md).
+Node.js 24, .NET 10 SDK ve yerel Docker hazırken `node scripts/run-local.mjs start` komutunu çalıştır. Mağazam `http://localhost:8081`, test posta kutusu `http://localhost:8026` adresinde açılır. [Tek komutlu kurulum, ücretsiz webhook denemesi ve yerel testler](docs/operations/local-development.md).
 
 C#/.NET 10, PostgreSQL 18 ve Blazor ile geliştirilen e-ticaret analitik projesi.
 Tamamlanmış siparişlerden gelir, ürün/kategori performansı, müşteri RFM segmentleri

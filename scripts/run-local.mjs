@@ -7,6 +7,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
 import { loadLocalSettings, loadLocalShopify, localEnvironment, adminConnection } from "./lib/local-settings.mjs";
+import { localInvocation } from "./lib/local-process.mjs";
 import { createLocalWebServer } from "./lib/local-web.mjs";
 
 const root=resolve(dirname(fileURLToPath(import.meta.url)),"..");
@@ -35,8 +36,8 @@ function dockerHost() {
 }
 const composeArgs=["compose","--project-name","commerce-local-free","--file",join(root,"compose.local.yaml")];
 async function run(executable,args,{env=dockerEnvironment,input,quiet=false,allowFailure=false,cwd=root}={}) {
-  const isNpm=executable==="npm" && process.platform==="win32";
-  const child=spawn(executable,args,{cwd,env,shell:isNpm,stdio:["pipe","pipe","pipe"],signal:controller.signal});
+  const invocation=localInvocation(executable,args,{environment:env});
+  const child=spawn(invocation.executable,invocation.args,{cwd,env,shell:invocation.shell,stdio:["pipe","pipe","pipe"],signal:controller.signal});
   children.add(child);child.once("exit",()=>children.delete(child));child.once("error",()=>{if(!child.pid) children.delete(child);});let output="";
   const append=chunk=>{ output=(output+chunk.toString()).slice(-32000); if(!quiet) process.stdout.write(safeMessage(chunk.toString())); };
   child.stdout.on("data",append);child.stderr.on("data",append);
@@ -138,7 +139,7 @@ try {
       }
       if(!ready) throw new Error("API henüz hazır değil. Yerel Docker ve veritabanı izinlerini kontrol et.");
       web=createLocalWebServer(join(mobile,"dist"));web.listen(8081,"127.0.0.1");await once(web,"listening");
-      console.log("Hazır. Mağazam: http://localhost:8081\nTest e-postaları: http://localhost:8025\nDışarıya e-posta gönderilmez.\nCtrl+C API ve web ekranını durdurur. Veritabanı/posta kutusu için: node scripts/run-local.mjs stop");
+      console.log("Hazır. Mağazam: http://localhost:8081\nTest e-postaları: http://localhost:8026\nDışarıya e-posta gönderilmez.\nCtrl+C API ve web ekranını durdurur. Veritabanı/posta kutusu için: node scripts/run-local.mjs stop");
       console.log(shopify ? "Shopify yerel denemesi açık. Tünel adımları: docs/operations/local-development.md" : "Shopify kapalı. İsteğe bağlı ücretsiz deneme: docs/operations/local-development.md");
       const [code]=await apiExited;children.delete(api);if(!shuttingDown) throw new Error("API durdu (kod "+code+"). "+safeMessage(apiOutput));
     }

@@ -76,6 +76,7 @@ test("Dış veritabanı, posta ve Shopify ayarları yerel çalışmaya taşınma
   assert.match(env.ConnectionStrings__AnalyticsDb, /^Host=127\.0\.0\.1;Port=55433;Database=ecommerce_analytics;Username=commerce_local_runtime;/);
   assert.ok(env.ConnectionStrings__AnalyticsDb.includes(values.runtimePassword));
   assert.ok(!Object.values(env).includes(values.adminPassword));
+  assert.equal(env.AccountMail__Port, "1026");
   assert.equal(env.AccountMail__Host, "127.0.0.1"); assert.equal(env.AccountMail__Tls, "None");
   assert.equal(env.AccountMail__Username, ""); assert.equal(env.AccountMail__Password, "");
   assert.equal(env.Shopify__Enabled, "false"); assert.equal(env.Shopify__WebhooksEnabled, "false"); assert.equal(env.Shopify__PrivacyEnabled, "false");
