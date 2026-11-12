@@ -27,8 +27,8 @@ test(
       window.started="";window.navigation="";window.disconnected=0;window.expired=0;window.orderStarts=0;window.prepared=0;
       let connection=connected?{provider:"shopify",status,shopDomain:"demo.myshopify.com",shopName:"Deneme mağazası",currency:"TRY",timeZone:"Europe/Istanbul",verifiedAt:"2026-11-06T12:00:00Z",orderSyncSupported:true}:null;
       const client={shopifyConnection:async()=>{if(fail)throw new Error("raw-secret-transport");return {available,connection};},startShopify:async(_s,shop)=>{window.started=shop;return "https://demo.myshopify.com/admin/oauth/authorize?client_id=public";},
-        prepareShopifyOrders:async()=>{window.orderStarts++;return {id:"job-a",status:"preparing"};},verifyShopify:async()=>connection,disconnectShopify:async()=>{window.disconnected++;connection={...connection,status:"disconnected"};}};
-      root.render(<ShopifyConnectionCard key={++generation} client={client} store={{id:"store-a"}} disabled={false} onAuthorize={(url)=>{window.navigation=url;}} onImportStarted={()=>window.prepared++} onSessionExpired={()=>window.expired++}/>);
+        prepareShopifyReport:async()=>{window.orderStarts++;return {store:{id:"store-a",version:1,currency:"TRY",timeZone:"Europe/Istanbul"},job:{id:"job-a",status:"preparing"}};},verifyShopify:async()=>connection,disconnectShopify:async()=>{window.disconnected++;connection={...connection,status:"disconnected"};}};
+      root.render(<ShopifyConnectionCard key={++generation} client={client} store={{id:"store-a",version:1,currency:"TRY",timeZone:"Europe/Istanbul"}} disabled={false} onAuthorize={(url)=>{window.navigation=url;}} onImportStarted={()=>window.prepared++} onSessionExpired={()=>window.expired++}/>);
     };
   `,
       },

@@ -17,9 +17,9 @@ test("Shopify geçmişi kapsamı açıklar ve boş mağazanın ayarları tek iş
     const root=createRoot(document.getElementById("root"));
     const source={kind:"shopify",shopDomain:"demo.myshopify.com",windowStart:"2026-09-12T10:00:00Z",windowEnd:"2026-11-11T10:00:00Z",fetchedAt:"2026-11-11T10:01:00Z",historyStart:"2026-08-01T10:00:00Z"};
     const settings={id:"store",version:0,currency:"TRY",timeZone:"Europe/Istanbul"};
-    window.adoptions=0;
+    window.adoptions=0;window.preparations=0;
     const client={shopifyConnection:async()=>({available:true,connection:{provider:"shopify",status:"connected",shopDomain:source.shopDomain,currency:"TRY",timeZone:"Europe/Istanbul",orderSyncSupported:true}}),
-      useShopifySettings:async()=>{window.adoptions++;return settings;}};
+      prepareShopifyReport:async()=>{window.adoptions++;window.preparations++;return {store:settings,job:{id:"first-report",status:"preparing"}};}};
     function App(){const[store,setStore]=useState({...settings,currency:"USD",timeZone:"America/New_York"});
       return <div style={{padding:16,fontFamily:"Arial,sans-serif"}}><h1>Mağazam</h1>
         <ImportSourceNotice source={source} timeZone="Europe/Istanbul"/>
@@ -45,12 +45,12 @@ test("Shopify geçmişi kapsamı açıklar ve boş mağazanın ayarları tek iş
       await page.getByText(/Bu tutar kâr veya nakit akışı değildir/).waitFor();
       await page.getByRole("button",{name:"Hesaplama ayrıntılarını kapat",exact:true}).click();
     });
-    await t.test("ayarlar onaydan önce değişmez, tek tıklamadan sonra aktarım açılır",async()=>{
+    await t.test("ayarlar yalnızca hazırlık onayıyla alınır ve aynı işlem siparişleri hazırlar",async()=>{
       assert.equal(await page.evaluate(()=>window.adoptions),0);
-      assert.equal(await page.getByRole("button",{name:"Siparişleri getir",exact:true}).count(),0);
-      await page.getByRole("button",{name:"Shopify ayarlarını kullan",exact:true}).click();
-      await page.getByRole("button",{name:"Siparişleri getir",exact:true}).waitFor();
-      assert.equal(await page.evaluate(()=>window.adoptions),1);
+      assert.equal(await page.getByRole("button",{name:"Shopify ayarlarını kullan",exact:true}).count(),0);
+      await page.getByRole("button",{name:"İlk raporumu hazırla",exact:true}).click();
+      await page.getByText(/Siparişler sunucuda hazırlanıyor/).waitFor();
+      assert.equal(await page.evaluate(()=>window.adoptions),1);assert.equal(await page.evaluate(()=>window.preparations),1);
       const artifacts=resolve(mobile,"../../artifacts/import-ux");await mkdir(artifacts,{recursive:true});
       await page.screenshot({path:resolve(artifacts,"shopify-history.png"),fullPage:true});
       assert.deepEqual(errors,[]);
