@@ -32,6 +32,7 @@ import { money, monthName } from "../data";
 import type { Report } from "../types";
 import { AccountAccess } from "../accounts/AccountAccess";
 import { sampleSales, salesTemplate as template } from "./template";
+import { CsvUploadSection } from "./importing/CsvUploadSection";
 import { CsvMappingEditor } from "./importing/CsvMappingEditor";
 import { ImportCheck } from "./importing/ImportControls";
 import { ImportJobsPanel } from "./importing/ImportJobsPanel";
@@ -610,6 +611,27 @@ export function StoreWorkspace({
                   />
                 </View>
                 <View style={!dataTab && { display: "none" }}>
+                    {client ? (
+                      <ShopifyConnectionCard
+                        key={`connection:${account.id}:${store.id}:${base}`}
+                        client={client}
+                        store={store}
+                        disabled={busy}
+                        onSessionExpired={expireSession}
+                        onImportStarted={(job) => {
+                          setWatchJobId(job.id);
+                          setJobsRevision((n) => n + 1);
+                        }}
+                        onStoreUpdated={(updated) => { setStore(updated); setStores(items => items.map(item => item.id === updated.id ? updated : item)); }}
+                        onPilotAvailability={setPilotAvailable}
+                        onAuthorize={(url) => {
+                          if (Platform.OS === "web")
+                            window.location.assign(url);
+                        }}
+                      />
+                    ) : null}
+                </View>
+                <View style={!dataTab && { display: "none" }}>
                 {client && (
                   <ImportJobsPanel
                     key={`${account.id}:${store.id}`}
@@ -636,25 +658,7 @@ export function StoreWorkspace({
                 {client && <View style={!dataTab && { display: "none" }}><ShopifyPrivacyPanel key={`privacy:${account.id}:${store.id}:${base}`} client={client} store={store} onSessionExpired={expireSession} onDataChanged={privacyChanged} /></View>}
                 {dataTab ? (
                   <>
-                    {client ? (
-                      <ShopifyConnectionCard
-                        key={`connection:${account.id}:${store.id}:${base}`}
-                        client={client}
-                        store={store}
-                        disabled={busy}
-                        onSessionExpired={expireSession}
-                        onImportStarted={(job) => {
-                          setWatchJobId(job.id);
-                          setJobsRevision((n) => n + 1);
-                        }}
-                        onStoreUpdated={(updated) => { setStore(updated); setStores(items => items.map(item => item.id === updated.id ? updated : item)); }}
-                        onPilotAvailability={setPilotAvailable}
-                        onAuthorize={(url) => {
-                          if (Platform.OS === "web")
-                            window.location.assign(url);
-                        }}
-                      />
-                    ) : null}
+                    <CsvUploadSection key={`csv:${account.id}:${store.id}`} hasWork={!!pendingFile || !!preview && preview.source?.kind !== "shopify"} disabled={busy}>
                     {pendingFile || preview ? (
                       <Pressable
                         accessibilityRole="button"
@@ -769,6 +773,7 @@ export function StoreWorkspace({
                       />
                     ) : null}
                     <ImportErrors errors={rowErrors} />
+                    </CsvUploadSection>
                     {preview ? (
                       <View style={s.card}>
                         <Text style={s.heading}>Sonucu kontrol et</Text>

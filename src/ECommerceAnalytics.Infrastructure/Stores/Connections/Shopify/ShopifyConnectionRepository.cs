@@ -163,7 +163,8 @@ public sealed class ShopifyConnectionRepository(DatabaseConnectionFactory factor
             return (JsonSerializer.Deserialize<ShopifyTokenGrant>(Protector(owner,store,row.ShopDomain).Unprotect(row.ProtectedCredentials!),Json)
                 ?? throw new CryptographicException()) with { AccessExpiresAt=row.AccessExpiresAt!.Value,RefreshExpiresAt=row.RefreshExpiresAt!.Value };
         }
-        catch(Exception ex) when(ex is CryptographicException or JsonException or ArgumentException) { throw ShopifySecurity.Reconnect(); }
+        catch(Exception ex) when(ex is CryptographicException or JsonException or ArgumentException)
+        { throw new StoreFlowException(503,"shopify_protection","Shopify bağlantı bilgileri güvenle okunamadı. Mevcut bağlantın korundu; sunucu ayarlarını kontrol et."); }
     }
     private IDataProtector Protector(string owner,Guid store,string domain)=>protection.CreateProtector("Commerce.Shopify.Credentials.v1",options.Value.ClientId,owner,store.ToString("N"),domain);
     private string Protect(string owner,Guid store,string domain,ShopifyTokenGrant grant)

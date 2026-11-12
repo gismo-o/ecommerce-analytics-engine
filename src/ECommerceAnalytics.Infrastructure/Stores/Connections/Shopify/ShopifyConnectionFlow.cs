@@ -76,13 +76,8 @@ public sealed class ShopifyConnectionFlow(ShopifyConnectionRepository repository
             await ShopifyConnectionRepository.ClearAsync(lease,owner,store,"reconnect_required",ct);
             await lease.Tx.CommitAsync(ct);throw ShopifySecurity.Reconnect();
         }
-        ShopifyTokenGrant current;
-        try { current=repository.Unprotect(owner,store,row); }
-        catch(StoreFlowException)
-        {
-            await ShopifyConnectionRepository.ClearAsync(lease,owner,store,"reconnect_required",ct);
-            await lease.Tx.CommitAsync(ct);throw;
-        }
+        // Anahtar halkası veya uygulama ayarı düzeltilince mevcut şifreli bağlantı yeniden kullanılabilir.
+        var current=repository.Unprotect(owner,store,row);
         if(current.AccessExpiresAt<=clock.GetUtcNow().AddSeconds(60) || rejectedVersion==row.Version)
         {
             ShopifyTokenGrant renewed;

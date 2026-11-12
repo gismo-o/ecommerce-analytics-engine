@@ -98,6 +98,8 @@ try {
     } else {
       const volumes=await docker(["volume","ls","--format","{{.Name}}"],{quiet:true});
       const existingVolume=volumes.output.split(/\r?\n/).includes("commerce-local-free_postgres_data");
+      if(volumes.output.split(/\r?\n/).includes("ecommerce-analytics-engine_postgres_data"))
+        console.log("Eski geliştirme veritabanı da bulundu. Bu komut ayrı ortam açar; önceki Shopify bağlantın için: docs/operations/existing-shopify-recovery.md");
       settings=loadLocalSettings(stateDirectory,{allowCreate:!existingVolume});acquireLock();
       await assertPortFree(5156);await assertPortFree(8081);
       shopify=loadLocalShopify(stateDirectory);

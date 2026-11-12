@@ -22,10 +22,11 @@ test(
     import { createRoot } from "react-dom/client";
     import { ShopifyConnectionCard } from "./src/stores/connections/ShopifyConnectionCard";
     const root=createRoot(document.getElementById("root"));let generation=0;
-    window.showConnection=(connected=false,available=true)=>{
+    window.showConnection=(connected=false,available=true,status="connected",fail=false)=>{
+      window.enableService=()=>{available=true;};
       window.started="";window.navigation="";window.disconnected=0;window.expired=0;window.orderStarts=0;window.prepared=0;
-      let connection=connected?{provider:"shopify",status:"connected",shopDomain:"demo.myshopify.com",shopName:"Deneme mağazası",currency:"TRY",timeZone:"Europe/Istanbul",verifiedAt:"2026-11-06T12:00:00Z",orderSyncSupported:true}:null;
-      const client={shopifyConnection:async()=>({available,connection}),startShopify:async(_s,shop)=>{window.started=shop;return "https://demo.myshopify.com/admin/oauth/authorize?client_id=public";},
+      let connection=connected?{provider:"shopify",status,shopDomain:"demo.myshopify.com",shopName:"Deneme mağazası",currency:"TRY",timeZone:"Europe/Istanbul",verifiedAt:"2026-11-06T12:00:00Z",orderSyncSupported:true}:null;
+      const client={shopifyConnection:async()=>{if(fail)throw new Error("raw-secret-transport");return {available,connection};},startShopify:async(_s,shop)=>{window.started=shop;return "https://demo.myshopify.com/admin/oauth/authorize?client_id=public";},
         prepareShopifyOrders:async()=>{window.orderStarts++;return {id:"job-a",status:"preparing"};},verifyShopify:async()=>connection,disconnectShopify:async()=>{window.disconnected++;connection={...connection,status:"disconnected"};}};
       root.render(<ShopifyConnectionCard key={++generation} client={client} store={{id:"store-a"}} disabled={false} onAuthorize={(url)=>{window.navigation=url;}} onImportStarted={()=>window.prepared++} onSessionExpired={()=>window.expired++}/>);
     };
@@ -132,15 +133,54 @@ test(
         },
       );
       await t.test(
-        "sunucu yapılandırılmadıysa çalışmayan bağlantı düğmesi çıkmaz",
+        "sunucu hazır değilse Shopify alanı ve gerekçesi görünür kalır",
         async () => {
           await page.evaluate(() => window.showConnection(false, false));
-          await page
-            .getByRole("button", { name: "Shopify ile bağlan", exact: true })
-            .waitFor({ state: "detached" });
+          await page.getByText("Shopify mağazanı bağla",{exact:true}).waitFor();
+          await page.getByText(/Shopify bağlantı hizmeti şu anda hazır değil/).waitFor();
+          assert.equal(await page.getByRole("button",{name:"Shopify ile bağlan",exact:true}).isDisabled(),true);
+          await page.getByRole("button",{name:"Bağlantı durumunu yenile",exact:true}).click();
+          assert.equal(await page.evaluate(()=>window.started),"");
           assert.equal(await page.getByRole("textbox").count(), 0);
         },
       );
+      await t.test("hizmet açıldığında yenileme mağaza adresiyle bağlanmayı açar", async()=>{
+        await page.evaluate(()=>window.enableService());
+        await page.getByRole("button",{name:"Bağlantı durumunu yenile",exact:true}).click();
+        await page.getByLabel("Shopify mağaza adresi",{exact:true}).fill("demo.myshopify.com");
+        assert.equal(await page.getByRole("button",{name:"Shopify ile bağlan",exact:true}).isEnabled(),true);
+        assert.equal(await page.getByRole("textbox").count(),1);
+      });
+      await t.test("duraklatılan bağlantı gizlenmez ve aktifmiş gibi gösterilmez", async()=>{
+        await page.evaluate(()=>window.showConnection(true,false));
+        await page.getByText("Shopify bağlantın kayıtlı",{exact:true}).waitFor();
+        await page.getByText(/Kaydedilmiş bağlantın ve raporların korunuyor/).waitFor();
+        assert.equal(await page.getByRole("button",{name:"Siparişleri getir",exact:true}).count(),0);
+        assert.equal(await page.getByText("Shopify'a bağlı",{exact:true}).count(),0);
+      });
+      await t.test("yeniden izin gereken bağlantının sonraki adımı açıktır", async()=>{
+        await page.evaluate(()=>window.showConnection(true,true,"reconnect_required"));
+        await page.getByText("Shopify iznini yenile",{exact:true}).waitFor();
+        assert.equal(await page.getByRole("textbox").count(),1);
+        assert.equal(await page.getByRole("button",{name:"Shopify ile bağlan",exact:true}).isEnabled(),true);
+        assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+        await page.screenshot({path:resolve(artifacts,"shopify-reconnect.png"),fullPage:true});
+      });
+      await t.test("bekleyen izin sırasında ikinci bağlantı başlatılmaz", async()=>{
+        await page.evaluate(()=>window.showConnection(true,true,"connecting"));
+        await page.getByText("Shopify izni bekleniyor",{exact:true}).waitFor();
+        assert.equal(await page.getByRole("textbox").count(),0);
+        assert.equal(await page.getByRole("button",{name:"Shopify ile bağlan",exact:true}).count(),0);
+        await page.getByRole("button",{name:"Bağlantı durumunu yenile",exact:true}).click();
+        assert.equal(await page.evaluate(()=>window.started),"");
+      });
+      await t.test("yükleme hatası boş alan veya teknik hata yerine tekrar deneme sunar", async()=>{
+        await page.evaluate(()=>window.showConnection(false,true,"connected",true));
+        await page.getByText("Shopify bağlantısı",{exact:true}).waitFor();
+        await page.getByText("Shopify bağlantısına ulaşılamadı. Tekrar deneyebilirsin.",{exact:true}).waitFor();
+        assert.equal(await page.getByText("raw-secret-transport").count(),0);
+        await page.getByRole("button",{name:"Bağlantı bilgisini tekrar yükle",exact:true}).click();
+      });
     } finally {
       await browser.close();
       server.closeAllConnections();

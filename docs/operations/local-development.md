@@ -2,6 +2,10 @@
 
 Bu yol geliştirme ve deneme içindir. Sunucu, alan adı, gerçek e-posta gönderimi, ödeme sağlayıcısı veya uygulama mağazası hesabı satın almayı gerektirmez. Mevcut bilgisayarın ve internet bağlantın kullanılır. Gerçek müşterilere sürekli hizmet verme kapasitesi bu kurulumun kapsamı dışındadır.
 
+## Daha önce Shopify bağladıysan
+
+Bu başlatıcı ayrı bir geliştirme veritabanı kullanır ve önceki PowerShell ayarlarını devralmaz. Eski bağlantının kaybolmuş gibi görünmemesi için önce [mevcut Shopify bağlantısına dönüş](existing-shopify-recovery.md) adımlarını uygula. Aynı Shopify uygulamasını ve eski anahtar halkasını kullan; yeniden hesap/mağaza oluşturarak eski veriyi taşımaya çalışma.
+
 ## İlk açılış
 
 Gerekenler: Node.js 24, `global.json` ile eşleşen .NET 10 SDK ve Compose eklentisiyle çalışan yerel Docker. Docker Engine ücretsiz kullanılabilir; Docker Desktop kullanıyorsan kendi kullanım koşullarına uygunluğunu kontrol et. Yeni paket indirmeleri npm/NuGet ve Docker'ın olağan ücretsiz kaynaklarını kullanır; araç ücretli bir plana geçmez.
