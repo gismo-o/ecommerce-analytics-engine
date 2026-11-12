@@ -32,7 +32,7 @@ import { money, monthName } from "../data";
 import type { Report } from "../types";
 import { AccountAccess } from "../accounts/AccountAccess";
 import { sampleSales, salesTemplate as template } from "./template";
-import { CsvUploadSection } from "./importing/CsvUploadSection";
+import { SalesPlatformPicker, type SalesPlatformSelection } from "./connections/SalesPlatformPicker";
 import { CsvMappingEditor } from "./importing/CsvMappingEditor";
 import { ImportCheck } from "./importing/ImportControls";
 import { ImportJobsPanel } from "./importing/ImportJobsPanel";
@@ -138,6 +138,8 @@ export function StoreWorkspace({
   const [stores, setStores] = useState<Store[]>([]);
   const [creating, setCreating] = useState(false);
   const [store, setStore] = useState<Store | null>(null);
+  const [selectedPlatform, setSelectedPlatform] = useState<SalesPlatformSelection>("initial");
+  useEffect(() => setSelectedPlatform("initial"), [client, account?.id, store?.id]);
   const [report, setReport] = useState<Report | null>(null);
   const [pilotAvailable, setPilotAvailable] = useState(false);
   const [pilotReport, setPilotReport] = useState<ShopifyTestReport | null>(null);
@@ -182,6 +184,8 @@ export function StoreWorkspace({
     name: string;
   } | null>(null);
   const fileSequence = useRef(0);
+  const effectivePlatform: SalesPlatformSelection = pendingFile || (preview && preview.source?.kind !== "shopify")
+    ? "csv" : preview?.source?.kind === "shopify" ? "shopify" : selectedPlatform;
   const [rowErrors, setRowErrors] = useState<ApiError["errors"]>([]);
   const [acknowledged, setAcknowledged] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -610,7 +614,17 @@ export function StoreWorkspace({
                     }}
                   />
                 </View>
-                <View style={!dataTab && { display: "none" }}>
+                {client && (
+                  <View style={!dataTab && { display: "none" }}>
+                    <SalesPlatformPicker
+                      key={`platforms:${account.id}:${store.id}:${base}`}
+                      client={client} store={store} selection={effectivePlatform}
+                      onSelect={setSelectedPlatform} locked={busy || !!pendingFile || !!preview}
+                      onSessionExpired={expireSession}
+                    />
+                  </View>
+                )}
+                <View style={(!dataTab || effectivePlatform !== "shopify") && { display: "none" }}>
                     {client ? (
                       <ShopifyConnectionCard
                         key={`connection:${account.id}:${store.id}:${base}`}
@@ -658,7 +672,7 @@ export function StoreWorkspace({
                 {client && <View style={!dataTab && { display: "none" }}><ShopifyPrivacyPanel key={`privacy:${account.id}:${store.id}:${base}`} client={client} store={store} onSessionExpired={expireSession} onDataChanged={privacyChanged} /></View>}
                 {dataTab ? (
                   <>
-                    <CsvUploadSection key={`csv:${account.id}:${store.id}`} hasWork={!!pendingFile || !!preview && preview.source?.kind !== "shopify"} disabled={busy}>
+                    <View style={effectivePlatform !== "csv" && { display: "none" }}>
                     {pendingFile || preview ? (
                       <Pressable
                         accessibilityRole="button"
@@ -773,7 +787,7 @@ export function StoreWorkspace({
                       />
                     ) : null}
                     <ImportErrors errors={rowErrors} />
-                    </CsvUploadSection>
+                    </View>
                     {preview ? (
                       <View style={s.card}>
                         <Text style={s.heading}>Sonucu kontrol et</Text>

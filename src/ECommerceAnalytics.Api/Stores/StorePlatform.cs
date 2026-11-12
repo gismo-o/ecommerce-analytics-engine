@@ -94,6 +94,7 @@ public static class StorePlatform
         services.AddScoped<IStoreRepository, StoreRepository>();
         services.AddScoped<StoreService>();
         services.AddScoped<StoreConnectionService>();
+        services.AddScoped<ISalesPlatformCatalog, SalesPlatformCatalog>();
         services.AddScoped<ShopifyConnectionFlow>();
         services.AddScoped<IShopifyConnectionFlow>(p => p.GetRequiredService<ShopifyConnectionFlow>());
         services.AddScoped<ShopifyOrderReader>();
