@@ -4,6 +4,8 @@
 
 Node.js 24, .NET 10 SDK ve yerel Docker hazırken `node scripts/run-local.mjs start` komutunu çalıştır. Mağazam `http://localhost:8081`, test posta kutusu `http://localhost:8026` adresinde açılır. [Tek komutlu kurulum, ücretsiz webhook denemesi ve yerel testler](docs/operations/local-development.md).
 
+Shopify bağlantısı görünmüyorsa önce `node scripts/run-local.mjs doctor` çalıştır. Eski/yeni yerel ortamı, kayıt sayılarını ve anahtarların varlığını sırları göstermeden kontrol eder; veri veya ayar değiştirmez.
+
 C#/.NET 10, PostgreSQL 18 ve Blazor ile geliştirilen e-ticaret analitik projesi.
 Tamamlanmış siparişlerden gelir, ürün/kategori performansı, müşteri RFM segmentleri
 ve cohort retention hesaplar. SQL doğruluğunu referans veriyle, optimizasyon

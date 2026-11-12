@@ -2,19 +2,21 @@ import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { createServer } from "node:net";
 import { chmodSync, existsSync, lstatSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
 import { loadLocalSettings, loadLocalShopify, localEnvironment, adminConnection } from "./lib/local-settings.mjs";
 import { localInvocation } from "./lib/local-process.mjs";
 import { createLocalWebServer } from "./lib/local-web.mjs";
+import { localDockerEnvironment, localDockerHost } from "./lib/local-docker.mjs";
+import { diagnoseLocalEnvironment, formatLocalDiagnosis } from "./lib/local-doctor.mjs";
 
 const root=resolve(dirname(fileURLToPath(import.meta.url)),"..");
 const stateDirectory=join(root,".store-keys","local-development");
 const command=process.argv[2] ?? "start";
-if(!["start","stop","doctor"].includes(command) || process.argv.length>3) {
-  console.error("Kullanım: node scripts/run-local.mjs [start|stop|doctor]");process.exit(1);
+const jsonDoctor = command === "doctor" && process.argv[3] === "--json";
+if(!["start","stop","doctor"].includes(command) || process.argv.length > (jsonDoctor ? 4 : 3)) {
+  console.error("Kullanım: node scripts/run-local.mjs [start|stop|doctor [--json]]");process.exit(1);
 }
 const controller=new AbortController();
 const children=new Set();let lockOwned=false;let web;let settings;let shopify;let shuttingDown=false;let cleanupPromise;
@@ -24,16 +26,7 @@ function safeMessage(value) {
   for(const secret of [...Object.values(settings ?? {}), shopify?.Shopify__ClientSecret ?? ""].filter(v=>typeof v==="string" && v.length>0)) message=message.replaceAll(secret,"[gizli]");
   return message.slice(-4000);
 }
-const dockerEnvironment={...process.env};
-for(const key of ["DOCKER_HOST","DOCKER_CONTEXT","DOCKER_TLS","DOCKER_TLS_VERIFY","DOCKER_CERT_PATH"]) delete dockerEnvironment[key];
-function dockerHost() {
-  if(process.platform==="win32") return "npipe:////./pipe/docker_engine";
-  const sockets=["/var/run/docker.sock",join(homedir(),".docker","run","docker.sock")];
-  if(process.env.XDG_RUNTIME_DIR) sockets.push(join(process.env.XDG_RUNTIME_DIR,"docker.sock"));
-  const found=sockets.find(path=>{try{return lstatSync(path).isSocket() || lstatSync(path).isSymbolicLink();}catch{return false;}});
-  if(!found) throw new Error("Yerel Docker soketi bulunamadı. Docker Engine veya Docker Desktop'ı başlat.");
-  return "unix://"+found;
-}
+const dockerEnvironment=localDockerEnvironment();
 const composeArgs=["compose","--project-name","commerce-local-free","--file",join(root,"compose.local.yaml")];
 async function run(executable,args,{env=dockerEnvironment,input,quiet=false,allowFailure=false,cwd=root}={}) {
   const invocation=localInvocation(executable,args,{environment:env});
@@ -82,9 +75,9 @@ function cleanup() {
   return cleanupPromise;
 }
 for(const signal of ["SIGINT","SIGTERM"]) process.once(signal,()=>{ void cleanup().then(()=>process.exit(0)); });
-try {
+async function executeLocalCommand() {
   if(Number(process.versions.node.split(".")[0])<24) throw new Error("Node.js 24 veya üzeri gerekli.");
-  const host=dockerHost();
+  const host=localDockerHost();
   const docker=(args,options)=>run("docker",["--host="+host,...args],options);
   await docker(["info","--format","{{.ServerVersion}}"],{quiet:true});
   if(command==="stop") {
@@ -93,9 +86,6 @@ try {
     console.log("Yerel veritabanı ve posta kutusu durdu. Veriler ve anahtarlar korundu.");
   } else {
     await run("dotnet",["--version"],{quiet:true});await run("npm",["--version"],{quiet:true});
-    if(command==="doctor") {
-      console.log("Node.js, .NET, npm ve yerel Docker erişimi hazır. Ücretli hizmet veya uzak workflow başlatılmadı.");
-    } else {
       const volumes=await docker(["volume","ls","--format","{{.Name}}"],{quiet:true});
       const existingVolume=volumes.output.split(/\r?\n/).includes("commerce-local-free_postgres_data");
       if(volumes.output.split(/\r?\n/).includes("ecommerce-analytics-engine_postgres_data"))
@@ -144,7 +134,13 @@ try {
       console.log("Hazır. Mağazam: http://localhost:8081\nTest e-postaları: http://localhost:8026\nDışarıya e-posta gönderilmez.\nCtrl+C API ve web ekranını durdurur. Veritabanı/posta kutusu için: node scripts/run-local.mjs stop");
       console.log(shopify ? "Shopify yerel denemesi açık. Tünel adımları: docs/operations/local-development.md" : "Shopify kapalı. İsteğe bağlı ücretsiz deneme: docs/operations/local-development.md");
       const [code]=await apiExited;children.delete(api);if(!shuttingDown) throw new Error("API durdu (kod "+code+"). "+safeMessage(apiOutput));
-    }
   }
+}
+try {
+  if(command === "doctor") {
+    const report = await diagnoseLocalEnvironment({ root });
+    console.log(jsonDoctor ? JSON.stringify(report, null, 2) : formatLocalDiagnosis(report));
+    if(!Object.values(report.tools).every(Boolean)) process.exitCode = 1;
+  } else await executeLocalCommand();
 } catch(error) { if(!shuttingDown) { console.error(safeMessage(error.message));process.exitCode=1; } }
 finally { await cleanup(); }

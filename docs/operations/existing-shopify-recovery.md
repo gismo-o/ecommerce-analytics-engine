@@ -4,7 +4,13 @@
 
 Bu rehber, eski Compose veritabanı ve aynı Windows kullanıcısının `%LOCALAPPDATA%\ASP.NET\DataProtection-Keys` klasörü korunmuşsa mevcut bağlantıya dönmek içindir. Eski Shopify uygulamasını, hesap/mağaza sahipliğini ve varsayılan anahtar halkasını kullanır. Mağaza, token veya anahtar XML dosyaları veritabanları arasında kopyalanmaz; yeni Shopify uygulaması veya mağazası oluşturulmaz.
 
-## Önce kaydı kontrol et
+## Önce tek komutla tanıla
+
+Proje klasöründe `node scripts/run-local.mjs doctor` çalıştır. Bu komut iki standart yerel ortamın Shopify bağlantı sayılarını, özel ayar durumunu ve anahtar dosyalarının varlığını sırları göstermeden kontrol eder. Veritabanını veya dosyaları değiştirmez; duran konteyneri başlatmaz. Çıktıda eski ortam için kayıt bulunduysa aşağıdaki mevcut ortam akışıyla devam et. Yeni ücretsiz ortamı açarak kayıt taşımaya çalışma.
+
+Eski veritabanı duruyorsa bu komut onu boş saymaz. Önce yerel Docker üzerinde eski Compose projesinin PostgreSQL'ini açıp tanılamayı yeniden çalıştır. Farklı Compose proje adı veya özel anahtar konumu kullandıysan aşağıdaki elle kontrol bu düzen için uyarlanmalıdır. Ayrıntılar: [yerel tanılama](local-development.md#shopify-bağlantısı-görünmüyorsa).
+
+## Gerektiğinde kaydı elle kontrol et
 
 Yeni PowerShell penceresinde proje klasöründen çalıştır:
 
