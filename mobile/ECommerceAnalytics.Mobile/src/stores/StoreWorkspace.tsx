@@ -150,6 +150,24 @@ export function StoreWorkspace({
   const [report, setReport] = useState<Report | null>(null);
   const [shopifyAvailable, setShopifyAvailable] = useState<boolean | null>(null);
   const [selectedPlatform, setSelectedPlatform] = useState<IntegrationPlatform>("trendyol");
+  const choosePlatform = React.useCallback(
+    (platform: IntegrationPlatform) => {
+      setSelectedPlatform(platform);
+      if (Platform.OS === "web" && store?.id) {
+        try { window.localStorage.setItem(`commerce.platform.${store.id}`, platform); } catch {}
+      }
+    },
+    [store?.id],
+  );
+  useEffect(() => {
+    if (Platform.OS !== "web" || !store?.id) return;
+    try {
+      const saved = window.localStorage.getItem(`commerce.platform.${store.id}`) as IntegrationPlatform | null;
+      if (saved && ["trendyol", "hepsiburada", "ikas", "woocommerce", "shopify", "etsy", "csv"].includes(saved)) {
+        setSelectedPlatform(saved);
+      }
+    } catch {}
+  }, [store?.id]);
   const [deleteAccountOpen, setDeleteAccountOpen] = useState(false);
   const [deletePassword, setDeletePassword] = useState("");
   const [pilotAvailable, setPilotAvailable] = useState(false);
@@ -654,7 +672,7 @@ export function StoreWorkspace({
                   <>
                     <StoreIntegrationsHub
                       selected={pendingFile || preview ? "csv" : selectedPlatform}
-                      onSelect={setSelectedPlatform}
+                      onSelect={choosePlatform}
                       shopifyAvailable={shopifyAvailable}
                     >
                       {client && !(pendingFile || preview) && selectedPlatform === "trendyol" ? (
@@ -755,7 +773,6 @@ export function StoreWorkspace({
                             store={store}
                             disabled={busy}
                             onAvailabilityChange={setShopifyAvailable}
-                            onConnected={() => setSelectedPlatform((prev) => (prev === "trendyol" ? "shopify" : prev))}
                             onSessionExpired={expireSession}
                             onImportStarted={(job) => {
                               setWatchJobId(job.id);
