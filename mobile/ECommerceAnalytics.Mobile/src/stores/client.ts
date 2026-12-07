@@ -97,6 +97,8 @@ export type SubscriptionView = {
   maxManualSnapshots: number;
   currentPeriodEnd?: string | null;
   plans: PlanDefinition[];
+  billingEnabled?: boolean;
+  checkoutUrls?: Record<string, string> | null;
 };
 export type WooCommerceConnectionView = {
   provider: string;

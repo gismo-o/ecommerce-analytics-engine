@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import type { StoreClient, SubscriptionView } from "../stores/client";
 
 export function SubscriptionCard({
@@ -54,11 +54,22 @@ export function SubscriptionCard({
                   {plan.maxStores} mağaza · {plan.maxSyncDays} gün senkronizasyon
                 </Text>
               </View>
-              <Text style={s.price}>
-                {plan.monthlyPriceTry === 0
-                  ? "Ücretsiz"
-                  : `₺${plan.monthlyPriceTry}/ay`}
-              </Text>
+              <View style={{ alignItems: "flex-end", gap: 4 }}>
+                <Text style={s.price}>
+                  {plan.monthlyPriceTry === 0
+                    ? "Ücretsiz"
+                    : `₺${plan.monthlyPriceTry}/ay`}
+                </Text>
+                {!current && sub.billingEnabled && sub.checkoutUrls?.[plan.code] ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => void Linking.openURL(sub.checkoutUrls![plan.code])}
+                    style={s.upgradeBtn}
+                  >
+                    <Text style={s.upgradeBtnText}>Yükselt</Text>
+                  </Pressable>
+                ) : null}
+              </View>
             </View>
           );
         })}
@@ -114,4 +125,11 @@ const s = StyleSheet.create({
   planName: { fontSize: 13, fontWeight: "700", color: "#12232B" },
   planMeta: { fontSize: 11, color: "#60747D" },
   price: { fontSize: 13, fontWeight: "800", color: "#12232B" },
+  upgradeBtn: {
+    backgroundColor: "#087F72",
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  upgradeBtnText: { fontSize: 11, fontWeight: "700", color: "#FFFFFF" },
 });

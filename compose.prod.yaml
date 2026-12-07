@@ -53,6 +53,12 @@ services:
       Shopify__ClientSecret: ${SHOPIFY_CLIENT_SECRET:-}
       Shopify__CallbackUrl: ${SHOPIFY_CALLBACK_URL:-}
       Shopify__PrivacyHashKey: ${SHOPIFY_PRIVACY_HASH_KEY:-}
+      Paddle__Enabled: ${PADDLE_ENABLED:-false}
+      Paddle__WebhookSecret: ${PADDLE_WEBHOOK_SECRET:-}
+      Paddle__ProPriceId: ${PADDLE_PRO_PRICE_ID:-}
+      Paddle__BusinessPriceId: ${PADDLE_BUSINESS_PRICE_ID:-}
+      Paddle__ProCheckoutUrl: ${PADDLE_PRO_CHECKOUT_URL:-}
+      Paddle__BusinessCheckoutUrl: ${PADDLE_BUSINESS_CHECKOUT_URL:-}
     volumes:
       - commerce_keyring:/var/lib/commerce/keyring
       - ${DATA_PROTECTION_CERT_HOST_DIR:-./.store-keys/prod-certs}:/var/lib/commerce/certs:ro
