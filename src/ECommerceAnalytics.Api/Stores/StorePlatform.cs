@@ -109,6 +109,7 @@ public static class StorePlatform
         services.AddOptions<PaddleOptions>().Bind(builder.Configuration.GetSection(PaddleOptions.Section));
         services.AddScoped<PaddleWebhookProcessor>();
         services.AddScoped<StoreConnectionService>();
+        services.AddScoped<ISalesPlatformCatalog, SalesPlatformCatalog>();
         services.AddScoped<ShopifyConnectionFlow>();
         services.AddScoped<IShopifyConnectionFlow>(p => p.GetRequiredService<ShopifyConnectionFlow>());
         services.AddScoped<ShopifyOrderReader>();
@@ -168,7 +169,9 @@ public static class StorePlatform
             .RedactLoggedHeaders(_ => true);
         services.AddScoped<CsvImportService>();
         services.AddScoped<ImportJobService>();
-        services.AddScoped<IImportJobRepository, ImportJobRepository>();
+        services.AddScoped<ImportJobRepository>();
+        services.AddScoped<IImportJobRepository>(p => p.GetRequiredService<ImportJobRepository>());
+        services.AddScoped<IShopifyReportPreparation>(p => p.GetRequiredService<ImportJobRepository>());
         services.AddScoped<IImportDispatchQueue, ImportDispatchQueue>();
         services.AddScoped<ImportJobDispatcher>();
         services.AddOptions<ImportJobOptions>().Configure(o =>

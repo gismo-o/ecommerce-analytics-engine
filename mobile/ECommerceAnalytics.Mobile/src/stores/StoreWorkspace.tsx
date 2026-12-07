@@ -147,6 +147,8 @@ export function StoreWorkspace({
   const [stores, setStores] = useState<Store[]>([]);
   const [creating, setCreating] = useState(false);
   const [store, setStore] = useState<Store | null>(null);
+  const [connectionBusy, setConnectionBusy] = useState(false);
+  useEffect(() => setConnectionBusy(false), [client, account?.id, store?.id]);
   const [report, setReport] = useState<Report | null>(null);
   const [shopifyAvailable, setShopifyAvailable] = useState<boolean | null>(null);
   const [selectedPlatform, setSelectedPlatform] = useState<IntegrationPlatform>("trendyol");
@@ -441,6 +443,7 @@ export function StoreWorkspace({
     setMessage(
       (job.result.alreadyPublished
         ? "Bu dosya zaten aktif. Satışlar çoğaltılmadı."
+        : job.preview.source?.kind === "shopify" ? "Shopify satışların alındı. Raporların hazır."
         : "Satış dosyan aktarıldı. Raporların hazır.") + memory,
     );
   }
@@ -643,6 +646,30 @@ export function StoreWorkspace({
                     }}
                   />
                 </View>
+                <View style={(dataTab || report?.source?.kind !== "shopify") && { display: "none" }}>
+                    {client ? (
+                      <ShopifyConnectionCard
+                        key={`connection-compact:${account.id}:${store.id}:${base}`}
+                        client={client}
+                        store={store}
+                        disabled={busy || !!pendingFile || !!preview}
+                        compact={true}
+                        onBusyChange={setConnectionBusy}
+                        onManageConnection={() => { choosePlatform("shopify"); setDataTab(true); }}
+                        onSessionExpired={expireSession}
+                        onImportStarted={(job) => {
+                          setWatchJobId(job.id);
+                          setJobsRevision((n) => n + 1);
+                        }}
+                        onStoreUpdated={(updated) => { setStore(updated); setStores(items => items.map(item => item.id === updated.id ? updated : item)); }}
+                        onPilotAvailability={setPilotAvailable}
+                        onAuthorize={(url) => {
+                          if (Platform.OS === "web")
+                            window.location.assign(url);
+                        }}
+                      />
+                    ) : null}
+                </View>
                 <View style={!dataTab && { display: "none" }}>
                 {client && (
                   <ImportJobsPanel
@@ -652,7 +679,8 @@ export function StoreWorkspace({
                     visiblePreviewId={preview?.jobId}
                     watchId={watchJobId}
                     revision={jobsRevision}
-                    disabled={busy}
+                    disabled={busy || connectionBusy}
+                    autoResume={dataTab && selectedPlatform === "shopify" && !pendingFile && !preview && !busy && !connectionBusy}
                     onPublished={importPublished}
                     onSessionExpired={expireSession}
                     onResume={(job) => {

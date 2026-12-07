@@ -2,6 +2,37 @@
 
 Bu yol geliştirme ve deneme içindir. Sunucu, alan adı, gerçek e-posta gönderimi, ödeme sağlayıcısı veya uygulama mağazası hesabı satın almayı gerektirmez. Mevcut bilgisayarın ve internet bağlantın kullanılır. Gerçek müşterilere sürekli hizmet verme kapasitesi bu kurulumun kapsamı dışındadır.
 
+## Daha önce Shopify bağladıysan
+
+Bu başlatıcı ayrı bir geliştirme veritabanı kullanır ve önceki PowerShell ayarlarını devralmaz. Eski bağlantının kaybolmuş gibi görünmemesi için önce [mevcut Shopify bağlantısına dönüş](existing-shopify-recovery.md) adımlarını uygula. Aynı Shopify uygulamasını ve eski anahtar halkasını kullan; yeniden hesap/mağaza oluşturarak eski veriyi taşımaya çalışma.
+
+## Shopify bağlantısı görünmüyorsa
+
+Proje klasöründe, uygulama açıkken veya kapalıyken çalıştır:
+
+```sh
+node scripts/run-local.mjs doctor
+```
+
+Komut araçları, özel ayar dosyalarının biçimini, eski/ayrılmış anahtar klasörlerindeki XML dosyalarının sayısını ve iki standart yerel PostgreSQL ortamındaki Shopify bağlantı sayılarını kontrol eder. Parola, token, anahtar XML içeriği, Client ID/Secret, tünel URL'si, mağaza alan adı veya hesap e-postası çıktıya yazılmaz. Özel ayar dosyaları yalnızca biçim kontrolü için okunur; anahtar XML içeriği hiç okunmaz. Docker inspect çıktısına PostgreSQL parolası alınmaz. Alt süreçlere yalnızca araçların ihtiyaç duyduğu ortam değişkenleri verilir.
+
+Tanılama ayar/anahtar üretmez, ACL veya dosya izinlerini düzeltmez, migration çalıştırmaz, konteyner başlatmaz/durdurmaz ve Shopify'a bağlanmaz. PostgreSQL sorguları `default_transaction_read_only=on`, bağlantı ve sorgu zaman aşımıyla çalışır. Duran, erişilemeyen veya farklı Compose kimliği taşıyan veritabanı boş sayılmaz. Docker'ın terminaldeki uzak endpoint/context/TLS ayarları bu komutta kullanılmaz.
+
+- Eski ortamda erişim kaydı varsa **mevcut bağlantıya dönüş** rehberini izletir.
+- İki ortamda kayıt varsa hesabı/ortamı belirlemeni ister; kayıtları birleştirmez.
+- Kayıt varken anahtar veya özel dosya eksikse yedeği geri getirmeyi önerir; yeni sır üretmez.
+- Ayarlar yalnızca PowerShell terminalindeyse ücretsiz başlatıcının bunları devralmadığını açıklar.
+
+Makine tarafından okunabilir, yine yalnızca özet içeren çıktı için:
+
+```sh
+node scripts/run-local.mjs doctor --json
+```
+
+Araç önkoşullarından biri hazır değilse çıkış kodu `1` olur; Shopify'ın isteğe bağlı kapalı olması tek başına hata kodu oluşturmaz. Çıktıdaki `valid`, ayar dosyasının biçiminin okunabildiğini belirtir; özellikle Windows ACL güvenliğine veya gerçek sağlayıcı erişimine ilişkin garanti değildir. Başlatıcının normal izin kontrolleri devam eder.
+
+Kapsam standart `commerce-local-free` ve `ecommerce-analytics-engine` Compose projeleriyle standart anahtar klasörleridir. Farklı proje adı veya özel anahtar yolu kullanıyorsan ayrıca incelenmelidir. “Bulunamadı” verinin silindiği anlamına gelmez. Kayıt/anahtar sayısı token'ın çözülebildiğini veya hâlâ geçerli olduğunu kanıtlamaz. Native Windows tanılaması geliştiricinin bilgisayarında ayrıca doğrulanmalıdır.
+
 ## İlk açılış
 
 Gerekenler: Node.js 24, `global.json` ile eşleşen .NET 10 SDK ve Compose eklentisiyle çalışan yerel Docker. Docker Engine ücretsiz kullanılabilir; Docker Desktop kullanıyorsan kendi kullanım koşullarına uygunluğunu kontrol et. Yeni paket indirmeleri npm/NuGet ve Docker'ın olağan ücretsiz kaynaklarını kullanır; araç ücretli bir plana geçmez.

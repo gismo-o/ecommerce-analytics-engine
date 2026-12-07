@@ -47,17 +47,20 @@ function validate(settings) {
       !secretNames.every(key => typeof settings[key] === "string" && /^[a-f0-9]{64}$/.test(settings[key]))) throw genericError();
   return settings;
 }
-function readPrivateJson(path, validator = validate) {
+function readPrivateJson(path, validator = validate, { harden = true } = {}) {
   const before = lstatSync(path);
   if (before.isSymbolicLink() || !before.isFile()) throw genericError();
   owned(before);
-  restrictWindowsAccess(path, false);
+  if (harden) restrictWindowsAccess(path, false);
   const descriptor = openSync(path, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
   try {
     const stat = fstatSync(descriptor);
     if (!stat.isFile() || stat.size > 4096 || stat.dev !== before.dev || stat.ino !== before.ino) throw genericError();
     owned(stat);
-    if (process.platform !== "win32") fchmodSync(descriptor, 0o600);
+    if (process.platform !== "win32") {
+      if (harden) fchmodSync(descriptor, 0o600);
+      else if ((stat.mode & 0o077) !== 0 || stat.nlink !== 1) throw genericError();
+    }
     try { return validator(JSON.parse(readFileSync(descriptor, "utf8"))); }
     catch { throw genericError(); }
   } finally { closeSync(descriptor); }
@@ -145,6 +148,23 @@ export function loadLocalShopify(directory) {
   else restrictWindowsAccess(location, true);
   try { return readPrivateJson(join(location, "shopify.json"), validateShopify); }
   catch (error) { if (error.code === "ENOENT") return null; throw error; }
+}
+
+export function inspectLocalConfiguration(directory) {
+  const location = resolve(directory);
+  const inspect = (name, validator) => {
+    try {
+      safeParents(location);
+      const stat = lstatSync(location);
+      if (stat.isSymbolicLink() || !stat.isDirectory()) throw genericError();
+      owned(stat);
+      if (process.platform !== "win32" && (stat.mode & 0o077) !== 0) throw genericError();
+      readPrivateJson(join(location, name), validator, { harden: false });
+      return "valid";
+    } catch (error) { return error.code === "ENOENT" ? "missing" : "unreadable"; }
+  };
+  // Tanılama sırları, dosya içeriğini ve ham hata metnini dışarı döndürmez; ACL değiştirmez.
+  return { settings: inspect("settings.json", validate), shopify: inspect("shopify.json", validateShopify) };
 }
 
 export function adminConnection(settings) {

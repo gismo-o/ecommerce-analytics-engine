@@ -16,6 +16,7 @@ import {
   type StoreClient,
   type StoreConnectionState,
 } from "../client";
+import { connectionPresentation } from "./connectionPresentation";
 import { AutomaticRefreshPanel } from "./AutomaticRefreshPanel";
 
 function Action({
@@ -53,6 +54,9 @@ export function ShopifyConnectionCard({
   onImportStarted,
   onStoreUpdated,
   onSessionExpired,
+  onBusyChange,
+  onManageConnection,
+  compact = false,
   disabled,
 }: {
   client: StoreClient;
@@ -64,6 +68,9 @@ export function ShopifyConnectionCard({
   onImportStarted?: (job: ImportJob) => void;
   onStoreUpdated?: (store: Store) => void;
   onSessionExpired: () => void;
+  onBusyChange?: (busy: boolean) => void;
+  onManageConnection?: () => void;
+  compact?: boolean;
   disabled: boolean;
 }) {
   const [state, setState] = useState<StoreConnectionState | null>(null);
@@ -76,11 +83,11 @@ export function ShopifyConnectionCard({
   const mounted = useRef(true),
     running = useRef(false);
   const requestVersion = useRef(0);
-  const callbacks = useRef({ onAuthorize, onSessionExpired, onImportStarted });
-  callbacks.current = { onAuthorize, onSessionExpired, onImportStarted };
+  const callbacks = useRef({ onAuthorize, onSessionExpired, onImportStarted, onStoreUpdated, onBusyChange });
+  callbacks.current = { onAuthorize, onSessionExpired, onImportStarted, onStoreUpdated, onBusyChange };
   function fail(e: unknown) {
     if (!mounted.current) return;
-    setError((e as Error).message);
+    setError(e instanceof ApiError ? e.message : "Shopify bağlantısına ulaşılamadı. Tekrar deneyebilirsin.");
     if (e instanceof ApiError && e.status === 401)
       callbacks.current.onSessionExpired();
   }
@@ -96,6 +103,7 @@ export function ShopifyConnectionCard({
     void load().catch(fail);
     return () => {
       mounted.current = false;
+      callbacks.current.onBusyChange?.(false);
     };
   }, [client, store.id, store.version]);
   useEffect(() => {
@@ -109,6 +117,7 @@ export function ShopifyConnectionCard({
     if (disabled || running.current) return;
     running.current = true;
     setBusy(true);
+    callbacks.current.onBusyChange?.(true);
     setError("");
     setMessage("");
     try {
@@ -121,7 +130,7 @@ export function ShopifyConnectionCard({
       fail(e);
     } finally {
       running.current = false;
-      if (mounted.current) setBusy(false);
+      if (mounted.current) { setBusy(false); callbacks.current.onBusyChange?.(false); }
     }
   }
   const connection = state?.connection,
@@ -133,9 +142,28 @@ export function ShopifyConnectionCard({
     if (state) onAvailabilityChange?.(!!state.available || !!state.connection);
     if (state?.connection?.status === "connected") onConnected?.();
   }, [state, onAvailabilityChange, onConnected]);
-  if (!state && !error) return null;
-  if (state && !state.available && !connection) return null;
+  const presentation = connectionPresentation(state);
   const connected = connection?.status === "connected";
+  const mismatched = !!connection && (store.currency !== connection.currency || store.timeZone !== connection.timeZone);
+  const canPrepare = !mismatched || store.version === 0;
+  const automation = state?.automaticRefresh && !mismatched ? <AutomaticRefreshPanel timeZone={store.timeZone}
+    state={state.automaticRefresh} disabled={locked}
+    onLiveChange={async enabled => { await act(async () => { await client.setLiveUpdates(store, enabled); await load(); }, true); }}
+    onChange={async enabled => { await act(async () => { await client.setAutomaticRefresh(store, enabled); await load(); }, true); }} /> : null;
+  if (compact) return (
+    <View style={s.card}>
+      <Text style={s.heading}>Mağazanı otomatik takip et</Text>
+      {!state && !error ? <ActivityIndicator accessibilityLabel="Güncelleme durumu yükleniyor" color="#087F72" /> : null}
+      {error ? <Text accessibilityRole="alert" style={s.error}>{error}</Text> : null}
+      {state?.available && connected && !mismatched ? automation : state ? <Text style={s.body}>
+        {presentation.phase === "paused" ? "Shopify bağlantın duraklatıldı. Son başarılı raporun korunuyor."
+          : connected && mismatched ? "Shopify ile raporunun para birimi veya saat dilimi farklı. Mağaza bağlantını kontrol et; son başarılı raporun korunuyor."
+          : "Yeni satışları almak için Shopify bağlantını kontrol et. Son başarılı raporun korunuyor."}
+      </Text> : null}
+      {error ? <Action label="Güncelleme durumunu yenile" disabled={locked} onPress={() => void act(load)} /> : null}
+      {onManageConnection ? <Action label="Mağaza bağlantısını yönet" disabled={locked} onPress={onManageConnection} /> : null}
+    </View>
+  );
   return (
     <View style={s.card}>
       <View style={s.headingRow}>
@@ -144,7 +172,7 @@ export function ShopifyConnectionCard({
         </View>
         <View style={{ flex: 1, gap: 4 }}>
           <Text style={s.heading}>
-            {connected ? "Shopify'a bağlı" : "Shopify mağazanı bağla"}
+            {presentation.title}
           </Text>
           <Text style={s.body}>
             {connection?.shopDomain ??
@@ -152,7 +180,7 @@ export function ShopifyConnectionCard({
           </Text>
         </View>
       </View>
-      {busy ? <ActivityIndicator color="#087F72" /> : null}
+      {busy || !state && !error ? <ActivityIndicator accessibilityLabel="Shopify bağlantısı yükleniyor" color="#087F72" /> : null}
       {error ? (
         <Text style={s.error} accessibilityRole="alert">
           {error}
@@ -183,10 +211,9 @@ export function ShopifyConnectionCard({
             {state.automaticRefresh?.enabled ? "Son 60 günün siparişleri otomatik kontrol ediliyor. Doğrulanan sonuçlar raporlarına yansır." : "Son 60 günün siparişlerini dosya yüklemeden al. Önce tutarları incele; onayına kadar mevcut raporların korunur."}
           </Text>
           {connection?.status === "connecting" ? (
-            <Text style={s.body}>
-              Shopify izninin doğrulanması sürüyor. Biraz sonra bağlantı
-              bilgisini yenileyebilirsin.
-            </Text>
+            <View style={{ gap: 10 }}><Text style={s.body}>Shopify iznini tamamladıktan sonra bağlantı durumunu yenile.</Text>
+              <Action label="Bağlantı durumunu yenile" disabled={locked} onPress={() => void act(load)} />
+            </View>
           ) : null}
           {connection?.status === "reconnect_required" ? (
             <Text style={s.body}>
@@ -194,7 +221,10 @@ export function ShopifyConnectionCard({
               bağlayabilirsin.
             </Text>
           ) : null}
-          {!connected ? (
+          <Text style={s.label}>{state.automaticRefresh?.enabled ? "Kurulum tamamlandı · Yeni satışların otomatik takip ediliyor"
+            : state.automaticRefresh?.canEnable ? "Son adım · Otomatik takibi aç"
+            : connected ? "2. adım · İlk raporunu hazırla ve kontrol et" : "1. adım · Mağazanı bağla"}</Text>
+          {!connected && presentation.phase !== "connecting" ? (
             Platform.OS === "web" ? (
               <>
                 <Text style={s.label}>Shopify mağaza adresi</Text>
@@ -210,7 +240,7 @@ export function ShopifyConnectionCard({
                   style={s.input}
                 />
                 <Text style={s.body}>
-                  API anahtarı veya Shopify parolanı burada paylaşman gerekmez.
+                  Shopify hesabında izin vererek bağlanırsın. Mağaza parolan uygulamamızla paylaşılmaz.
                 </Text>
                 <Action
                   label="Shopify ile bağlan"
@@ -229,7 +259,7 @@ export function ShopifyConnectionCard({
                 Telefonundaki aynı hesap da bu mağazaya erişir.
               </Text>
             )
-          ) : (
+          ) : connected && connection ? (
             <>
               {connection.shopName ? (
                 <Text style={s.label}>{connection.shopName}</Text>
@@ -238,40 +268,32 @@ export function ShopifyConnectionCard({
                 {connection.currency} · {connection.timeZone}
               </Text>
               {connection.orderSyncSupported ? (
-                store.currency && (store.currency !== connection.currency || store.timeZone !== connection.timeZone) ?
-                  <View style={{ gap: 8 }}>
-                    <Text style={s.body}>Shopify ayarların: {connection.currency} · {connection.timeZone}</Text>
-                    {store.version === 0 && onStoreUpdated ? <>
-                      <Text style={s.body}>İlk satışını almadan önce bu ayarları tek dokunuşla kullanabilirsin.</Text>
-                      <Action label="Shopify ayarlarını kullan" disabled={locked} onPress={() => void act(async () => {
-                        const updated = await client.useShopifySettings(store);
-                        if (mounted.current) { onStoreUpdated(updated); setMessage("Mağaza ayarların hazır. Şimdi siparişlerini getirebilirsin."); }
-                      })} />
-                    </> : <Text style={s.error}>Aktarım için para birimi ve saat dilimi aynı olmalı. Veri içeren mağazanın ayarları değiştirilemez.</Text>}
-                  </View> :
-                  <View style={{ gap: 10 }}><Text style={s.body}>Vergi dahil ve hariç fiyatlar desteklenir. Ürün satışı vergiden ayrılır. Düzenlenmiş siparişler ve karmaşık iadeler aktarımı durdurabilir.</Text><Action label="Siparişleri getir" disabled={locked} onPress={() => void act(async () => {
-                    const job = await client.prepareShopifyOrders(store);
+                !canPrepare ? <Text style={s.error}>Aktarım için para birimi ve saat dilimi aynı olmalı. Veri içeren mağazanın ayarları değiştirilemez.</Text>
+                : !state.automaticRefresh?.enabled ? <View style={{ gap: 10 }}>
+                  {mismatched ? <Text style={s.body}>Hazırladığında boş mağazanın para birimi ve saat dilimi Shopify'dan alınacak: {connection.currency} · {connection.timeZone}.</Text> : null}
+                  <Text style={s.body}>Siparişlerini hazırlayalım. Tutarları kontrol edip onayladıktan sonra raporların oluşur. Ardından otomatik takibi açabilirsin.</Text>
+                  <Action label={store.version === 0 ? "İlk raporumu hazırla" : "Siparişleri getir"} disabled={locked} onPress={() => void act(async () => {
+                    const result = await client.prepareShopifyReport(store);
                     if (mounted.current) {
-                      callbacks.current.onImportStarted?.(job);
+                      callbacks.current.onStoreUpdated?.(result.store);
+                      callbacks.current.onImportStarted?.(result.job);
                       setMessage("Siparişler sunucuda hazırlanıyor. Sonucu hazır olduğunda inceleyip onaylayabilirsin.");
                     }
-                  })} /></View>
+                  })} />
+                </View> : null
               ) : <Text style={s.body}>Sipariş aktarımı sunucuda henüz açılmadı.</Text>}
-              {state.automaticRefresh ? <AutomaticRefreshPanel timeZone={store.timeZone} state={state.automaticRefresh} disabled={locked}
-                onLiveChange={async (enabled) => { await act(async () => { await client.setLiveUpdates(store, enabled); await load(); }, true); }}
-                onChange={async (enabled) => {
-                  await act(async () => {
-                    await client.setAutomaticRefresh(store, enabled); await load();
-                  }, true);
-                }} /> : null}
+              {automation}
             </>
-          )}
+          ) : null}
         </>
       ) : state ? (
-        <Text style={s.body}>
-          Shopify bağlantıları sunucuda duraklatıldı. Mevcut raporlarını
-          kullanabilirsin.
-        </Text>
+        <View style={{ gap: 12 }}>
+          <Text style={s.body}>{presentation.phase === "paused"
+            ? "Bağlantı hizmeti şu anda duraklatıldı. Kaydedilmiş bağlantın ve raporların korunuyor."
+            : "Shopify bağlantı hizmeti şu anda hazır değil. Kullanıma açıldığında mağaza adresinle bağlanabilirsin."}</Text>
+          {!connection || connection.status === "disconnected" ? <Action label="Shopify ile bağlan" disabled={true} onPress={() => {}} /> : null}
+          <Action label="Bağlantı durumunu yenile" disabled={locked} onPress={() => void act(load)} />
+        </View>
       ) : null}
       {connection ? (
         <>

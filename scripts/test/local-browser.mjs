@@ -42,6 +42,8 @@ try {
   await page.getByRole("button",{name:"Güvenli giriş yap",exact:true}).click();
   await page.getByLabel("Mağaza adı",{exact:true}).fill("Yerel deneme mağazası");
   await page.getByRole("button",{name:"Mağazayı oluştur",exact:true}).click();
+  await page.getByRole("heading",{name:"Nerede satış yapıyorsun?"}).waitFor();
+  await page.getByRole("button",{name:/^Satış dosyası —/}).click();
   const chooser=page.waitForEvent("filechooser");await page.getByRole("button",{name:"CSV dosyamı seç",exact:true}).click();
   await(await chooser).setFiles(join(root,"database/imports/sample-store-sales.csv"));
   await page.getByText("Dosyan hazır",{exact:true}).waitFor();

@@ -225,6 +225,8 @@ export type TrendyolSyncResult = {
   windowStart: string;
   windowEnd: string;
 };
+export type SalesPlatformOption = { id: string; name: string; kind: "store" | "marketplace" | "file"; availability: "available" | "unavailable" | "planned" };
+export type StorePlatformCatalog = { platforms: SalesPlatformOption[]; linkedPlatform: string | null };
 export type StoreConnectionState = {
   available: boolean;
   connection: StoreConnectionView | null;
@@ -641,10 +643,16 @@ export class StoreClient {
   prepareShopifyOrders(store: Store) {
     return this.request<ImportJob>(`/api/stores/${store.id}/connections/shopify/orders`, { method: "POST" });
   }
+  prepareShopifyReport(store: Store) {
+    return this.request<{ store: Store; job: ImportJob }>(`/api/stores/${store.id}/connections/shopify/prepare`, { method: "POST" });
+  }
   setAutomaticRefresh(store: Store, enabled: boolean) {
     return this.request<AutomaticRefreshState>(`/api/stores/${store.id}/connections/shopify/automatic-refresh`, {
       method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ enabled }),
     });
+  }
+  salesPlatforms(store: Store) {
+    return this.request<StorePlatformCatalog>(`/api/stores/${store.id}/platforms`);
   }
   shopifyConnection(store: Store) {
     return this.request<StoreConnectionState>(

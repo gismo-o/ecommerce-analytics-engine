@@ -54,6 +54,7 @@ export function ImportJobsPanel({
   onResume,
   onPublished,
   onSessionExpired,
+  autoResume = false,
 }: {
   client: StoreClient;
   store: Store;
@@ -64,6 +65,7 @@ export function ImportJobsPanel({
   onResume: (job: ImportJob) => void;
   onPublished: (job: ImportJob) => Promise<void>;
   onSessionExpired: () => void;
+  autoResume?: boolean;
 }) {
   const latestStore = useRef(store);
   latestStore.current = store;
@@ -81,8 +83,9 @@ export function ImportJobsPanel({
   const [reload, setReload] = useState(0);
   const watched = useRef(new Set<string>());
   const notified = useRef(new Set<string>());
-  const callbacks = useRef({ onPublished, onSessionExpired });
-  callbacks.current = { onPublished, onSessionExpired };
+  const resumed = useRef(new Set<string>());
+  const callbacks = useRef({ onPublished, onSessionExpired, onResume, autoResume, visiblePreviewId });
+  callbacks.current = { onPublished, onSessionExpired, onResume, autoResume, visiblePreviewId };
   async function notifyPublished(job: ImportJob) {
     if (notified.current.has(job.id)) return;
     notified.current.add(job.id);
@@ -96,6 +99,7 @@ export function ImportJobsPanel({
   useEffect(() => {
     watched.current.clear();
     notified.current.clear();
+    resumed.current.clear();
     setJobs([]);
     setError("");
   }, [client, store.id]);
@@ -120,6 +124,11 @@ export function ImportJobsPanel({
         setJobs(list);
         setError("");
         for (const job of list) {
+          if (job.id === watchId && job.status === "ready" && job.preview.source?.kind === "shopify"
+            && callbacks.current.autoResume && callbacks.current.visiblePreviewId !== job.id && !resumed.current.has(job.id)) {
+            resumed.current.add(job.id);
+            callbacks.current.onResume(job);
+          }
           if (pending(job)) {
             watched.current.add(job.id);
             delay = 2000;
