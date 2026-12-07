@@ -1,4 +1,5 @@
 import { ProductTaxDetails } from "./src/stores/finance/ProductTaxDetails";
+import { StoreInsightSummary } from "./src/stores/reports/StoreInsightSummary";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -153,7 +154,9 @@ function Trend({ report }: { report: Report }) {
         </View>
         <View style={s.legend}>
           <View style={s.dot} />
-          <Text style={s.caption}>Net satış</Text>
+          <Text style={s.caption}>
+            Günlük ort. {money(report.summary.netSales / Math.max(1, report.daily.length), true)}
+          </Text>
         </View>
       </View>
       <View
@@ -266,7 +269,7 @@ function Overview({
         style={s.hero}
       >
         <View style={s.rowBetween}>
-          <Text style={s.heroCaption}>{m.taxes ? "VERGİ HARİÇ NET ÜRÜN SATIŞI" : "NET ÜRÜN SATIŞI"}</Text>
+          <Text style={s.heroCaption}>{m.taxes ? "VERGİ HARİÇ KASAYA GİREN NET SATIŞ" : "KASAYA GİREN NET SATIŞ"}</Text>
           <View style={s.heroIcon}>
             <Icon name="analytics-outline" color="#82E6C9" size={23} />
           </View>
@@ -276,18 +279,18 @@ function Overview({
         </Text>
         <Text style={s.heroSub}>
           {report.storeId
-            ? "Brüt satış − iadeler"
-            : "Brüt satış − iptal/kredi notları"}
+            ? "Toplam satıştan iadeler düşüldü"
+            : "Toplam satıştan iptal ve iadeler düşüldü"}
         </Text>
         <View style={s.heroDivider} />
         <View style={s.rowBetween}>
           <View>
-            <Text style={s.heroSmall}>Brüt satış</Text>
+            <Text style={s.heroSmall}>Toplam satış</Text>
             <Text style={s.heroDetail}>{money(m.grossSales, true)}</Text>
           </View>
           <View>
             <Text style={s.heroSmall}>
-              {report.storeId ? "İade tutarı" : "İptal/kredi notları"}
+              {report.storeId ? "İadeler" : "İptal / iade"}
             </Text>
             <Text style={s.heroDetail}>{money(m.credits, true)}</Text>
           </View>
@@ -298,14 +301,14 @@ function Overview({
       <View style={s.kpiGrid}>
         {[
           {
-            label: report.storeId ? "Ödenmiş sipariş" : "Satış faturası",
+            label: report.storeId ? "Tamamlanan sipariş" : "Satış faturası",
             value: count(m.invoiceCount),
             icon: "receipt-outline" as IconName,
             tint: "#EDF1FF",
             color: C.blue,
           },
           {
-            label: "Bilinen müşteri",
+            label: "Alışveriş yapan müşteri",
             value: count(m.customerCount),
             icon: "people-outline" as IconName,
             tint: C.mint,
@@ -319,7 +322,7 @@ function Overview({
             color: "#BD7B2F",
           },
           {
-            label: report.storeId ? "Ortalama sipariş" : "Ortalama fatura",
+            label: report.storeId ? "Sepet ortalaması" : "Ortalama fatura",
             value: money(m.averageInvoice),
             icon: "wallet-outline" as IconName,
             tint: "#F0EDFC",
@@ -337,23 +340,11 @@ function Overview({
           </View>
         ))}
       </View>
+      <StoreInsightSummary report={report} formatMoney={money} />
       <Trend report={report} />
-      <View style={s.insight}>
-        <View style={s.insightIcon}>
-          <Icon name="information-circle-outline" color={C.teal} />
-        </View>
-        <View style={s.flex}>
-          <Text style={s.insightTitle}>Rakamların arkasında</Text>
-          <Text style={s.insightText}>
-            {report.storeId ? "İadeler" : "İptal/kredi notları"} brüt satışın %
-            {m.creditRate.toLocaleString("tr-TR")}’i. Net satış, kâr anlamına
-            gelmez.
-          </Text>
-        </View>
-      </View>
       <View style={s.card}>
         <View style={s.rowBetween}>
-          <Text style={s.h2}>Öne çıkan ürünler</Text>
+          <Text style={s.h2}>En çok kazandıran ürünler</Text>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Tüm ürünleri göster"
@@ -364,31 +355,39 @@ function Overview({
             </Text>
           </Pressable>
         </View>
-        {report.products.slice(0, 3).map((p, i) => (
-          <View style={s.miniProduct} key={p.sku}>
-            <View
-              style={[
-                s.productIcon,
-                { backgroundColor: ["#E8F3F0", "#F0ECFA", "#FFF1E6"][i] },
-              ]}
-            >
-              <Icon
-                name="cube-outline"
-                size={20}
-                color={i === 1 ? "#8A70BF" : C.teal}
-              />
+        {report.products.slice(0, 3).map((p, i) => {
+          const share = m.netSales > 0 ? Math.min(100, Math.round((p.netSales / m.netSales) * 100)) : 0;
+          return (
+            <View key={p.sku} style={{ gap: 6 }}>
+              <View style={s.miniProduct}>
+                <View
+                  style={[
+                    s.productIcon,
+                    { backgroundColor: ["#E8F3F0", "#F0ECFA", "#FFF1E6"][i] },
+                  ]}
+                >
+                  <Icon
+                    name="cube-outline"
+                    size={20}
+                    color={i === 1 ? "#8A70BF" : C.teal}
+                  />
+                </View>
+                <View style={s.flex}>
+                  <Text style={s.productName} numberOfLines={1}>
+                    {p.name}
+                  </Text>
+                  <Text style={s.caption}>
+                    {count(p.unitsSold)} adet · ciro payı %{share}
+                  </Text>
+                </View>
+                <Text style={s.listValue}>{money(p.netSales, true)}</Text>
+              </View>
+              <View style={s.barTrack}>
+                <View style={[s.barFill, { width: `${Math.max(4, share)}%`, backgroundColor: i === 0 ? C.teal : "#98CFC1" }]} />
+              </View>
             </View>
-            <View style={s.flex}>
-              <Text style={s.productName} numberOfLines={1}>
-                {p.name}
-              </Text>
-              <Text style={s.caption}>
-                {count(p.unitsSold)} adet · {p.sku}
-              </Text>
-            </View>
-            <Text style={s.listValue}>{money(p.netSales, true)}</Text>
-          </View>
-        ))}
+          );
+        })}
       </View>
       {report.countries.length > 0 && (
         <View style={s.card}>
@@ -486,8 +485,19 @@ function ProductList({
                   {p.name}
                 </Text>
                 <Text style={s.caption}>
-                  {p.sku} · {count(p.unitsSold)} adet
+                  {count(p.unitsSold)} adet · ciro payı %{report.summary.netSales > 0 ? Math.min(100, Math.round((p.netSales / report.summary.netSales) * 100)) : 0}
                 </Text>
+                <View style={[s.barTrack, { marginTop: 4 }]}>
+                  <View
+                    style={[
+                      s.barFill,
+                      {
+                        width: `${Math.max(3, report.summary.netSales > 0 ? Math.min(100, Math.round((p.netSales / report.summary.netSales) * 100)) : 0)}%`,
+                        backgroundColor: i < 3 ? C.teal : "#98CFC1",
+                      },
+                    ]}
+                  />
+                </View>
               </View>
               <View style={s.alignEnd}>
                 <Text style={s.listValue}>{money(p.netSales, true)}</Text>
@@ -511,7 +521,7 @@ function Customers({
   const money = useMoney();
   const [view, setView] = useState<"rfm" | "cohorts">("rfm");
   const [segment, setSegment] = useState("all");
-  const partial = report.source?.kind === "shopify";
+  const partial = report.source != null;
   const selectedGroup = partial ? undefined : report.segments.find(group => group.key === segment);
   const totalCustomers = selectedGroup?.count ?? report.summary.customerCount;
   const customers = selectedGroup?.customers ?? report.customers.filter(
@@ -527,7 +537,7 @@ function Customers({
             style={[s.switchButton, view === key && s.switchActive]}
           >
             <Text style={[s.switchText, view === key && s.switchTextActive]}>
-              {key === "rfm" ? "Müşteri özeti" : "Geri dönüş"}
+              {key === "rfm" ? "Müşteri listesi" : "Tekrar gelenler"}
             </Text>
           </Pressable>
         ))}
@@ -565,9 +575,9 @@ function Customers({
           </ScrollView>
           {report.storeId && report.summary.anonymousSales && report.summary.anonymousSales.orderCount > 0 && (
             <View style={s.card}>
-              <Text style={s.h2}>Müşteri kodu olmayan satışlar</Text>
-              <Text style={s.body}>{count(report.summary.anonymousSales.orderCount)} ödenmiş sipariş · {money(report.summary.anonymousSales.netSales)} net satış</Text>
-              <Text style={s.subtle}>Seçili dönemin satış toplamı bu siparişleri içerir. Müşteri kodu eksik olduğu için aşağıdaki listede görünmezler.</Text>
+              <Text style={s.h2}>Misafir (üye olmadan) alışverişler</Text>
+              <Text style={s.body}>{count(report.summary.anonymousSales.orderCount)} tamamlanan sipariş · {money(report.summary.anonymousSales.netSales)} net satış</Text>
+              <Text style={s.subtle}>Bu siparişler toplam satışına dahildir; üye bilgisi olmadığı için müşteri listesinde ayrı görünmez.</Text>
             </View>
           )}
           <Text style={s.subtle}>
@@ -590,8 +600,7 @@ function Customers({
                   <View style={s.flex}>
                     <Text style={s.productName}>Müşteri #{c.id}</Text>
                     <Text style={s.caption}>
-                      {c.frequency} {report.storeId ? "sipariş" : "fatura"} ·
-                      Dönem sonuna göre {c.recencyDays} gün
+                      {c.frequency} {report.storeId ? "sipariş" : "fatura"} · Son alışveriş: {c.recencyDays} gün önce
                     </Text>
                   </View>
                   <View style={s.alignEnd}>
