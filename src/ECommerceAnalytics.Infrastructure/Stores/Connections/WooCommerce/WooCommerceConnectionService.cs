@@ -135,7 +135,7 @@ public sealed class WooCommerceConnectionService(
 
         var hashBytes = SHA256.HashData(Encoding.UTF8.GetBytes($"woocommerce:{origin.Host}:{windowStart:O}:{windowEnd:O}:{lines.Count}"));
         var sha256 = Convert.ToHexString(hashBytes).ToLowerInvariant();
-        var source = new ImportSource("woocommerce_orders", windowStart, windowEnd, windowEnd, origin.Host);
+        var source = new ImportSource("woocommerce", windowStart, windowEnd, windowEnd, origin.Host);
         var preview = new ImportPreview(Guid.NewGuid(), store.Id, ownerId, store.Version, sha256, windowEnd.AddMinutes(15), lines, Source: source);
         var published = await storeRepository.PublishAsync(preview, ct);
 

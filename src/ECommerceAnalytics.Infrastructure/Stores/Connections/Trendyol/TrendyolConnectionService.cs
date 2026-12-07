@@ -139,7 +139,7 @@ public sealed class TrendyolConnectionService(
 
         var hashBytes = SHA256.HashData(Encoding.UTF8.GetBytes($"trendyol:{creds.SellerId}:{windowStart:O}:{windowEnd:O}:{lines.Count}"));
         var sha256 = Convert.ToHexString(hashBytes).ToLowerInvariant();
-        var source = new ImportSource("trendyol_orders", windowStart, windowEnd, windowEnd, $"trendyol:{creds.SellerId}");
+        var source = new ImportSource("trendyol", windowStart, windowEnd, windowEnd, $"trendyol:{creds.SellerId}");
         var preview = new ImportPreview(Guid.NewGuid(), store.Id, ownerId, store.Version, sha256, windowEnd.AddMinutes(15), lines, Source: source);
         var published = await storeRepository.PublishAsync(preview, ct);
 
