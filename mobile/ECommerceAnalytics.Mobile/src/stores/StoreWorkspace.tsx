@@ -31,6 +31,7 @@ import { sessionVault } from "./vault";
 import { money, monthName } from "../data";
 import type { Report } from "../types";
 import { AccountAccess } from "../accounts/AccountAccess";
+import { SubscriptionCard } from "../accounts/SubscriptionCard";
 import { sampleSales, salesTemplate as template } from "./template";
 import { CsvMappingEditor } from "./importing/CsvMappingEditor";
 import { ImportCheck } from "./importing/ImportControls";
@@ -1102,6 +1103,7 @@ export function StoreWorkspace({
               </Pressable>
               {accountExpanded && <>
               <Text style={s.small}>{account.email}</Text>
+              {client ? <SubscriptionCard client={client} storeCount={stores.length} /> : null}
               <Text style={s.small}>
                 Çıkış, sunucuya ulaşıldığında bu hesabın tüm cihazlardaki
                 oturumlarını sonlandırır.

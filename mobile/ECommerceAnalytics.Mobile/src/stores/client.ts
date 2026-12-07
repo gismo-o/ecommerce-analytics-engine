@@ -77,6 +77,27 @@ export type StoreConnectionView = {
   verifiedAt: string | null;
   orderSyncSupported: boolean;
 };
+export type PlanDefinition = {
+  code: string;
+  name: string;
+  description: string;
+  maxStores: number;
+  maxSyncDays: number;
+  maxManualSnapshots: number;
+  monthlyPriceTry: number;
+  monthlyPriceUsd: number;
+};
+export type SubscriptionView = {
+  planCode: string;
+  planName: string;
+  status: string;
+  usedStores: number;
+  maxStores: number;
+  maxSyncDays: number;
+  maxManualSnapshots: number;
+  currentPeriodEnd?: string | null;
+  plans: PlanDefinition[];
+};
 export type WooCommerceConnectionView = {
   provider: string;
   status: string;
@@ -652,6 +673,9 @@ export class StoreClient {
   }
   delete(store: Store) {
     return this.request<void>(`/api/stores/${store.id}`, { method: "DELETE" });
+  }
+  subscription() {
+    return this.request<SubscriptionView>("/api/account/subscription");
   }
   async deleteAccount(password: string) {
     await this.request<void>("/api/account/delete", {

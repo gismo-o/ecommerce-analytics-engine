@@ -2,8 +2,10 @@ using System.Net;
 using System.Security.Cryptography.X509Certificates;
 using Microsoft.AspNetCore.HttpOverrides;
 using System.Threading.RateLimiting;
+using ECommerceAnalytics.Application.Billing;
 using ECommerceAnalytics.Application.Stores;
 using ECommerceAnalytics.Infrastructure.Accounts;
+using ECommerceAnalytics.Infrastructure.Billing;
 using ECommerceAnalytics.Infrastructure.Stores;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.BearerToken;
@@ -100,6 +102,7 @@ public static class StorePlatform
         services.AddAuthorization();
         services.AddScoped<IStoreRepository, StoreRepository>();
         services.AddScoped<StoreService>();
+        services.AddScoped<ISubscriptionService, SubscriptionService>();
         services.AddScoped<StoreConnectionService>();
         services.AddScoped<ShopifyConnectionFlow>();
         services.AddScoped<IShopifyConnectionFlow>(p => p.GetRequiredService<ShopifyConnectionFlow>());

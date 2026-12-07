@@ -118,6 +118,15 @@ public sealed class MultiProviderConnectorTests : IAsyncLifetime
 
         var wcDel = await client.DeleteAsync($"/api/stores/{wcStoreId}/connections/woocommerce");
         Assert.Equal(HttpStatusCode.NoContent, wcDel.StatusCode);
+
+        // 3. Subscription endpoint reflects active free plan and 2 created stores
+        var subRes = await client.GetAsync("/api/account/subscription");
+        subRes.EnsureSuccessStatusCode();
+        using var subDoc = JsonDocument.Parse(await subRes.Content.ReadAsStringAsync());
+        Assert.Equal("free", subDoc.RootElement.GetProperty("planCode").GetString());
+        Assert.Equal(2, subDoc.RootElement.GetProperty("usedStores").GetInt32());
+        Assert.Equal(3, subDoc.RootElement.GetProperty("maxStores").GetInt32());
+        Assert.Equal(3, subDoc.RootElement.GetProperty("plans").GetArrayLength());
     }
 
     private sealed class FakeTrendyolGateway : ITrendyolGateway

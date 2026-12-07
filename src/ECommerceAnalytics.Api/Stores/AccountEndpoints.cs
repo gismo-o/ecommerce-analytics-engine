@@ -24,6 +24,7 @@ public static class AccountEndpoints
     public static void MapStoreAccounts(this WebApplication app)
     {
         if (!StorePlatform.Enabled(app.Configuration)) return;
+        app.MapAccountBilling();
         var group = app.MapGroup("/api/account").RequireCors("StoreClient");
         group.MapGet("/csrf", (HttpContext c, IAntiforgery csrf) => Results.Ok(new { token = csrf.GetAndStoreTokens(c).RequestToken })).RequireRateLimiting("StoreRead");
         group.MapPost("/register", async (Credentials body, AccountRecoveryService accounts, IConfiguration config, IWebHostEnvironment env, CancellationToken ct) =>
@@ -100,6 +101,7 @@ public static class AccountEndpoints
             {
                 await conn.ExecuteAsync(new CommandDefinition("SELECT set_config('app.user_id', @ownerId, true);", new { ownerId = user.Id }, tx, cancellationToken: ct));
                 await conn.ExecuteAsync(new CommandDefinition("DELETE FROM commerce.stores WHERE owner_id = @ownerId;", new { ownerId = user.Id }, tx, cancellationToken: ct));
+                await conn.ExecuteAsync(new CommandDefinition("DELETE FROM commerce.account_subscriptions WHERE owner_id = @ownerId;", new { ownerId = user.Id }, tx, cancellationToken: ct));
                 await tx.CommitAsync(ct);
             }
 
