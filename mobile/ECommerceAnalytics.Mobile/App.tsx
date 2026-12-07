@@ -1,4 +1,5 @@
 import { ProductTaxDetails } from "./src/stores/finance/ProductTaxDetails";
+import { StoreInsightSummary } from "./src/stores/reports/StoreInsightSummary";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -45,6 +46,11 @@ import {
   parseAccountLink,
   type AccountLink,
 } from "./src/accounts/links";
+import {
+  LegalModal,
+  parseLegalHash,
+  type LegalPageKey,
+} from "./src/legal/LegalPages";
 
 const bundled = snapshots as unknown as Dataset;
 const C = {
@@ -109,41 +115,207 @@ function Empty({ text }: { text: string }) {
   );
 }
 
+type TrendGranularity = "monthly" | "weekly" | "daily";
+type TrendPoint = { label: string; shortLabel: string; netSales: number };
+
+function buildTrendSeries(
+  daily: Report["daily"],
+  granularity: TrendGranularity,
+): TrendPoint[] {
+  if (granularity === "daily") {
+    return daily.map((d) => ({
+      label: d.date.split("-").reverse().join("."),
+      shortLabel: d.date.slice(8, 10) + "." + d.date.slice(5, 7),
+      netSales: d.netSales,
+    }));
+  }
+  if (granularity === "monthly") {
+    const grouped = new Map<string, number>();
+    for (const d of daily) {
+      const ym = d.date.slice(0, 7);
+      grouped.set(ym, (grouped.get(ym) ?? 0) + d.netSales);
+    }
+    return Array.from(grouped.entries()).map(([ym, total]) => {
+      const full = monthName(ym);
+      const parts = full.split(" ");
+      return {
+        label: full,
+        shortLabel: `${parts[0].slice(0, 3)} ${parts[1]?.slice(2) ?? ""}`.trim(),
+        netSales: total,
+      };
+    });
+  }
+  // Haftalık (7 günlük bloklar)
+  const buckets: TrendPoint[] = [];
+  for (let i = 0; i < daily.length; i += 7) {
+    const slice = daily.slice(i, i + 7);
+    const first = slice[0].date.split("-").reverse().join(".");
+    const last = slice[slice.length - 1].date.split("-").reverse().join(".");
+    const sum = slice.reduce((acc, d) => acc + d.netSales, 0);
+    buckets.push({
+      label: first === last ? first : `${first} – ${last}`,
+      shortLabel: `${slice[0].date.slice(8, 10)}.${slice[0].date.slice(5, 7)}`,
+      netSales: sum,
+    });
+  }
+  return buckets;
+}
+
+function buildSmoothPath(pts: { x: number; y: number }[]): string {
+  if (pts.length === 0) return "";
+  if (pts.length === 1) return `M${pts[0].x.toFixed(2)},${pts[0].y.toFixed(2)}`;
+  let d = `M${pts[0].x.toFixed(2)},${pts[0].y.toFixed(2)}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[Math.max(0, i - 1)];
+    const p1 = pts[i];
+    const p2 = pts[i + 1];
+    const p3 = pts[Math.min(pts.length - 1, i + 2)];
+    const cp1x = p1.x + (p2.x - p0.x) / 6;
+    const cp1y = p1.y + (p2.y - p0.y) / 6;
+    const cp2x = p2.x - (p3.x - p1.x) / 6;
+    const cp2y = p2.y - (p3.y - p1.y) / 6;
+    d += ` C${cp1x.toFixed(2)},${cp1y.toFixed(2)} ${cp2x.toFixed(2)},${cp2y.toFixed(2)} ${p2.x.toFixed(2)},${p2.y.toFixed(2)}`;
+  }
+  return d;
+}
+
 function Trend({ report }: { report: Report }) {
   const money = useMoney();
   const { width } = useWindowDimensions();
   const chartWidth = Math.min(width, 480) - 84;
-  const h = 142;
+  const h = 166;
+  const padX = 8;
+  const padTop = 18;
+  const padBottom = 14;
+  const isLongRange = report.daily.length > 45;
+  const [granularity, setGranularity] = useState<TrendGranularity>(
+    isLongRange ? "monthly" : "daily",
+  );
   const [selected, setSelected] = useState<number | null>(null);
-  useEffect(() => setSelected(null), [report.period]);
-  const values = report.daily.map((d) => d.netSales);
-  const min = Math.min(0, ...values),
-    max = Math.max(1, ...values);
-  const point = (i: number) => ({
-    x: (i / Math.max(1, values.length - 1)) * chartWidth,
-    y: 10 + ((max - values[i]) / Math.max(1, max - min)) * (h - 20),
-  });
-  const line = values
-    .map(
-      (_, i) =>
-        `${i ? "L" : "M"}${point(i).x.toFixed(2)},${point(i).y.toFixed(2)}`,
-    )
-    .join(" ");
-  const zero = 10 + (max / (max - min)) * (h - 20);
-  const area = `${line} L${chartWidth},${zero} L0,${zero} Z`;
-  const active = selected === null ? null : report.daily[selected];
+
+  useEffect(() => {
+    setGranularity(report.daily.length > 45 ? "monthly" : "daily");
+    setSelected(null);
+  }, [report.period, report.daily.length]);
+
+  const series = useMemo(
+    () => buildTrendSeries(report.daily, granularity),
+    [report.daily, granularity],
+  );
+  const values = series.map((p) => p.netSales);
+  const min = Math.min(0, ...values);
+  const max = Math.max(1, ...values);
+  const avg =
+    values.reduce((acc, v) => acc + v, 0) / Math.max(1, values.length);
+  const peakIdx = values.reduce(
+    (best, v, idx) => (v > values[best] ? idx : best),
+    0,
+  );
+
+  const innerWidth = Math.max(1, chartWidth - padX * 2);
+  const pts = values.map((v, i) => ({
+    x:
+      values.length === 1
+        ? chartWidth / 2
+        : padX + (i / (values.length - 1)) * innerWidth,
+    y:
+      padTop +
+      ((max - v) / Math.max(1, max - min)) * (h - padTop - padBottom),
+  }));
+
+  const line =
+    granularity === "daily" && values.length > 45
+      ? pts
+          .map((p, i) => `${i ? "L" : "M"}${p.x.toFixed(2)},${p.y.toFixed(2)}`)
+          .join(" ")
+      : buildSmoothPath(pts);
+
+  const zeroY =
+    padTop + (max / Math.max(1, max - min)) * (h - padTop - padBottom);
+  const avgY =
+    padTop +
+    ((max - avg) / Math.max(1, max - min)) * (h - padTop - padBottom);
+  const area =
+    pts.length > 1
+      ? `${line} L${pts[pts.length - 1].x.toFixed(2)},${zeroY.toFixed(2)} L${pts[0].x.toFixed(2)},${zeroY.toFixed(2)} Z`
+      : "";
+
+  const active =
+    selected !== null && selected < series.length ? series[selected] : null;
+  const peak = series[peakIdx];
+  const avgLabel =
+    granularity === "monthly"
+      ? "Aylık ort."
+      : granularity === "weekly"
+        ? "Haftalık ort."
+        : "Günlük ort.";
+
+  function pickAtX(locationX: number) {
+    if (series.length === 0) return;
+    const idx = Math.max(
+      0,
+      Math.min(
+        series.length - 1,
+        Math.round((locationX / Math.max(1, chartWidth)) * (series.length - 1)),
+      ),
+    );
+    setSelected(idx);
+  }
+
+  const showDots = series.length <= 24;
+  const middleIdx = Math.floor(series.length / 2);
+
   return (
     <View style={s.card}>
       <SectionTitle
         title="Satış eğilimi"
         detail={`Net satış · ${report.currency}`}
       />
+      <View style={s.trendToggleRow}>
+        {(
+          isLongRange
+            ? ([
+                ["monthly", "Aylık"],
+                ["weekly", "Haftalık"],
+                ["daily", "Günlük"],
+              ] as const)
+            : ([
+                ["daily", "Günlük"],
+                ["weekly", "Haftalık"],
+              ] as const)
+        ).map(([key, label]) => (
+          <Pressable
+            key={key}
+            onPress={() => {
+              setGranularity(key);
+              setSelected(null);
+            }}
+            style={[
+              s.trendToggleBtn,
+              granularity === key && s.trendToggleBtnActive,
+            ]}
+          >
+            <Text
+              style={[
+                s.trendToggleText,
+                granularity === key && s.trendToggleTextActive,
+              ]}
+            >
+              {label}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
       <View style={s.chartTop}>
-        <View>
+        <View style={s.flex}>
           <Text style={s.caption}>
             {active
-              ? active.date.split("-").reverse().join(".")
-              : "Günlük değişim"}
+              ? active.label
+              : granularity === "monthly"
+                ? "Dönem toplamı (aylık görünüm)"
+                : granularity === "weekly"
+                  ? "Dönem toplamı (haftalık görünüm)"
+                  : "Dönem toplamı (günlük görünüm)"}
           </Text>
           <Text style={s.chartValue}>
             {active
@@ -151,99 +323,138 @@ function Trend({ report }: { report: Report }) {
               : money(report.summary.netSales, true)}
           </Text>
         </View>
-        <View style={s.legend}>
-          <View style={s.dot} />
-          <Text style={s.caption}>Net satış</Text>
-        </View>
+        {active ? (
+          <Pressable
+            onPress={() => setSelected(null)}
+            style={s.trendResetBadge}
+          >
+            <Text style={s.trendResetText}>Tümüne dön ×</Text>
+          </Pressable>
+        ) : (
+          <View style={s.trendAvgBadge}>
+            <View style={s.dot} />
+            <Text style={s.trendAvgText}>
+              {avgLabel} {money(avg, true)}
+            </Text>
+          </View>
+        )}
       </View>
-      <View
-        onTouchStart={(e) =>
-          setSelected(
-            Math.max(
-              0,
-              Math.min(
-                values.length - 1,
-                Math.round(
-                  (e.nativeEvent.locationX / chartWidth) * (values.length - 1),
-                ),
-              ),
-            ),
-          )
-        }
-        onTouchMove={(e) =>
-          setSelected(
-            Math.max(
-              0,
-              Math.min(
-                values.length - 1,
-                Math.round(
-                  (e.nativeEvent.locationX / chartWidth) * (values.length - 1),
-                ),
-              ),
-            ),
-          )
-        }
-        accessibilityLabel="Günlük net satış grafiği. Bir güne dokunarak değerini görüntüleyin."
-      >
-        <Svg width={chartWidth} height={h}>
-          <Defs>
-            <SvgGradient id="fill" x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0" stopColor="#19AE8C" stopOpacity="0.25" />
-              <Stop offset="1" stopColor="#19AE8C" stopOpacity="0.01" />
-            </SvgGradient>
-          </Defs>
-          {[20, 76, 132].map((y) => (
+      <View style={s.chartWrap}>
+        <View style={s.chartYLabels}>
+          <Text style={s.chartYText}>{money(max, true)}</Text>
+          <Text style={s.chartYText}>Ort. {money(avg, true)}</Text>
+        </View>
+        <Pressable
+          onPress={(e) => pickAtX(e.nativeEvent.locationX)}
+          onTouchStart={(e) => pickAtX(e.nativeEvent.locationX)}
+          onTouchMove={(e) => pickAtX(e.nativeEvent.locationX)}
+          accessibilityLabel="Satış eğilimi grafiği. Bir noktaya dokunarak değerini görüntüleyin."
+        >
+          <Svg width={chartWidth} height={h}>
+            <Defs>
+              <SvgGradient id="fill" x1="0" y1="0" x2="0" y2="1">
+                <Stop offset="0" stopColor="#0C9B80" stopOpacity="0.28" />
+                <Stop offset="0.7" stopColor="#19AE8C" stopOpacity="0.08" />
+                <Stop offset="1" stopColor="#19AE8C" stopOpacity="0.0" />
+              </SvgGradient>
+            </Defs>
+            {[padTop, (padTop + zeroY) / 2, zeroY].map((y, idx) => (
+              <Line
+                key={idx}
+                x1="0"
+                x2={chartWidth}
+                y1={y}
+                y2={y}
+                stroke={C.line}
+                strokeDasharray="4 5"
+              />
+            ))}
+            {/* Ortalama referans çizgisi */}
             <Line
-              key={y}
               x1="0"
               x2={chartWidth}
-              y1={y}
-              y2={y}
-              stroke={C.line}
-              strokeDasharray="4 5"
+              y1={avgY}
+              y2={avgY}
+              stroke="#087F72"
+              strokeOpacity="0.35"
+              strokeWidth="1.2"
+              strokeDasharray="5 4"
             />
-          ))}
-          <Path d={area} fill="url(#fill)" />
-          <Path
-            d={line}
-            stroke="#0C9B80"
-            strokeWidth={2}
-            fill="none"
-            strokeLinejoin="round"
-          />
-          {selected !== null && (
-            <>
-              <Line
-                x1={point(selected).x}
-                x2={point(selected).x}
-                y1="0"
-                y2={h}
-                stroke="#B8C6D6"
-                strokeDasharray="3 4"
+            {area ? <Path d={area} fill="url(#fill)" /> : null}
+            {line ? (
+              <Path
+                d={line}
+                stroke="#087F72"
+                strokeWidth={granularity === "daily" && values.length > 45 ? 1.8 : 2.6}
+                fill="none"
+                strokeLinecap="round"
+                strokeLinejoin="round"
               />
-              <Circle
-                cx={point(selected).x}
-                cy={point(selected).y}
-                r="4"
-                fill={C.teal}
-                stroke="white"
-                strokeWidth="2"
-              />
-            </>
-          )}
-        </Svg>
+            ) : null}
+            {showDots &&
+              pts.map((pt, idx) => {
+                const isPeak = idx === peakIdx && selected === null;
+                const isSelected = idx === selected;
+                return (
+                  <Circle
+                    key={idx}
+                    cx={pt.x}
+                    cy={pt.y}
+                    r={isSelected ? 5.5 : isPeak ? 4.5 : 3}
+                    fill={isSelected || isPeak ? C.teal : C.white}
+                    stroke={C.teal}
+                    strokeWidth={isSelected ? 2.5 : 2}
+                  />
+                );
+              })}
+            {selected !== null && pts[selected] && (
+              <>
+                <Line
+                  x1={pts[selected].x}
+                  x2={pts[selected].x}
+                  y1={padTop}
+                  y2={zeroY}
+                  stroke="#087F72"
+                  strokeOpacity="0.45"
+                  strokeDasharray="3 4"
+                />
+                <Circle
+                  cx={pts[selected].x}
+                  cy={pts[selected].y}
+                  r="5.5"
+                  fill={C.teal}
+                  stroke="white"
+                  strokeWidth="2.5"
+                />
+              </>
+            )}
+          </Svg>
+        </Pressable>
       </View>
       <View style={s.chartAxis}>
-        <Text style={s.caption}>
-          {report.daily[0]?.date.split("-").reverse().join(".")}
-        </Text>
-        <Text style={s.caption}>
-          {report.daily.at(-1)?.date.split("-").reverse().join(".")}
-        </Text>
+        <Text style={s.caption}>{series[0]?.shortLabel ?? ""}</Text>
+        {series.length > 4 && (
+          <Text style={s.caption}>{series[middleIdx]?.shortLabel ?? ""}</Text>
+        )}
+        <Text style={s.caption}>{series.at(-1)?.shortLabel ?? ""}</Text>
       </View>
-      <Text style={s.footnote}>
-        Bir güne dokunarak net satışını görebilirsin.
-      </Text>
+      {peak && (
+        <View style={s.trendStatsRow}>
+          <View style={s.trendStatBox}>
+            <Text style={s.trendStatLabel}>ZİRVE DÖNEM</Text>
+            <Text style={s.trendStatValue} numberOfLines={1}>
+              {peak.label}
+            </Text>
+            <Text style={s.trendStatSub}>{money(peak.netSales, true)}</Text>
+          </View>
+          <View style={s.trendStatDivider} />
+          <View style={s.trendStatBox}>
+            <Text style={s.trendStatLabel}>{avgLabel.toUpperCase()}</Text>
+            <Text style={s.trendStatValue}>{money(avg, true)}</Text>
+            <Text style={s.trendStatSub}>{series.length} dönem noktası</Text>
+          </View>
+        </View>
+      )}
     </View>
   );
 }
@@ -266,7 +477,7 @@ function Overview({
         style={s.hero}
       >
         <View style={s.rowBetween}>
-          <Text style={s.heroCaption}>{m.taxes ? "VERGİ HARİÇ NET ÜRÜN SATIŞI" : "NET ÜRÜN SATIŞI"}</Text>
+          <Text style={s.heroCaption}>{m.taxes ? "VERGİ HARİÇ KASAYA GİREN NET SATIŞ" : "KASAYA GİREN NET SATIŞ"}</Text>
           <View style={s.heroIcon}>
             <Icon name="analytics-outline" color="#82E6C9" size={23} />
           </View>
@@ -276,18 +487,18 @@ function Overview({
         </Text>
         <Text style={s.heroSub}>
           {report.storeId
-            ? "Brüt satış − iadeler"
-            : "Brüt satış − iptal/kredi notları"}
+            ? "Toplam satıştan iadeler düşüldü"
+            : "Toplam satıştan iptal ve iadeler düşüldü"}
         </Text>
         <View style={s.heroDivider} />
         <View style={s.rowBetween}>
           <View>
-            <Text style={s.heroSmall}>Brüt satış</Text>
+            <Text style={s.heroSmall}>Toplam satış</Text>
             <Text style={s.heroDetail}>{money(m.grossSales, true)}</Text>
           </View>
           <View>
             <Text style={s.heroSmall}>
-              {report.storeId ? "İade tutarı" : "İptal/kredi notları"}
+              {report.storeId ? "İadeler" : "İptal / iade"}
             </Text>
             <Text style={s.heroDetail}>{money(m.credits, true)}</Text>
           </View>
@@ -298,14 +509,14 @@ function Overview({
       <View style={s.kpiGrid}>
         {[
           {
-            label: report.storeId ? "Ödenmiş sipariş" : "Satış faturası",
+            label: report.storeId ? "Tamamlanan sipariş" : "Satış faturası",
             value: count(m.invoiceCount),
             icon: "receipt-outline" as IconName,
             tint: "#EDF1FF",
             color: C.blue,
           },
           {
-            label: "Bilinen müşteri",
+            label: "Alışveriş yapan müşteri",
             value: count(m.customerCount),
             icon: "people-outline" as IconName,
             tint: C.mint,
@@ -319,7 +530,7 @@ function Overview({
             color: "#BD7B2F",
           },
           {
-            label: report.storeId ? "Ortalama sipariş" : "Ortalama fatura",
+            label: report.storeId ? "Sepet ortalaması" : "Ortalama fatura",
             value: money(m.averageInvoice),
             icon: "wallet-outline" as IconName,
             tint: "#F0EDFC",
@@ -337,23 +548,11 @@ function Overview({
           </View>
         ))}
       </View>
+      <StoreInsightSummary report={report} formatMoney={money} />
       <Trend report={report} />
-      <View style={s.insight}>
-        <View style={s.insightIcon}>
-          <Icon name="information-circle-outline" color={C.teal} />
-        </View>
-        <View style={s.flex}>
-          <Text style={s.insightTitle}>Rakamların arkasında</Text>
-          <Text style={s.insightText}>
-            {report.storeId ? "İadeler" : "İptal/kredi notları"} brüt satışın %
-            {m.creditRate.toLocaleString("tr-TR")}’i. Net satış, kâr anlamına
-            gelmez.
-          </Text>
-        </View>
-      </View>
       <View style={s.card}>
         <View style={s.rowBetween}>
-          <Text style={s.h2}>Öne çıkan ürünler</Text>
+          <Text style={s.h2}>En çok kazandıran ürünler</Text>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Tüm ürünleri göster"
@@ -364,31 +563,41 @@ function Overview({
             </Text>
           </Pressable>
         </View>
-        {report.products.slice(0, 3).map((p, i) => (
-          <View style={s.miniProduct} key={p.sku}>
-            <View
-              style={[
-                s.productIcon,
-                { backgroundColor: ["#E8F3F0", "#F0ECFA", "#FFF1E6"][i] },
-              ]}
-            >
-              <Icon
-                name="cube-outline"
-                size={20}
-                color={i === 1 ? "#8A70BF" : C.teal}
-              />
+        {report.products.slice(0, 3).map((p, i) => {
+          const share = m.netSales > 0 ? Math.min(100, Math.round((p.netSales / m.netSales) * 100)) : 0;
+          const topNet = Math.max(1, report.products[0]?.netSales ?? 1);
+          const barWidth = Math.max(8, Math.min(100, Math.round((Math.max(0, p.netSales) / topNet) * 100)));
+          return (
+            <View key={p.sku} style={{ gap: 6 }}>
+              <View style={s.miniProduct}>
+                <View
+                  style={[
+                    s.productIcon,
+                    { backgroundColor: ["#E8F3F0", "#F0ECFA", "#FFF1E6"][i] },
+                  ]}
+                >
+                  <Icon
+                    name="cube-outline"
+                    size={20}
+                    color={i === 1 ? "#8A70BF" : C.teal}
+                  />
+                </View>
+                <View style={s.flex}>
+                  <Text style={s.productName} numberOfLines={1}>
+                    {p.name}
+                  </Text>
+                  <Text style={s.caption}>
+                    {count(p.unitsSold)} adet · ciro payı %{share}
+                  </Text>
+                </View>
+                <Text style={s.listValue}>{money(p.netSales, true)}</Text>
+              </View>
+              <View style={s.barTrack}>
+                <View style={[s.barFill, { width: `${barWidth}%`, backgroundColor: i === 0 ? C.teal : "#8DC9BA" }]} />
+              </View>
             </View>
-            <View style={s.flex}>
-              <Text style={s.productName} numberOfLines={1}>
-                {p.name}
-              </Text>
-              <Text style={s.caption}>
-                {count(p.unitsSold)} adet · {p.sku}
-              </Text>
-            </View>
-            <Text style={s.listValue}>{money(p.netSales, true)}</Text>
-          </View>
-        ))}
+          );
+        })}
       </View>
       {report.countries.length > 0 && (
         <View style={s.card}>
@@ -428,7 +637,11 @@ function ProductList({
   const money = useMoney();
   const [search, setSearch] = useState("");
   const [metric, setMetric] = useState<"netSales" | "unitsSold">("netSales");
-  const items = useMemo(
+  const [quickFilter, setQuickFilter] = useState<"top10" | "top25" | "all" | "low">("top10");
+  const [page, setPage] = useState(1);
+  const pageSize = 15;
+
+  const baseList = useMemo(
     () =>
       (metric === "unitsSold" ? report.productsByUnits ?? report.products : report.products)
         .filter((p) =>
@@ -436,11 +649,65 @@ function ProductList({
             .toLocaleLowerCase("tr")
             .includes(search.toLocaleLowerCase("tr")),
         )
-        .sort((a, b) => b[metric] - a[metric] || (a.sku < b.sku ? -1 : a.sku > b.sku ? 1 : 0)),
-    [report, search, metric],
+        .sort((a, b) =>
+          quickFilter === "low"
+            ? a[metric] - b[metric] || (a.sku < b.sku ? -1 : a.sku > b.sku ? 1 : 0)
+            : b[metric] - a[metric] || (a.sku < b.sku ? -1 : a.sku > b.sku ? 1 : 0),
+        ),
+    [report, search, metric, quickFilter],
   );
+
+  // Filtre veya arama değiştiğinde 1. sayfaya dön
+  useEffect(() => {
+    setPage(1);
+  }, [search, metric, quickFilter, report.period]);
+
+  const trimmed = useMemo(() => {
+    if (search.trim()) return baseList;
+    if (quickFilter === "top10") return baseList.slice(0, 10);
+    if (quickFilter === "top25") return baseList.slice(0, 25);
+    return baseList;
+  }, [baseList, quickFilter, search]);
+
+  const totalPages = Math.max(1, Math.ceil(trimmed.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const startIndex = (safePage - 1) * pageSize;
+  const visibleItems = trimmed.slice(startIndex, startIndex + pageSize);
+
+  const maxMetricValue = useMemo(
+    () => Math.max(1, ...baseList.map((p) => Math.max(0, p[metric]))),
+    [baseList, metric],
+  );
+
+  const top10Share = useMemo(() => {
+    if (report.summary.netSales <= 0) return 0;
+    const top10Sum = report.products
+      .slice(0, 10)
+      .reduce((acc, p) => acc + Math.max(0, p.netSales), 0);
+    return Math.min(100, Math.round((top10Sum / report.summary.netSales) * 100));
+  }, [report]);
+
+  const starProduct = report.products[0];
+
   return (
     <>
+      {starProduct && (
+        <View style={s.quickSummaryCard}>
+          <View style={s.quickSummaryItem}>
+            <Text style={s.quickSummaryLabel}>EN ÇOK SATAN</Text>
+            <Text style={s.quickSummaryTitle} numberOfLines={1}>
+              {starProduct.name}
+            </Text>
+            <Text style={s.caption}>{money(starProduct.netSales, true)}</Text>
+          </View>
+          <View style={s.quickSummaryDivider} />
+          <View style={s.quickSummaryStat}>
+            <Text style={s.quickSummaryLabel}>İLK 10 PAYI</Text>
+            <Text style={s.quickSummaryBig}>%{top10Share}</Text>
+            <Text style={s.caption}>{baseList.length} ürün</Text>
+          </View>
+        </View>
+      )}
       <View style={s.search}>
         <Icon name="search-outline" color={C.muted} />
         <TextInput
@@ -449,8 +716,18 @@ function ProductList({
           placeholderTextColor={C.muted}
           value={search}
           onChangeText={setSearch}
-          accessibilityLabel="İlk 100 ürün içinde ara"
+          accessibilityLabel="Ürünler içinde ara"
         />
+        {search.length > 0 && (
+          <Pressable
+            onPress={() => setSearch("")}
+            accessibilityRole="button"
+            accessibilityLabel="Aramayı temizle"
+            style={s.clearBtn}
+          >
+            <Icon name="close-circle" size={18} color={C.muted} />
+          </Pressable>
+        )}
       </View>
       <View style={s.switchRow}>
         {(["netSales", "unitsSold"] as const).map((key) => (
@@ -465,38 +742,118 @@ function ProductList({
           </Pressable>
         ))}
       </View>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={s.filterChips}
+      >
+        {(
+          [
+            ["top10", "İlk 10"],
+            ["top25", "İlk 25"],
+            ["all", `Tümü (${baseList.length})`],
+            ["low", "En az satanlar"],
+          ] as const
+        ).map(([key, label]) => (
+          <Pressable
+            key={key}
+            onPress={() => setQuickFilter(key)}
+            style={[s.filterChip, quickFilter === key && s.filterSelected]}
+          >
+            <Text style={[s.chipText, quickFilter === key && { color: "white" }]}>
+              {label}
+            </Text>
+          </Pressable>
+        ))}
+      </ScrollView>
       <Text style={s.subtle}>
-        {metric === "unitsSold" && report.productsByUnits !== undefined ? "Adede" : "Net satışa"} göre ilk 100 ürün içinde {items.length} sonuç
+        {trimmed.length === 0
+          ? "Sonuç bulunamadı"
+          : `${startIndex + 1}–${startIndex + visibleItems.length} arası gösteriliyor (toplam ${trimmed.length} ürün)`}
       </Text>
       <View style={s.card}>
-        {items.length === 0 ? (
+        {visibleItems.length === 0 ? (
           <Empty text="Aramana uygun ürün bulunamadı." />
         ) : (
-          items.map((p, i) => (
-            <Pressable
-              key={p.sku}
-              style={s.productRow}
-              onPress={() => onSelect(p)}
-              accessibilityRole="button"
-              accessibilityLabel={`${p.name}, ${money(p.netSales)}`}
-            >
-              <Text style={s.rank}>{String(i + 1).padStart(2, "0")}</Text>
-              <View style={s.flex}>
-                <Text style={s.productName} numberOfLines={2}>
-                  {p.name}
-                </Text>
-                <Text style={s.caption}>
-                  {p.sku} · {count(p.unitsSold)} adet
-                </Text>
-              </View>
-              <View style={s.alignEnd}>
-                <Text style={s.listValue}>{money(p.netSales, true)}</Text>
-                <Icon name="chevron-forward" size={15} color="#A8B3C2" />
-              </View>
-            </Pressable>
-          ))
+          visibleItems.map((p, idx) => {
+            const rankNumber = startIndex + idx + 1;
+            const revenueShare =
+              report.summary.netSales > 0
+                ? Math.min(100, Math.round((p.netSales / report.summary.netSales) * 100))
+                : 0;
+            const barPercent = Math.max(
+              6,
+              Math.min(100, Math.round((Math.max(0, p[metric]) / maxMetricValue) * 100)),
+            );
+            const isTopThree = quickFilter !== "low" && rankNumber <= 3;
+            return (
+              <Pressable
+                key={p.sku}
+                style={s.productRow}
+                onPress={() => onSelect(p)}
+                accessibilityRole="button"
+                accessibilityLabel={`${p.name}, ${money(p.netSales)}`}
+              >
+                <View style={[s.rankBadge, isTopThree && s.rankBadgeTop]}>
+                  <Text style={[s.rankBadgeText, isTopThree && s.rankBadgeTextTop]}>
+                    {String(rankNumber).padStart(2, "0")}
+                  </Text>
+                </View>
+                <View style={s.flex}>
+                  <Text style={s.productName} numberOfLines={2}>
+                    {p.name}
+                  </Text>
+                  <Text style={s.caption}>
+                    {count(p.unitsSold)} adet · ciro payı %{revenueShare}
+                  </Text>
+                  <View style={[s.barTrack, { marginTop: 5 }]}>
+                    <View
+                      style={[
+                        s.barFill,
+                        {
+                          width: `${barPercent}%`,
+                          backgroundColor: isTopThree ? C.teal : "#8DC9BA",
+                        },
+                      ]}
+                    />
+                  </View>
+                </View>
+                <View style={s.alignEnd}>
+                  <Text style={s.listValue}>{money(p.netSales, true)}</Text>
+                  <Icon name="chevron-forward" size={15} color="#A8B3C2" />
+                </View>
+              </Pressable>
+            );
+          })
         )}
       </View>
+      {totalPages > 1 && (
+        <View style={s.pagerRow}>
+          <Pressable
+            disabled={safePage <= 1}
+            onPress={() => setPage((prev) => Math.max(1, prev - 1))}
+            style={[s.pagerBtn, safePage <= 1 && s.pagerBtnDisabled]}
+            accessibilityRole="button"
+          >
+            <Text style={[s.pagerBtnText, safePage <= 1 && s.pagerBtnTextDisabled]}>
+              ← Önceki
+            </Text>
+          </Pressable>
+          <Text style={s.pagerInfo}>
+            Sayfa {safePage} / {totalPages}
+          </Text>
+          <Pressable
+            disabled={safePage >= totalPages}
+            onPress={() => setPage((prev) => Math.min(totalPages, prev + 1))}
+            style={[s.pagerBtn, safePage >= totalPages && s.pagerBtnDisabled]}
+            accessibilityRole="button"
+          >
+            <Text style={[s.pagerBtnText, safePage >= totalPages && s.pagerBtnTextDisabled]}>
+              Sonraki →
+            </Text>
+          </Pressable>
+        </View>
+      )}
     </>
   );
 }
@@ -511,12 +868,31 @@ function Customers({
   const money = useMoney();
   const [view, setView] = useState<"rfm" | "cohorts">("rfm");
   const [segment, setSegment] = useState("all");
-  const partial = report.source?.kind === "shopify";
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const pageSize = 15;
+  const partial = report.source != null;
   const selectedGroup = partial ? undefined : report.segments.find(group => group.key === segment);
   const totalCustomers = selectedGroup?.count ?? report.summary.customerCount;
-  const customers = selectedGroup?.customers ?? report.customers.filter(
+  const allCustomers = selectedGroup?.customers ?? report.customers.filter(
     (c) => !selectedGroup || c.segment === selectedGroup.key,
   );
+  const customers = useMemo(
+    () =>
+      allCustomers.filter((c) =>
+        `${c.id} ${c.country ?? ""}`
+          .toLocaleLowerCase("tr")
+          .includes(search.toLocaleLowerCase("tr")),
+      ),
+    [allCustomers, search],
+  );
+  useEffect(() => {
+    setPage(1);
+  }, [segment, search, report.period]);
+  const totalPages = Math.max(1, Math.ceil(customers.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const startIndex = (safePage - 1) * pageSize;
+  const visibleCustomers = customers.slice(startIndex, startIndex + pageSize);
   return (
     <>
       <View style={s.switchRow}>
@@ -527,7 +903,7 @@ function Customers({
             style={[s.switchButton, view === key && s.switchActive]}
           >
             <Text style={[s.switchText, view === key && s.switchTextActive]}>
-              {key === "rfm" ? "Müşteri özeti" : "Geri dönüş"}
+              {key === "rfm" ? "Müşteri listesi" : "Tekrar gelenler"}
             </Text>
           </Pressable>
         ))}
@@ -565,19 +941,42 @@ function Customers({
           </ScrollView>
           {report.storeId && report.summary.anonymousSales && report.summary.anonymousSales.orderCount > 0 && (
             <View style={s.card}>
-              <Text style={s.h2}>Müşteri kodu olmayan satışlar</Text>
-              <Text style={s.body}>{count(report.summary.anonymousSales.orderCount)} ödenmiş sipariş · {money(report.summary.anonymousSales.netSales)} net satış</Text>
-              <Text style={s.subtle}>Seçili dönemin satış toplamı bu siparişleri içerir. Müşteri kodu eksik olduğu için aşağıdaki listede görünmezler.</Text>
+              <Text style={s.h2}>Misafir (üye olmadan) alışverişler</Text>
+              <Text style={s.body}>{count(report.summary.anonymousSales.orderCount)} tamamlanan sipariş · {money(report.summary.anonymousSales.netSales)} net satış</Text>
+              <Text style={s.subtle}>Bu siparişler toplam satışına dahildir; üye bilgisi olmadığı için müşteri listesinde ayrı görünmez.</Text>
             </View>
           )}
+          <View style={s.search}>
+            <Icon name="search-outline" color={C.muted} />
+            <TextInput
+              style={s.searchInput}
+              placeholder="Müşteri no veya ülke ara"
+              placeholderTextColor={C.muted}
+              value={search}
+              onChangeText={setSearch}
+              accessibilityLabel="Müşteriler içinde ara"
+            />
+            {search.length > 0 && (
+              <Pressable
+                onPress={() => setSearch("")}
+                accessibilityRole="button"
+                accessibilityLabel="Aramayı temizle"
+                style={s.clearBtn}
+              >
+                <Icon name="close-circle" size={18} color={C.muted} />
+              </Pressable>
+            )}
+          </View>
           <Text style={s.subtle}>
-            Seçili dönemde {selectedGroup ? "bu gruptaki" : "bilinen"} {count(totalCustomers)} müşteriden {count(customers.length)} kişi listeleniyor.
+            {customers.length === 0
+              ? `Seçili dönemde ${count(totalCustomers)} müşteriden eşleşen bulunamadı.`
+              : `${startIndex + 1}–${startIndex + visibleCustomers.length} arası gösteriliyor (toplam ${count(customers.length)} listelenen / ${count(totalCustomers)} müşteri)`}
           </Text>
           <View style={s.card}>
-            {customers.length === 0 ? (
-              <Empty text={totalCustomers > 0 ? "Bu gruptan hiçbir müşteri net satışa göre ilk 100 içinde yer almıyor." : "Bu dönemde listelenecek müşteri bulunamadı."} />
+            {visibleCustomers.length === 0 ? (
+              <Empty text={totalCustomers > 0 ? "Bu filtreye uygun müşteri bulunamadı." : "Bu dönemde listelenecek müşteri bulunamadı."} />
             ) : (
-              customers.map((c) => (
+              visibleCustomers.map((c) => (
                 <Pressable
                   key={c.id}
                   style={s.customerRow}
@@ -590,8 +989,7 @@ function Customers({
                   <View style={s.flex}>
                     <Text style={s.productName}>Müşteri #{c.id}</Text>
                     <Text style={s.caption}>
-                      {c.frequency} {report.storeId ? "sipariş" : "fatura"} ·
-                      Dönem sonuna göre {c.recencyDays} gün
+                      {c.frequency} {report.storeId ? "sipariş" : "fatura"} · Son alışveriş: {c.recencyDays} gün önce
                     </Text>
                   </View>
                   <View style={s.alignEnd}>
@@ -609,6 +1007,33 @@ function Customers({
               ))
             )}
           </View>
+          {totalPages > 1 && (
+            <View style={s.pagerRow}>
+              <Pressable
+                disabled={safePage <= 1}
+                onPress={() => setPage((prev) => Math.max(1, prev - 1))}
+                style={[s.pagerBtn, safePage <= 1 && s.pagerBtnDisabled]}
+                accessibilityRole="button"
+              >
+                <Text style={[s.pagerBtnText, safePage <= 1 && s.pagerBtnTextDisabled]}>
+                  ← Önceki
+                </Text>
+              </Pressable>
+              <Text style={s.pagerInfo}>
+                Sayfa {safePage} / {totalPages}
+              </Text>
+              <Pressable
+                disabled={safePage >= totalPages}
+                onPress={() => setPage((prev) => Math.min(totalPages, prev + 1))}
+                style={[s.pagerBtn, safePage >= totalPages && s.pagerBtnDisabled]}
+                accessibilityRole="button"
+              >
+                <Text style={[s.pagerBtnText, safePage >= totalPages && s.pagerBtnTextDisabled]}>
+                  Sonraki →
+                </Text>
+              </Pressable>
+            </View>
+          )}
           {!partial && <View style={s.note}>
             <Text style={s.noteTitle}>Müşterileri nasıl grupluyoruz?</Text>
             <Text style={s.noteText}>
@@ -903,6 +1328,38 @@ function Main() {
   const [refresh, setRefresh] = useState(0);
   const [periodModal, setPeriodModal] = useState(false);
   const [detail, setDetail] = useState<Product | Customer | null>(null);
+  const [legalPage, setLegalPage] = useState<LegalPageKey | null>(() =>
+    Platform.OS === "web" ? parseLegalHash(window.location.hash) : null,
+  );
+  function openLegal(page: LegalPageKey) {
+    setLegalPage(page);
+    if (Platform.OS === "web") {
+      window.history.replaceState(
+        null,
+        "",
+        `${window.location.pathname}${window.location.search}#${page}`,
+      );
+    }
+  }
+  function closeLegal() {
+    setLegalPage(null);
+    if (Platform.OS === "web" && parseLegalHash(window.location.hash)) {
+      window.history.replaceState(
+        null,
+        "",
+        window.location.pathname + window.location.search,
+      );
+    }
+  }
+  useEffect(() => {
+    if (Platform.OS !== "web") return;
+    const onHash = () => {
+      const parsed = parseLegalHash(window.location.hash);
+      if (parsed) setLegalPage(parsed);
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
   useEffect(() => {
     if (!api) {
       setManifest(bundled.metadata);
@@ -1045,31 +1502,56 @@ function Main() {
               ? "Kaynak, hesaplama kuralları ve bağlantı."
               : "Satışlarını, ürünlerini ve müşterilerini keşfet."}
           </Text>
-          {tab !== "source" && (
-            <Pressable
-              onPress={() => setPeriodModal(true)}
-              style={s.periodPicker}
-              accessibilityRole="button"
-              accessibilityLabel="Rapor dönemini değiştir"
-            >
-              <View style={s.periodIcon}>
-                <Icon name="calendar-outline" color={C.teal} size={18} />
+          {tab !== "source" && (() => {
+            const currentIdx = periods.indexOf(period);
+            const hasPrev = currentIdx >= 0 && currentIdx < periods.length - 1;
+            const hasNext = currentIdx > 0;
+            return (
+              <View style={s.periodBar}>
+                <Pressable
+                  disabled={!hasPrev}
+                  onPress={() => hasPrev && setPeriod(periods[currentIdx + 1])}
+                  style={[s.periodArrowBtn, !hasPrev && s.periodArrowDisabled]}
+                  accessibilityRole="button"
+                  accessibilityLabel="Önceki dönem"
+                >
+                  <Icon name="chevron-back" size={18} color={hasPrev ? C.ink : "#C5D0DF"} />
+                </Pressable>
+                <Pressable
+                  onPress={() => setPeriodModal(true)}
+                  style={s.periodCenterBtn}
+                  accessibilityRole="button"
+                  accessibilityLabel="Rapor dönemini değiştir"
+                >
+                  <View style={s.periodIcon}>
+                    <Icon name="calendar-outline" color={C.teal} size={18} />
+                  </View>
+                  <View style={s.flex}>
+                    <Text style={s.periodLabel}>
+                      {period === "all" ? "Tüm dönem" : monthName(period)}
+                    </Text>
+                    <Text style={s.caption}>
+                      {period === "all"
+                        ? "Aralık 2010 – Aralık 2011"
+                        : period === "2011-12"
+                          ? "1–9 Aralık · kısmi ay"
+                          : "Aylık satış raporu"}
+                    </Text>
+                  </View>
+                  <Icon name="chevron-down" color={C.muted} size={17} />
+                </Pressable>
+                <Pressable
+                  disabled={!hasNext}
+                  onPress={() => hasNext && setPeriod(periods[currentIdx - 1])}
+                  style={[s.periodArrowBtn, !hasNext && s.periodArrowDisabled]}
+                  accessibilityRole="button"
+                  accessibilityLabel="Sonraki dönem"
+                >
+                  <Icon name="chevron-forward" size={18} color={hasNext ? C.ink : "#C5D0DF"} />
+                </Pressable>
               </View>
-              <View style={s.flex}>
-                <Text style={s.periodLabel}>
-                  {period === "all" ? "Tüm dönem" : monthName(period)}
-                </Text>
-                <Text style={s.caption}>
-                  {period === "all"
-                    ? "Aralık 2010 – Aralık 2011"
-                    : period === "2011-12"
-                      ? "1–9 Aralık · kısmi ay"
-                      : "Aylık satış raporu"}
-                </Text>
-              </View>
-              <Icon name="chevron-down" color={C.muted} size={17} />
-            </Pressable>
-          )}
+            );
+          })()}
           {error && tab !== "source" ? (
             <View style={s.card}>
               <Icon name="cloud-offline-outline" color={C.amber} size={30} />
@@ -1120,6 +1602,25 @@ function Main() {
             </>
           )}
           <Text style={s.footer}>UCI Online Retail · 2010–2011 · GBP</Text>
+          <View style={s.legalLinks}>
+            {(
+              [
+                ["pricing", "Fiyatlandırma"],
+                ["privacy", "Gizlilik"],
+                ["terms", "Koşullar"],
+                ["refund", "İade"],
+              ] as [LegalPageKey, string][]
+            ).map(([key, label]) => (
+              <Pressable
+                key={key}
+                accessibilityRole="link"
+                onPress={() => openLegal(key)}
+                style={s.legalLinkBtn}
+              >
+                <Text style={s.legalLinkText}>{label}</Text>
+              </Pressable>
+            ))}
+          </View>
         </ScrollView>
         <View style={s.bottomNav}>
           {tabs.map((t) => (
@@ -1172,30 +1673,64 @@ function Main() {
                   <Icon name="close" />
                 </Pressable>
               </View>
-              <Text style={s.subtle}>Kaynakta bulunan tarihsel dönemler</Text>
-              <ScrollView style={{ maxHeight: 380 }}>
-                {periods.map((p) => (
-                  <Pressable
-                    style={s.periodOption}
-                    key={p}
-                    onPress={() => {
-                      setPeriod(p);
-                      setPeriodModal(false);
-                    }}
-                  >
-                    <Text
-                      style={[
-                        s.body,
-                        period === p && { color: C.teal, fontWeight: "700" },
-                      ]}
-                    >
-                      {p === "all" ? "Tüm dönem" : monthName(p)}
-                      {p === "2011-12" ? " · kısmi" : ""}
-                    </Text>
-                    {period === p && (
-                      <Icon name="checkmark-circle" color={C.teal} />
-                    )}
-                  </Pressable>
+              <Text style={s.subtle}>Ay seçerek veya tüm döneme geçerek raporu filtrele</Text>
+              <Pressable
+                style={[s.periodAllCard, period === "all" && s.periodAllCardActive]}
+                onPress={() => {
+                  setPeriod("all");
+                  setPeriodModal(false);
+                }}
+              >
+                <View style={s.flex}>
+                  <Text style={[s.periodAllTitle, period === "all" && { color: C.teal }]}>
+                    Tüm dönem
+                  </Text>
+                  <Text style={s.caption}>Aralık 2010 – Aralık 2011 · genel toplam</Text>
+                </View>
+                {period === "all" && (
+                  <Icon name="checkmark-circle" color={C.teal} size={22} />
+                )}
+              </Pressable>
+              <ScrollView style={{ maxHeight: 360 }} showsVerticalScrollIndicator={false}>
+                {Array.from(
+                  periods
+                    .filter((p) => p !== "all")
+                    .reduce((map, p) => {
+                      const year = p.slice(0, 4);
+                      const list = map.get(year) ?? [];
+                      list.push(p);
+                      map.set(year, list);
+                      return map;
+                    }, new Map<string, string[]>()),
+                ).map(([year, yearPeriods]) => (
+                  <View key={year} style={s.yearGroup}>
+                    <Text style={s.yearLabel}>{year}</Text>
+                    <View style={s.monthGrid}>
+                      {yearPeriods.map((p) => {
+                        const active = period === p;
+                        const label = monthName(p).replace(` ${year}`, "");
+                        return (
+                          <Pressable
+                            key={p}
+                            style={[s.monthTile, active && s.monthTileActive]}
+                            onPress={() => {
+                              setPeriod(p);
+                              setPeriodModal(false);
+                            }}
+                          >
+                            <Text style={[s.monthTileText, active && s.monthTileTextActive]}>
+                              {label}
+                            </Text>
+                            {p === "2011-12" && (
+                              <Text style={[s.monthTileSub, active && { color: "#D4F5EA" }]}>
+                                kısmi
+                              </Text>
+                            )}
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  </View>
                 ))}
               </ScrollView>
             </View>
@@ -1273,6 +1808,14 @@ function Main() {
             </View>
           </View>
         </Modal>
+        <LegalModal
+          page={legalPage}
+          onClose={closeLegal}
+          onStartFree={() => {
+            closeLegal();
+            setWorkspace(true);
+          }}
+        />
       </View>
     </SafeAreaView>
   );
@@ -1811,5 +2354,309 @@ const s = StyleSheet.create({
     fontWeight: "700",
     marginTop: 10,
     letterSpacing: -0.8,
+  },
+  legalLinks: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "center",
+    gap: 14,
+    marginTop: 4,
+    marginBottom: 8,
+  },
+  legalLinkBtn: {
+    paddingVertical: 4,
+    paddingHorizontal: 2,
+  },
+  legalLinkText: {
+    color: C.muted,
+    fontSize: 12,
+    fontWeight: "600",
+  },
+  quickSummaryCard: {
+    backgroundColor: C.white,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: C.line,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+  },
+  quickSummaryItem: {
+    flex: 1,
+    gap: 3,
+  },
+  quickSummaryStat: {
+    alignItems: "flex-end",
+    gap: 2,
+    minWidth: 82,
+  },
+  quickSummaryDivider: {
+    width: 1,
+    height: 44,
+    backgroundColor: C.line,
+  },
+  quickSummaryLabel: {
+    color: C.teal,
+    fontSize: 10,
+    fontWeight: "800",
+    letterSpacing: 0.7,
+  },
+  quickSummaryTitle: {
+    color: C.ink,
+    fontSize: 14,
+    fontWeight: "700",
+  },
+  quickSummaryBig: {
+    color: C.ink,
+    fontSize: 20,
+    fontWeight: "800",
+  },
+  clearBtn: {
+    padding: 4,
+  },
+  rankBadge: {
+    width: 30,
+    height: 30,
+    borderRadius: 10,
+    backgroundColor: "#F1F5FA",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  rankBadgeTop: {
+    backgroundColor: C.mint,
+  },
+  rankBadgeText: {
+    color: C.muted,
+    fontSize: 12,
+    fontWeight: "800",
+  },
+  rankBadgeTextTop: {
+    color: C.teal,
+  },
+  pagerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: C.white,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: C.line,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+  },
+  pagerBtn: {
+    paddingVertical: 7,
+    paddingHorizontal: 12,
+    borderRadius: 10,
+    backgroundColor: C.mint,
+  },
+  pagerBtnDisabled: {
+    backgroundColor: "#F1F5FA",
+  },
+  pagerBtnText: {
+    color: C.teal,
+    fontSize: 13,
+    fontWeight: "700",
+  },
+  pagerBtnTextDisabled: {
+    color: "#B4C0D0",
+  },
+  pagerInfo: {
+    color: C.ink,
+    fontSize: 13,
+    fontWeight: "700",
+  },
+  periodBar: {
+    backgroundColor: C.white,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: C.line,
+    flexDirection: "row",
+    alignItems: "center",
+    padding: 6,
+    gap: 4,
+  },
+  periodArrowBtn: {
+    width: 38,
+    height: 44,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#F5F8FC",
+  },
+  periodArrowDisabled: {
+    backgroundColor: "transparent",
+  },
+  periodCenterBtn: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingVertical: 4,
+    paddingHorizontal: 6,
+  },
+  periodAllCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingVertical: 13,
+    paddingHorizontal: 15,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: C.line,
+    backgroundColor: "#F8FAFD",
+  },
+  periodAllCardActive: {
+    borderColor: C.teal,
+    backgroundColor: "#ECF8F4",
+  },
+  periodAllTitle: {
+    color: C.ink,
+    fontSize: 15,
+    fontWeight: "700",
+  },
+  yearGroup: {
+    marginTop: 14,
+    gap: 8,
+  },
+  yearLabel: {
+    color: C.muted,
+    fontSize: 12,
+    fontWeight: "800",
+    letterSpacing: 0.8,
+  },
+  monthGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+  },
+  monthTile: {
+    width: "31%",
+    paddingVertical: 11,
+    paddingHorizontal: 8,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: C.line,
+    backgroundColor: C.white,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 2,
+  },
+  monthTileActive: {
+    backgroundColor: C.teal,
+    borderColor: C.teal,
+  },
+  monthTileText: {
+    color: C.ink,
+    fontSize: 13,
+    fontWeight: "700",
+  },
+  monthTileTextActive: {
+    color: C.white,
+  },
+  monthTileSub: {
+    color: C.muted,
+    fontSize: 10,
+    fontWeight: "600",
+  },
+  trendToggleRow: {
+    flexDirection: "row",
+    backgroundColor: "#F2F5FA",
+    borderRadius: 12,
+    padding: 3,
+    gap: 3,
+  },
+  trendToggleBtn: {
+    flex: 1,
+    paddingVertical: 7,
+    borderRadius: 9,
+    alignItems: "center",
+  },
+  trendToggleBtnActive: {
+    backgroundColor: C.white,
+  },
+  trendToggleText: {
+    color: C.muted,
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  trendToggleTextActive: {
+    color: C.ink,
+  },
+  trendAvgBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: "#ECF8F4",
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 999,
+  },
+  trendAvgText: {
+    color: C.teal,
+    fontSize: 11,
+    fontWeight: "700",
+  },
+  trendResetBadge: {
+    backgroundColor: "#F1F5FA",
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 999,
+  },
+  trendResetText: {
+    color: C.ink,
+    fontSize: 11,
+    fontWeight: "700",
+  },
+  chartWrap: {
+    position: "relative",
+  },
+  chartYLabels: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginBottom: 2,
+  },
+  chartYText: {
+    color: "#9AA7B8",
+    fontSize: 10,
+    fontWeight: "600",
+  },
+  trendStatsRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#F8FAFD",
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: C.line,
+    paddingVertical: 11,
+    paddingHorizontal: 14,
+    gap: 12,
+  },
+  trendStatBox: {
+    flex: 1,
+    gap: 2,
+  },
+  trendStatDivider: {
+    width: 1,
+    height: 36,
+    backgroundColor: C.line,
+  },
+  trendStatLabel: {
+    color: C.teal,
+    fontSize: 10,
+    fontWeight: "800",
+    letterSpacing: 0.6,
+  },
+  trendStatValue: {
+    color: C.ink,
+    fontSize: 14,
+    fontWeight: "800",
+  },
+  trendStatSub: {
+    color: C.muted,
+    fontSize: 11,
+    fontWeight: "600",
   },
 });

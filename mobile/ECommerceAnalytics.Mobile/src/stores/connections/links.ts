@@ -14,7 +14,19 @@ export function shopifyAuthorizationUrl(
   apiBase: string,
 ): string {
   const url = new URL(value),
-    callback = new URL(url.searchParams.get("redirect_uri") ?? "invalid");
+    callback = new URL(url.searchParams.get("redirect_uri") ?? "invalid"),
+    apiOrigin = new URL(apiBase);
+  const localApi =
+    apiOrigin.protocol === "http:" &&
+    ["localhost", "127.0.0.1"].includes(apiOrigin.hostname);
+  const validCallbackOrigin =
+    callback.origin === apiOrigin.origin ||
+    (localApi &&
+      callback.protocol === "https:" &&
+      !callback.port &&
+      /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.trycloudflare\.com$/i.test(
+        callback.hostname,
+      ));
   if (
     url.protocol !== "https:" ||
     url.hostname !== shopifyDomain(shop) ||
@@ -31,7 +43,7 @@ export function shopifyAuthorizationUrl(
       (key) =>
         url.searchParams.getAll(key).length !== 1 || !url.searchParams.get(key),
     ) ||
-    callback.origin !== new URL(apiBase).origin ||
+    !validCallbackOrigin ||
     callback.pathname !== "/api/integrations/shopify/callback" ||
     callback.search ||
     callback.hash ||

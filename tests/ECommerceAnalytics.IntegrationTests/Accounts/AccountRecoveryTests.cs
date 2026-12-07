@@ -217,14 +217,64 @@ public sealed class AccountRecoveryTests : IAsyncLifetime
         Assert.Null(await sql.ExecuteScalarAsync<string?>("SELECT protected_payload FROM accounts.email_outbox WHERE id=@id", new { id }));
         Assert.False(await dispatcher.DispatchOnceAsync(default));
     }
+    [Fact]
+    public async Task Permanent_delivery_failure_marks_message_dead_immediately_and_erases_payload()
+    {
+        var transport = new RecordingTransport { PermanentFailureCode = "ResendHttp401" };
+        using var factory = _factory.WithWebHostBuilder(b => b.ConfigureServices(s => s.Replace(ServiceDescriptor.Singleton<ITransactionalEmailTransport>(transport))));
+        using var c = Client(factory); await Register(c, false, factory);
+        var (id, _) = await AccountMailTestHelper.QueuedLinkAsync(factory, Email, "confirm");
+        await using var sql = new NpgsqlConnection(_connection); await sql.OpenAsync();
+        await using var scope = factory.Services.CreateAsyncScope();
+        var dispatcher = scope.ServiceProvider.GetRequiredService<EmailOutboxDispatcher>();
+        Assert.True(await dispatcher.DispatchOnceAsync(default));
+        Assert.Equal("dead", await sql.ExecuteScalarAsync<string>("SELECT status FROM accounts.email_outbox WHERE id=@id", new { id }));
+        Assert.Equal(1, await sql.ExecuteScalarAsync<int>("SELECT attempts FROM accounts.email_outbox WHERE id=@id", new { id }));
+        Assert.Equal("ResendHttp401", await sql.ExecuteScalarAsync<string>("SELECT last_error_code FROM accounts.email_outbox WHERE id=@id", new { id }));
+        Assert.Null(await sql.ExecuteScalarAsync<string?>("SELECT protected_payload FROM accounts.email_outbox WHERE id=@id", new { id }));
+        Assert.False(await dispatcher.DispatchOnceAsync(default));
+    }
+    [Fact]
+    public async Task Account_deletion_requires_current_password_and_removes_user_and_stores()
+    {
+        using var c = Client();
+        await Register(c, true);
+        var login = await c.PostAsJsonAsync("/api/account/login", new { email = Email, password = Password });
+        login.EnsureSuccessStatusCode();
+        using var tokenDoc = JsonDocument.Parse(await login.Content.ReadAsStringAsync());
+        var accessToken = tokenDoc.RootElement.GetProperty("accessToken").GetString()!;
+        c.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", accessToken);
+
+        var createStore = await c.PostAsJsonAsync("/api/stores", new { name = "Silinecek Mağaza", currency = "TRY", timeZone = "Europe/Istanbul" });
+        createStore.EnsureSuccessStatusCode();
+
+        var wrongPass = await c.PostAsJsonAsync("/api/account/delete", new { password = "wrong-password-123" });
+        Assert.Equal(HttpStatusCode.BadRequest, wrongPass.StatusCode);
+
+        var okDelete = await c.PostAsJsonAsync("/api/account/delete", new { password = Password });
+        Assert.Equal(HttpStatusCode.NoContent, okDelete.StatusCode);
+
+        var afterMe = await c.GetAsync("/api/account/me");
+        Assert.Equal(HttpStatusCode.Unauthorized, afterMe.StatusCode);
+
+        c.DefaultRequestHeaders.Authorization = null;
+        var loginAfter = await c.PostAsJsonAsync("/api/account/login", new { email = Email, password = Password });
+        Assert.Equal(HttpStatusCode.Unauthorized, loginAfter.StatusCode);
+    }
     private sealed class RecordingTransport : ITransactionalEmailTransport
     {
         public bool Fail { get; set; }
+        public string? PermanentFailureCode { get; set; }
         public bool Block { get; set; }
         public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public ConcurrentQueue<TransactionalEmail> Messages { get; } = new();
         public async Task SendAsync(Guid id, TransactionalEmail message, CancellationToken ct)
-        { if (Fail) throw new IOException("Simulated transport outage"); if (Block) { Started.TrySetResult(); await Release.Task.WaitAsync(ct); } Messages.Enqueue(message); }
+        {
+            if (PermanentFailureCode is not null) throw new PermanentEmailDeliveryException(PermanentFailureCode);
+            if (Fail) throw new IOException("Simulated transport outage");
+            if (Block) { Started.TrySetResult(); await Release.Task.WaitAsync(ct); }
+            Messages.Enqueue(message);
+        }
     }
 }

@@ -5,25 +5,26 @@ namespace ECommerceAnalytics.Infrastructure.Accounts.Mail;
 public sealed class AccountMailOptions
 {
     public const string Section = "AccountMail";
+    public string Provider { get; set; } = "Resend";
+    public string ApiBaseUrl { get; set; } = "https://api.resend.com";
+    public string? ApiKey { get; set; }
     public string LinkBaseUrl { get; set; } = "http://localhost:8081";
-    public string Host { get; set; } = "localhost";
-    public int Port { get; set; } = 1025;
-    public string Tls { get; set; } = "None";
     public string From { get; set; } = "commerce@example.test";
-    public string? Username { get; set; }
-    public string? Password { get; set; }
     public bool WorkerEnabled { get; set; } = true;
 
     public static bool IsValid(AccountMailOptions o, bool local)
     {
-        if (!Uri.TryCreate(o.LinkBaseUrl, UriKind.Absolute, out var u) || u.UserInfo.Length > 0 ||
-            u.Query.Length > 0 || u.Fragment.Length > 0 || u.AbsolutePath != "/" ||
-            (u.Scheme != "https" && !(local && u.Scheme == "http" && u.IsLoopback))) return false;
-        if (string.IsNullOrWhiteSpace(o.Host) || o.Host.Length > 253 || o.Host.Any(char.IsControl) ||
-            o.Port is < 1 or > 65535 || !MailAddress.TryCreate(o.From, out var from) || from.Address != o.From) return false;
-        if (o.Tls is not ("StartTls" or "SslOnConnect" or "None")) return false;
-        if (!string.IsNullOrEmpty(o.Username) && string.IsNullOrEmpty(o.Password)) return false;
-        if (o.Tls == "None" && !(local && o.Host is "localhost" or "127.0.0.1" or "::1")) return false;
-        return local || (u.Scheme == "https" && o.Tls != "None" && o.WorkerEnabled && !o.From.EndsWith("@example.test", StringComparison.OrdinalIgnoreCase));
+        if (!string.Equals(o.Provider, "Resend", StringComparison.Ordinal)) return false;
+        if (!Uri.TryCreate(o.LinkBaseUrl, UriKind.Absolute, out var linkUri) || linkUri.UserInfo.Length > 0 ||
+            linkUri.Query.Length > 0 || linkUri.Fragment.Length > 0 || linkUri.AbsolutePath != "/" ||
+            (linkUri.Scheme != "https" && !(local && linkUri.Scheme == "http" && linkUri.IsLoopback))) return false;
+        if (!Uri.TryCreate(o.ApiBaseUrl, UriKind.Absolute, out var apiUri) || apiUri.UserInfo.Length > 0 ||
+            apiUri.Query.Length > 0 || apiUri.Fragment.Length > 0 || apiUri.AbsolutePath != "/" ||
+            (apiUri.Scheme != "https" && !(local && apiUri.Scheme == "http" && apiUri.IsLoopback))) return false;
+        if (string.IsNullOrWhiteSpace(o.From) || o.From.Length > 254 || o.From.Any(char.IsControl) ||
+            !MailAddress.TryCreate(o.From, out var from)) return false;
+        if (o.WorkerEnabled && (string.IsNullOrWhiteSpace(o.ApiKey) || o.ApiKey.Length is < 10 or > 512 || o.ApiKey.Any(char.IsControl))) return false;
+        return local || (linkUri.Scheme == "https" && apiUri.Scheme == "https" && o.WorkerEnabled &&
+            !from.Address.EndsWith("@example.test", StringComparison.OrdinalIgnoreCase));
     }
 }

@@ -31,8 +31,8 @@ import { sessionVault } from "./vault";
 import { money, monthName } from "../data";
 import type { Report } from "../types";
 import { AccountAccess } from "../accounts/AccountAccess";
+import { SubscriptionCard } from "../accounts/SubscriptionCard";
 import { sampleSales, salesTemplate as template } from "./template";
-import { SalesPlatformPicker, type SalesPlatformSelection } from "./connections/SalesPlatformPicker";
 import { CsvMappingEditor } from "./importing/CsvMappingEditor";
 import { ImportCheck } from "./importing/ImportControls";
 import { ImportJobsPanel } from "./importing/ImportJobsPanel";
@@ -40,6 +40,15 @@ import { PreviewComparison } from "./importing/PreviewComparison";
 import { ImportErrors } from "./importing/ImportErrors";
 import { ShopifyPrivacyPanel } from "./connections/ShopifyPrivacyPanel";
 import { ShopifyConnectionCard } from "./connections/ShopifyConnectionCard";
+import { TrendyolConnectionCard } from "./connections/TrendyolConnectionCard";
+import { WooCommerceConnectionCard } from "./connections/WooCommerceConnectionCard";
+import { IkasConnectionCard } from "./connections/IkasConnectionCard";
+import { HepsiburadaConnectionCard } from "./connections/HepsiburadaConnectionCard";
+import { EtsyConnectionCard } from "./connections/EtsyConnectionCard";
+import {
+  StoreIntegrationsHub,
+  type IntegrationPlatform,
+} from "./connections/StoreIntegrationsHub";
 import type { MappingMemory } from "./importing/types";
 
 function Button({
@@ -138,14 +147,35 @@ export function StoreWorkspace({
   const [stores, setStores] = useState<Store[]>([]);
   const [creating, setCreating] = useState(false);
   const [store, setStore] = useState<Store | null>(null);
-  const [selectedPlatform, setSelectedPlatform] = useState<SalesPlatformSelection>("initial");
   const [connectionBusy, setConnectionBusy] = useState(false);
-  useEffect(() => setSelectedPlatform("initial"), [client, account?.id, store?.id]);
   useEffect(() => setConnectionBusy(false), [client, account?.id, store?.id]);
   const [report, setReport] = useState<Report | null>(null);
+  const [shopifyAvailable, setShopifyAvailable] = useState<boolean | null>(null);
+  const [selectedPlatform, setSelectedPlatform] = useState<IntegrationPlatform>("trendyol");
+  const choosePlatform = React.useCallback(
+    (platform: IntegrationPlatform) => {
+      setSelectedPlatform(platform);
+      if (Platform.OS === "web" && store?.id) {
+        try { window.localStorage.setItem(`commerce.platform.${store.id}`, platform); } catch {}
+      }
+    },
+    [store?.id],
+  );
+  useEffect(() => {
+    if (Platform.OS !== "web" || !store?.id) return;
+    try {
+      const saved = window.localStorage.getItem(`commerce.platform.${store.id}`) as IntegrationPlatform | null;
+      if (saved && ["trendyol", "hepsiburada", "ikas", "woocommerce", "shopify", "etsy", "csv"].includes(saved)) {
+        setSelectedPlatform(saved);
+      }
+    } catch {}
+  }, [store?.id]);
+  const [deleteAccountOpen, setDeleteAccountOpen] = useState(false);
+  const [deletePassword, setDeletePassword] = useState("");
   const [pilotAvailable, setPilotAvailable] = useState(false);
   const [pilotReport, setPilotReport] = useState<ShopifyTestReport | null>(null);
   useEffect(() => {
+    setShopifyAvailable(null);
     setPilotAvailable(false);
     setPilotReport(null);
   }, [client, account?.id, store?.id]);
@@ -186,8 +216,6 @@ export function StoreWorkspace({
     name: string;
   } | null>(null);
   const fileSequence = useRef(0);
-  const effectivePlatform: SalesPlatformSelection = pendingFile || (preview && preview.source?.kind !== "shopify")
-    ? "csv" : preview?.source?.kind === "shopify" ? "shopify" : selectedPlatform;
   const [rowErrors, setRowErrors] = useState<ApiError["errors"]>([]);
   const [acknowledged, setAcknowledged] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -243,6 +271,7 @@ export function StoreWorkspace({
             const returned = list.find((item) => item.id === initialStoreId);
             if (returned) {
               setStore(returned);
+              setSelectedPlatform("shopify");
               setDataTab(true);
             }
           }
@@ -617,26 +646,16 @@ export function StoreWorkspace({
                     }}
                   />
                 </View>
-                {client && (
-                  <View style={!dataTab && { display: "none" }}>
-                    <SalesPlatformPicker
-                      key={`platforms:${account.id}:${store.id}:${base}`}
-                      client={client} store={store} selection={effectivePlatform}
-                      onSelect={setSelectedPlatform} locked={busy || connectionBusy || !!pendingFile || !!preview}
-                      onSessionExpired={expireSession}
-                    />
-                  </View>
-                )}
-                <View style={(dataTab ? effectivePlatform !== "shopify" : report?.source?.kind !== "shopify") && { display: "none" }}>
+                <View style={(dataTab || report?.source?.kind !== "shopify") && { display: "none" }}>
                     {client ? (
                       <ShopifyConnectionCard
-                        key={`connection:${account.id}:${store.id}:${base}`}
+                        key={`connection-compact:${account.id}:${store.id}:${base}`}
                         client={client}
                         store={store}
                         disabled={busy || !!pendingFile || !!preview}
-                        compact={!dataTab}
+                        compact={true}
                         onBusyChange={setConnectionBusy}
-                        onManageConnection={() => { setSelectedPlatform("shopify"); setDataTab(true); }}
+                        onManageConnection={() => { choosePlatform("shopify"); setDataTab(true); }}
                         onSessionExpired={expireSession}
                         onImportStarted={(job) => {
                           setWatchJobId(job.id);
@@ -661,7 +680,7 @@ export function StoreWorkspace({
                     watchId={watchJobId}
                     revision={jobsRevision}
                     disabled={busy || connectionBusy}
-                    autoResume={dataTab && effectivePlatform === "shopify" && !pendingFile && !preview && !busy && !connectionBusy}
+                    autoResume={dataTab && selectedPlatform === "shopify" && !pendingFile && !preview && !busy && !connectionBusy}
                     onPublished={importPublished}
                     onSessionExpired={expireSession}
                     onResume={(job) => {
@@ -679,7 +698,124 @@ export function StoreWorkspace({
                 {client && <View style={!dataTab && { display: "none" }}><ShopifyPrivacyPanel key={`privacy:${account.id}:${store.id}:${base}`} client={client} store={store} onSessionExpired={expireSession} onDataChanged={privacyChanged} /></View>}
                 {dataTab ? (
                   <>
-                    <View style={effectivePlatform !== "csv" && { display: "none" }}>
+                    <StoreIntegrationsHub
+                      selected={pendingFile || preview ? "csv" : selectedPlatform}
+                      onSelect={choosePlatform}
+                      shopifyAvailable={shopifyAvailable}
+                    >
+                      {client && !(pendingFile || preview) && selectedPlatform === "trendyol" ? (
+                        <TrendyolConnectionCard
+                          key={`trendyol:${account.id}:${store.id}:${base}`}
+                          client={client}
+                          store={store}
+                          disabled={busy}
+                          onSessionExpired={expireSession}
+                          onSynced={() => {
+                            void act(async () => {
+                              const list = await client.stores();
+                              const refreshed = list.find((item) => item.id === store.id) ?? store;
+                              setStores(list);
+                              setStore(refreshed);
+                              await openStore(refreshed);
+                            });
+                          }}
+                        />
+                      ) : null}
+                      {client && !(pendingFile || preview) && selectedPlatform === "woocommerce" ? (
+                        <WooCommerceConnectionCard
+                          key={`woocommerce:${account.id}:${store.id}:${base}`}
+                          client={client}
+                          store={store}
+                          disabled={busy}
+                          onSessionExpired={expireSession}
+                          onSynced={() => {
+                            void act(async () => {
+                              const list = await client.stores();
+                              const refreshed = list.find((item) => item.id === store.id) ?? store;
+                              setStores(list);
+                              setStore(refreshed);
+                              await openStore(refreshed);
+                            });
+                          }}
+                        />
+                      ) : null}
+                      {client && !(pendingFile || preview) && selectedPlatform === "ikas" ? (
+                        <IkasConnectionCard
+                          key={`ikas:${account.id}:${store.id}:${base}`}
+                          client={client}
+                          store={store}
+                          disabled={busy}
+                          onSessionExpired={expireSession}
+                          onSynced={() => {
+                            void act(async () => {
+                              const list = await client.stores();
+                              const refreshed = list.find((item) => item.id === store.id) ?? store;
+                              setStores(list);
+                              setStore(refreshed);
+                              await openStore(refreshed);
+                            });
+                          }}
+                        />
+                      ) : null}
+                      {client && !(pendingFile || preview) && selectedPlatform === "hepsiburada" ? (
+                        <HepsiburadaConnectionCard
+                          key={`hepsiburada:${account.id}:${store.id}:${base}`}
+                          client={client}
+                          store={store}
+                          disabled={busy}
+                          onSessionExpired={expireSession}
+                          onSynced={() => {
+                            void act(async () => {
+                              const list = await client.stores();
+                              const refreshed = list.find((item) => item.id === store.id) ?? store;
+                              setStores(list);
+                              setStore(refreshed);
+                              await openStore(refreshed);
+                            });
+                          }}
+                        />
+                      ) : null}
+                      {client && !(pendingFile || preview) && selectedPlatform === "etsy" ? (
+                        <EtsyConnectionCard
+                          key={`etsy:${account.id}:${store.id}:${base}`}
+                          client={client}
+                          store={store}
+                          disabled={busy}
+                          onSessionExpired={expireSession}
+                          onSynced={() => {
+                            void act(async () => {
+                              const list = await client.stores();
+                              const refreshed = list.find((item) => item.id === store.id) ?? store;
+                              setStores(list);
+                              setStore(refreshed);
+                              await openStore(refreshed);
+                            });
+                          }}
+                        />
+                      ) : null}
+                      {client ? (
+                        <View style={((pendingFile || preview) || selectedPlatform !== "shopify") && { display: "none" }}>
+                          <ShopifyConnectionCard
+                            key={`connection:${account.id}:${store.id}:${base}`}
+                            client={client}
+                            store={store}
+                            disabled={busy}
+                            onAvailabilityChange={setShopifyAvailable}
+                            onSessionExpired={expireSession}
+                            onImportStarted={(job) => {
+                              setWatchJobId(job.id);
+                              setJobsRevision((n) => n + 1);
+                            }}
+                            onStoreUpdated={(updated) => { setStore(updated); setStores(items => items.map(item => item.id === updated.id ? updated : item)); }}
+                            onPilotAvailability={setPilotAvailable}
+                            onAuthorize={(url) => {
+                              if (Platform.OS === "web")
+                                window.location.assign(url);
+                            }}
+                          />
+                        </View>
+                      ) : null}
+                    </StoreIntegrationsHub>
                     {pendingFile || preview ? (
                       <Pressable
                         accessibilityRole="button"
@@ -688,74 +824,64 @@ export function StoreWorkspace({
                       >
                         <Text style={s.link}>Başka dosya seç</Text>
                       </Pressable>
-                    ) : (
+                    ) : selectedPlatform === "csv" ? (
                       <View style={s.card}>
+                        <Text style={s.small}>MANUEL AKTARIM · İSTEĞE BAĞLI</Text>
                         <Text style={s.heading}>
-                          {pendingFile || preview
-                            ? "Satış dosyan"
-                            : "Satış dosyanı ekle"}
+                          CSV dosyası ile içe aktar
                         </Text>
-                        {!pendingFile && !preview && (
-                          <Text style={s.body}>
-                            Dosyanı seç. Sütunları ve biçimi tanıyıp rapor
-                            önizlemeni hazırlayalım.
-                          </Text>
-                        )}
+                        <Text style={s.body}>
+                          Otomatik entegrasyon yerine kendi CSV satış dosyanı
+                          yükleyebilir veya örnek veriyle raporları hemen
+                          deneyebilirsin.
+                        </Text>
                         <Button
-                          label={
-                            pendingFile || preview
-                              ? "Başka dosya seç"
-                              : "CSV dosyamı seç"
-                          }
+                          label="CSV dosyamı seç"
                           disabled={busy}
                           action={() => act(pickCsv)}
-                          secondary={!!pendingFile || !!preview}
+                          secondary={true}
                         />
-                        {!pendingFile && !preview && (
-                          <>
-                            <Text style={s.small}>
-                              Tam satış geçmişini içeren UTF-8 CSV. En fazla 2
-                              MB / 10.000 satır. Müşteri adı, e-posta, adres
-                              veya kart bilgisi ekleme.
+                        <Text style={s.small}>
+                          Tam satış geçmişini içeren UTF-8 CSV. En fazla 2
+                          MB / 10.000 satır. Müşteri adı, e-posta, adres
+                          veya kart bilgisi ekleme.
+                        </Text>
+                        <Pressable
+                          accessibilityRole="button"
+                          disabled={busy}
+                          onPress={() => act(saveTemplate)}
+                        >
+                          <Text style={s.link}>CSV şablonunu indir</Text>
+                        </Pressable>
+                        {!store.activeImportId && (
+                          <Pressable
+                            accessibilityRole="button"
+                            disabled={busy}
+                            onPress={() =>
+                              act(async () => {
+                                setAcknowledged(false);
+                                setPendingFile(null);
+                                setMappingMemory(null);
+                                setRowErrors([]);
+                                setFileName(
+                                  "ornek-satislar.csv — kurgu veriler",
+                                );
+                                setPreview(
+                                  await client!.prepareTemplate(
+                                    store,
+                                    sampleSales,
+                                  ),
+                                );
+                              })
+                            }
+                          >
+                            <Text style={s.link}>
+                              Örnek CSV ile akışı dene
                             </Text>
-                            <Pressable
-                              accessibilityRole="button"
-                              disabled={busy}
-                              onPress={() => act(saveTemplate)}
-                            >
-                              <Text style={s.link}>CSV şablonunu indir</Text>
-                            </Pressable>
-                            {!store.activeImportId && (
-                              <Pressable
-                                accessibilityRole="button"
-                                disabled={busy}
-                                onPress={() =>
-                                  act(async () => {
-                                    setAcknowledged(false);
-                                    setPendingFile(null);
-                                    setMappingMemory(null);
-                                    setRowErrors([]);
-                                    setFileName(
-                                      "ornek-satislar.csv — kurgu veriler",
-                                    );
-                                    setPreview(
-                                      await client!.prepareTemplate(
-                                        store,
-                                        sampleSales,
-                                      ),
-                                    );
-                                  })
-                                }
-                              >
-                                <Text style={s.link}>
-                                  Örnek CSV ile akışı dene
-                                </Text>
-                              </Pressable>
-                            )}
-                          </>
+                          </Pressable>
                         )}
                       </View>
-                    )}
+                    ) : null}
                     {pendingFile && client ? (
                       <CsvMappingEditor
                         key={`${store.id}:${pendingFile.id}`}
@@ -794,7 +920,6 @@ export function StoreWorkspace({
                       />
                     ) : null}
                     <ImportErrors errors={rowErrors} />
-                    </View>
                     {preview ? (
                       <View style={s.card}>
                         <Text style={s.heading}>Sonucu kontrol et</Text>
@@ -1082,6 +1207,7 @@ export function StoreWorkspace({
               </Pressable>
               {accountExpanded && <>
               <Text style={s.small}>{account.email}</Text>
+              {client ? <SubscriptionCard client={client} storeCount={stores.length} /> : null}
               <Text style={s.small}>
                 Çıkış, sunucuya ulaşıldığında bu hesabın tüm cihazlardaki
                 oturumlarını sonlandırır.
@@ -1111,6 +1237,64 @@ export function StoreWorkspace({
                   })
                 }
               />
+              {!deleteAccountOpen ? (
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={busy}
+                  onPress={() => {
+                    setDeleteAccountOpen(true);
+                    setDeletePassword("");
+                  }}
+                  style={{ paddingTop: 6 }}
+                >
+                  <Text style={[s.link, { color: "#A73B32" }]}>
+                    Hesabımı kalıcı olarak sil
+                  </Text>
+                </Pressable>
+              ) : (
+                <View style={{ gap: 8, paddingTop: 8 }}>
+                  <Text style={[s.small, { color: "#A73B32" }]}>
+                    Bu işlem hesabını, tüm mağazalarını, şifreli API anahtarlarını
+                    ve satış verilerini geri dönüşsüz siler. Onaylamak için
+                    mevcut parolanı yaz.
+                  </Text>
+                  <Field
+                    label="Mevcut parolan"
+                    value={deletePassword}
+                    onChangeText={setDeletePassword}
+                    secureTextEntry
+                    editable={!busy}
+                  />
+                  <Button
+                    label="Hesabımı kalıcı olarak sil"
+                    disabled={busy || deletePassword.length < 12}
+                    action={() =>
+                      act(async () => {
+                        await client!.deleteAccount(deletePassword);
+                        setDeletePassword("");
+                        setDeleteAccountOpen(false);
+                        setReport(null);
+                        setPreview(null);
+                        setMappingMemory(null);
+                        setPendingFile(null);
+                        setStore(null);
+                        setStores([]);
+                        setAccount(null);
+                      })
+                    }
+                  />
+                  <Pressable
+                    accessibilityRole="button"
+                    disabled={busy}
+                    onPress={() => {
+                      setDeleteAccountOpen(false);
+                      setDeletePassword("");
+                    }}
+                  >
+                    <Text style={s.link}>Vazgeç</Text>
+                  </Pressable>
+                </View>
+              )}
               </>}
             </View>
           </>

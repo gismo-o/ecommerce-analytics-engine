@@ -5,7 +5,7 @@ import { chmodSync, existsSync, lstatSync, mkdirSync, readFileSync, unlinkSync, 
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
-import { loadLocalSettings, loadLocalShopify, localEnvironment, adminConnection } from "./lib/local-settings.mjs";
+import { loadLocalMail, loadLocalSettings, loadLocalShopify, localEnvironment, adminConnection } from "./lib/local-settings.mjs";
 import { localInvocation } from "./lib/local-process.mjs";
 import { createLocalWebServer } from "./lib/local-web.mjs";
 import { localDockerEnvironment, localDockerHost } from "./lib/local-docker.mjs";
@@ -19,11 +19,11 @@ if(!["start","stop","doctor"].includes(command) || process.argv.length > (jsonDo
   console.error("Kullanım: node scripts/run-local.mjs [start|stop|doctor [--json]]");process.exit(1);
 }
 const controller=new AbortController();
-const children=new Set();let lockOwned=false;let web;let settings;let shopify;let shuttingDown=false;let cleanupPromise;
+const children=new Set();let lockOwned=false;let web;let settings;let mail;let shopify;let shuttingDown=false;let cleanupPromise;
 const lockPath=join(stateDirectory,"session.lock");
 function safeMessage(value) {
   let message=String(value);
-  for(const secret of [...Object.values(settings ?? {}), shopify?.Shopify__ClientSecret ?? ""].filter(v=>typeof v==="string" && v.length>0)) message=message.replaceAll(secret,"[gizli]");
+  for(const secret of [...Object.values(settings ?? {}), mail?.AccountMail__ApiKey ?? "", shopify?.Shopify__ClientSecret ?? ""].filter(v=>typeof v==="string" && v.length>0)) message=message.replaceAll(secret,"[gizli]");
   return message.slice(-4000);
 }
 const dockerEnvironment=localDockerEnvironment();
@@ -83,7 +83,7 @@ async function executeLocalCommand() {
   if(command==="stop") {
     settings=loadLocalSettings(stateDirectory,{allowCreate:false});acquireLock();
     await docker([...composeArgs,"stop"],{env:{...dockerEnvironment,LOCAL_POSTGRES_PASSWORD:settings.adminPassword},quiet:true});
-    console.log("Yerel veritabanı ve posta kutusu durdu. Veriler ve anahtarlar korundu.");
+    console.log("Yerel veritabanı durdu. Veriler ve anahtarlar korundu.");
   } else {
     await run("dotnet",["--version"],{quiet:true});await run("npm",["--version"],{quiet:true});
       const volumes=await docker(["volume","ls","--format","{{.Name}}"],{quiet:true});
@@ -92,8 +92,9 @@ async function executeLocalCommand() {
         console.log("Eski geliştirme veritabanı da bulundu. Bu komut ayrı ortam açar; önceki Shopify bağlantın için: docs/operations/existing-shopify-recovery.md");
       settings=loadLocalSettings(stateDirectory,{allowCreate:!existingVolume});acquireLock();
       await assertPortFree(5156);await assertPortFree(8081);
+      mail=loadLocalMail(stateDirectory);
       shopify=loadLocalShopify(stateDirectory);
-      const env=Object.assign(localEnvironment(settings,process.env),shopify ?? {});
+      const env=Object.assign(localEnvironment(settings,process.env),mail ?? {},shopify ?? {});
       const buildEnv=Object.fromEntries(Object.entries(env).filter(([name])=>!/^(ConnectionStrings|Shopify|StoreAccounts|AccountMail|StoreImportJobs|RevenueSummary)__/.test(name)));
       buildEnv.EXPO_NO_DOTENV="1";
       const keyring=join(stateDirectory,"keyring");mkdirSync(keyring,{recursive:true,mode:0o700});
@@ -101,7 +102,7 @@ async function executeLocalCommand() {
       if(process.platform!=="win32") chmodSync(keyring,0o700);
       env.StoreAccounts__KeyRingPath=keyring;
       const composeEnv={...dockerEnvironment,LOCAL_POSTGRES_PASSWORD:settings.adminPassword};
-      console.log("Yerel PostgreSQL ve test posta kutusu hazırlanıyor...");
+      console.log("Yerel PostgreSQL hazırlanıyor...");
       await docker([...composeArgs,"up","--detach","--wait"],{env:composeEnv,quiet:true});
       console.log("API ve migration derleniyor...");
       await run("dotnet",["build","src/ECommerceAnalytics.Api","-c","Release","-m:1","-nodeReuse:false"],{env:buildEnv,quiet:true});
@@ -131,7 +132,8 @@ async function executeLocalCommand() {
       }
       if(!ready) throw new Error("API henüz hazır değil. Yerel Docker ve veritabanı izinlerini kontrol et.");
       web=createLocalWebServer(join(mobile,"dist"));web.listen(8081,"127.0.0.1");await once(web,"listening");
-      console.log("Hazır. Mağazam: http://localhost:8081\nTest e-postaları: http://localhost:8026\nDışarıya e-posta gönderilmez.\nCtrl+C API ve web ekranını durdurur. Veritabanı/posta kutusu için: node scripts/run-local.mjs stop");
+      console.log("Hazır. Mağazam: http://localhost:8081\nCtrl+C API ve web ekranını durdurur. Veritabanı için: node scripts/run-local.mjs stop");
+      console.log(mail ? "Resend API e-posta gönderimi açık." : "E-posta gönderimi kapalı. Resend API anahtarı için .store-keys/local-development/mail.json oluştur: docs/operations/account-email.md");
       console.log(shopify ? "Shopify yerel denemesi açık. Tünel adımları: docs/operations/local-development.md" : "Shopify kapalı. İsteğe bağlı ücretsiz deneme: docs/operations/local-development.md");
       const [code]=await apiExited;children.delete(api);if(!shuttingDown) throw new Error("API durdu (kod "+code+"). "+safeMessage(apiOutput));
   }

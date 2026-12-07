@@ -1,8 +1,11 @@
 using System.Net;
 using System.Security.Cryptography.X509Certificates;
+using Microsoft.AspNetCore.HttpOverrides;
 using System.Threading.RateLimiting;
+using ECommerceAnalytics.Application.Billing;
 using ECommerceAnalytics.Application.Stores;
 using ECommerceAnalytics.Infrastructure.Accounts;
+using ECommerceAnalytics.Infrastructure.Billing;
 using ECommerceAnalytics.Infrastructure.Stores;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.BearerToken;
@@ -21,6 +24,11 @@ using ECommerceAnalytics.Api.Stores.Jobs;
 using ECommerceAnalytics.Api.Stores.Connections;
 using ECommerceAnalytics.Application.Stores.Connections;
 using ECommerceAnalytics.Infrastructure.Stores.Connections.Shopify;
+using ECommerceAnalytics.Infrastructure.Stores.Connections.Etsy;
+using ECommerceAnalytics.Infrastructure.Stores.Connections.Hepsiburada;
+using ECommerceAnalytics.Infrastructure.Stores.Connections.Ikas;
+using ECommerceAnalytics.Infrastructure.Stores.Connections.Trendyol;
+using ECommerceAnalytics.Infrastructure.Stores.Connections.WooCommerce;
 
 namespace ECommerceAnalytics.Api.Stores;
 
@@ -39,9 +47,10 @@ public static class StorePlatform
         {
             var path = builder.Configuration["StoreAccounts:KeyRingPath"];
             var cert = builder.Configuration["StoreAccounts:KeyCertificatePath"];
+            var publicReg = builder.Configuration.GetValue("StoreAccounts:PublicRegistration", true);
             var invite = builder.Configuration["StoreAccounts:InviteCode"];
-            if (string.IsNullOrWhiteSpace(path) || string.IsNullOrWhiteSpace(cert) || invite?.Length < 32 || invite is null)
-                throw new InvalidOperationException("Private beta requires a persistent encrypted key ring and a strong invite code. See docs/operations/store-onboarding.md.");
+            if (string.IsNullOrWhiteSpace(path) || string.IsNullOrWhiteSpace(cert) || (!publicReg && (invite is null || invite.Length < 32)))
+                throw new InvalidOperationException("Production requires a persistent encrypted key ring (and a strong invite code when PublicRegistration is disabled). See docs/operations/store-onboarding.md.");
             keys.PersistKeysToFileSystem(new DirectoryInfo(path)).ProtectKeysWithCertificate(
                 X509CertificateLoader.LoadPkcs12FromFile(cert, builder.Configuration["StoreAccounts:KeyCertificatePassword"]));
             services.AddHostedService<StoreRuntimeRoleGuard>();
@@ -53,7 +62,10 @@ public static class StorePlatform
         services.AddScoped<IAccountIdentityOperations, AccountIdentityOperations>();
         services.AddScoped<AccountEmailComposer>();
         services.AddScoped<EmailOutboxDispatcher>();
-        services.AddScoped<ITransactionalEmailTransport, SmtpEmailTransport>();
+        services.AddHttpClient<ITransactionalEmailTransport, ResendEmailTransport>(client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(30);
+        });
         services.AddOptions<AccountMailOptions>().Configure(o =>
         { if (builder.Environment.IsEnvironment("Testing")) o.WorkerEnabled = false; })
             .Bind(builder.Configuration.GetSection(AccountMailOptions.Section))
@@ -93,6 +105,9 @@ public static class StorePlatform
         services.AddAuthorization();
         services.AddScoped<IStoreRepository, StoreRepository>();
         services.AddScoped<StoreService>();
+        services.AddScoped<ISubscriptionService, SubscriptionService>();
+        services.AddOptions<PaddleOptions>().Bind(builder.Configuration.GetSection(PaddleOptions.Section));
+        services.AddScoped<PaddleWebhookProcessor>();
         services.AddScoped<StoreConnectionService>();
         services.AddScoped<ISalesPlatformCatalog, SalesPlatformCatalog>();
         services.AddScoped<ShopifyConnectionFlow>();
@@ -122,6 +137,36 @@ public static class StorePlatform
               MaxConnectionsPerServer=8,PooledConnectionLifetime=TimeSpan.FromMinutes(5) })
             .RedactLoggedHeaders(_=>true);
         services.AddHostedService<ShopifyMaintenanceWorker>();
+        services.AddOptions<TrendyolOptions>().Bind(builder.Configuration.GetSection(TrendyolOptions.Section));
+        services.AddScoped<ITrendyolConnectionService, TrendyolConnectionService>();
+        services.AddHttpClient<ITrendyolGateway, TrendyolGateway>(client => client.Timeout = TimeSpan.FromSeconds(30))
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+            { AllowAutoRedirect = false, UseCookies = false, ConnectTimeout = TimeSpan.FromSeconds(5), MaxConnectionsPerServer = 8, PooledConnectionLifetime = TimeSpan.FromMinutes(5) })
+            .RedactLoggedHeaders(_ => true);
+        services.AddOptions<WooCommerceOptions>().Bind(builder.Configuration.GetSection(WooCommerceOptions.Section));
+        services.AddScoped<IWooCommerceConnectionService, WooCommerceConnectionService>();
+        services.AddHttpClient<IWooCommerceGateway, WooCommerceGateway>(client => client.Timeout = TimeSpan.FromSeconds(30))
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+            { AllowAutoRedirect = false, UseCookies = false, ConnectTimeout = TimeSpan.FromSeconds(5), MaxConnectionsPerServer = 8, PooledConnectionLifetime = TimeSpan.FromMinutes(5) })
+            .RedactLoggedHeaders(_ => true);
+        services.AddOptions<IkasOptions>().Bind(builder.Configuration.GetSection(IkasOptions.Section));
+        services.AddScoped<IIkasConnectionService, IkasConnectionService>();
+        services.AddHttpClient<IIkasGateway, IkasGateway>(client => client.Timeout = TimeSpan.FromSeconds(30))
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+            { AllowAutoRedirect = false, UseCookies = false, ConnectTimeout = TimeSpan.FromSeconds(5), MaxConnectionsPerServer = 8, PooledConnectionLifetime = TimeSpan.FromMinutes(5) })
+            .RedactLoggedHeaders(_ => true);
+        services.AddOptions<HepsiburadaOptions>().Bind(builder.Configuration.GetSection(HepsiburadaOptions.Section));
+        services.AddScoped<IHepsiburadaConnectionService, HepsiburadaConnectionService>();
+        services.AddHttpClient<IHepsiburadaGateway, HepsiburadaGateway>(client => client.Timeout = TimeSpan.FromSeconds(30))
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+            { AllowAutoRedirect = false, UseCookies = false, ConnectTimeout = TimeSpan.FromSeconds(5), MaxConnectionsPerServer = 8, PooledConnectionLifetime = TimeSpan.FromMinutes(5) })
+            .RedactLoggedHeaders(_ => true);
+        services.AddOptions<EtsyOptions>().Bind(builder.Configuration.GetSection(EtsyOptions.Section));
+        services.AddScoped<IEtsyConnectionService, EtsyConnectionService>();
+        services.AddHttpClient<IEtsyGateway, EtsyGateway>(client => client.Timeout = TimeSpan.FromSeconds(30))
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+            { AllowAutoRedirect = false, UseCookies = false, ConnectTimeout = TimeSpan.FromSeconds(5), MaxConnectionsPerServer = 8, PooledConnectionLifetime = TimeSpan.FromMinutes(5) })
+            .RedactLoggedHeaders(_ => true);
         services.AddScoped<CsvImportService>();
         services.AddScoped<ImportJobService>();
         services.AddScoped<ImportJobRepository>();
@@ -140,6 +185,23 @@ public static class StorePlatform
         services.AddSingleton<ISalesCsvMapper, SalesCsvMapper>();
         services.AddSingleton<ISalesCsvParser, SalesCsvParser>();
         services.AddSingleton<IImportPreviewCache, ImportPreviewCache>();
+        var trustedProxies = builder.Configuration.GetSection("StoreAccounts:TrustedProxies").Get<string[]>() ?? [];
+        if (trustedProxies.Length > 0)
+        {
+            services.Configure<ForwardedHeadersOptions>(o =>
+            {
+                o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+                o.ForwardLimit = 1;
+                o.KnownProxies.Clear();
+                o.KnownIPNetworks.Clear();
+                foreach (var entry in trustedProxies)
+                {
+                    if (System.Net.IPNetwork.TryParse(entry, out var network)) o.KnownIPNetworks.Add(network);
+                    else if (IPAddress.TryParse(entry, out var address)) o.KnownProxies.Add(address);
+                    else throw new InvalidOperationException($"Geçersiz StoreAccounts:TrustedProxies değeri: {entry}");
+                }
+            });
+        }
         services.AddCors(o => o.AddPolicy("StoreClient", p =>
         {
             var origins = builder.Configuration.GetSection("StoreAccounts:AllowedOrigins").Get<string[]>() ??
@@ -192,6 +254,8 @@ public static class StorePlatform
     public static void UseStorePlatform(this WebApplication app)
     {
         if (!Enabled(app.Configuration)) return;
+        if ((app.Configuration.GetSection("StoreAccounts:TrustedProxies").Get<string[]>() ?? []).Length > 0)
+            app.UseForwardedHeaders();
         app.UseAuthentication();
         app.UseRateLimiter();
         app.Use(async (context, next) =>

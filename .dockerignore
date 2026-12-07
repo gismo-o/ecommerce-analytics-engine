@@ -1,0 +1,14 @@
+.git
+.github
+.store-keys
+.env
+.env.*
+!.env.example
+!.env.prod.example
+**/bin
+**/obj
+**/node_modules
+mobile/ECommerceAnalytics.Mobile/dist
+benchmarks/results
+artifacts
+docs/verification

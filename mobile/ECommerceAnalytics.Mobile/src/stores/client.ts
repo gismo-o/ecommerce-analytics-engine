@@ -77,6 +77,154 @@ export type StoreConnectionView = {
   verifiedAt: string | null;
   orderSyncSupported: boolean;
 };
+export type PlanDefinition = {
+  code: string;
+  name: string;
+  description: string;
+  maxStores: number;
+  maxSyncDays: number;
+  maxManualSnapshots: number;
+  monthlyPriceTry: number;
+  monthlyPriceUsd: number;
+};
+export type SubscriptionView = {
+  planCode: string;
+  planName: string;
+  status: string;
+  usedStores: number;
+  maxStores: number;
+  maxSyncDays: number;
+  maxManualSnapshots: number;
+  currentPeriodEnd?: string | null;
+  plans: PlanDefinition[];
+  billingEnabled?: boolean;
+  checkoutUrls?: Record<string, string> | null;
+};
+export type EtsyConnectionView = {
+  provider: string;
+  status: string;
+  shopId: string;
+  storeLabel?: string | null;
+  currency: string;
+  timeZone: string;
+  verifiedAt?: string | null;
+};
+export type EtsyConnectionState = {
+  available: boolean;
+  connection: EtsyConnectionView | null;
+};
+export type EtsySyncResult = {
+  importId: string;
+  version: number;
+  orders: number;
+  lines: number;
+  grossSales: number;
+  refunds: number;
+  netSales: number;
+  currency: string;
+  windowStart: string;
+  windowEnd: string;
+};
+export type HepsiburadaConnectionView = {
+  provider: string;
+  status: string;
+  merchantId: string;
+  storeLabel?: string | null;
+  currency: string;
+  timeZone: string;
+  verifiedAt?: string | null;
+};
+export type HepsiburadaConnectionState = {
+  available: boolean;
+  connection: HepsiburadaConnectionView | null;
+};
+export type HepsiburadaSyncResult = {
+  importId: string;
+  version: number;
+  orders: number;
+  lines: number;
+  grossSales: number;
+  refunds: number;
+  netSales: number;
+  currency: string;
+  windowStart: string;
+  windowEnd: string;
+};
+export type IkasConnectionView = {
+  provider: string;
+  status: string;
+  storeName: string;
+  storeLabel?: string | null;
+  currency: string;
+  timeZone: string;
+  verifiedAt?: string | null;
+};
+export type IkasConnectionState = {
+  available: boolean;
+  connection: IkasConnectionView | null;
+};
+export type IkasSyncResult = {
+  importId: string;
+  version: number;
+  orders: number;
+  lines: number;
+  grossSales: number;
+  refunds: number;
+  netSales: number;
+  currency: string;
+  windowStart: string;
+  windowEnd: string;
+};
+export type WooCommerceConnectionView = {
+  provider: string;
+  status: string;
+  storeUrl: string;
+  storeLabel?: string | null;
+  currency: string;
+  timeZone: string;
+  verifiedAt?: string | null;
+};
+export type WooCommerceConnectionState = {
+  available: boolean;
+  connection: WooCommerceConnectionView | null;
+};
+export type WooCommerceSyncResult = {
+  importId: string;
+  version: number;
+  orders: number;
+  lines: number;
+  grossSales: number;
+  refunds: number;
+  netSales: number;
+  currency: string;
+  windowStart: string;
+  windowEnd: string;
+};
+export type TrendyolConnectionView = {
+  provider: string;
+  status: string;
+  sellerId: string;
+  storeLabel?: string | null;
+  currency: string;
+  timeZone: string;
+  verifiedAt?: string | null;
+};
+export type TrendyolConnectionState = {
+  available: boolean;
+  connection: TrendyolConnectionView | null;
+};
+export type TrendyolSyncResult = {
+  importId: string;
+  version: number;
+  orders: number;
+  lines: number;
+  grossSales: number;
+  refunds: number;
+  netSales: number;
+  currency: string;
+  windowStart: string;
+  windowEnd: string;
+};
 export type SalesPlatformOption = { id: string; name: string; kind: "store" | "marketplace" | "file"; availability: "available" | "unavailable" | "planned" };
 export type StorePlatformCatalog = { platforms: SalesPlatformOption[]; linkedPlatform: string | null };
 export type StoreConnectionState = {
@@ -542,6 +690,156 @@ export class StoreClient {
       method: "DELETE",
     });
   }
+  trendyolConnection(store: Store) {
+    return this.request<TrendyolConnectionState>(
+      `/api/stores/${store.id}/connections/trendyol`,
+    );
+  }
+  connectTrendyol(store: Store, sellerId: string, apiKey: string, apiSecret: string, storeLabel?: string) {
+    return this.request<TrendyolConnectionView>(
+      `/api/stores/${store.id}/connections/trendyol/connect`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sellerId, apiKey, apiSecret, storeLabel }),
+      },
+    );
+  }
+  syncTrendyolOrders(store: Store, days = 60) {
+    return this.request<TrendyolSyncResult>(
+      `/api/stores/${store.id}/connections/trendyol/sync`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ days }),
+      },
+    );
+  }
+  disconnectTrendyol(store: Store) {
+    return this.request<void>(`/api/stores/${store.id}/connections/trendyol`, {
+      method: "DELETE",
+    });
+  }
+  wooCommerceConnection(store: Store) {
+    return this.request<WooCommerceConnectionState>(
+      `/api/stores/${store.id}/connections/woocommerce`,
+    );
+  }
+  connectWooCommerce(store: Store, storeUrl: string, consumerKey: string, consumerSecret: string, storeLabel?: string) {
+    return this.request<WooCommerceConnectionView>(
+      `/api/stores/${store.id}/connections/woocommerce/connect`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ storeUrl, consumerKey, consumerSecret, storeLabel }),
+      },
+    );
+  }
+  syncWooCommerceOrders(store: Store, days = 60) {
+    return this.request<WooCommerceSyncResult>(
+      `/api/stores/${store.id}/connections/woocommerce/sync`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ days }),
+      },
+    );
+  }
+  disconnectWooCommerce(store: Store) {
+    return this.request<void>(`/api/stores/${store.id}/connections/woocommerce`, {
+      method: "DELETE",
+    });
+  }
+  ikasConnection(store: Store) {
+    return this.request<IkasConnectionState>(
+      `/api/stores/${store.id}/connections/ikas`,
+    );
+  }
+  connectIkas(store: Store, storeName: string, clientId: string, clientSecret: string, storeLabel?: string) {
+    return this.request<IkasConnectionView>(
+      `/api/stores/${store.id}/connections/ikas/connect`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ storeName, clientId, clientSecret, storeLabel }),
+      },
+    );
+  }
+  syncIkasOrders(store: Store, days = 60) {
+    return this.request<IkasSyncResult>(
+      `/api/stores/${store.id}/connections/ikas/sync`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ days }),
+      },
+    );
+  }
+  disconnectIkas(store: Store) {
+    return this.request<void>(`/api/stores/${store.id}/connections/ikas`, {
+      method: "DELETE",
+    });
+  }
+  hepsiburadaConnection(store: Store) {
+    return this.request<HepsiburadaConnectionState>(
+      `/api/stores/${store.id}/connections/hepsiburada`,
+    );
+  }
+  connectHepsiburada(store: Store, merchantId: string, serviceKey: string, userAgent?: string, storeLabel?: string) {
+    return this.request<HepsiburadaConnectionView>(
+      `/api/stores/${store.id}/connections/hepsiburada/connect`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ merchantId, serviceKey, userAgent, storeLabel }),
+      },
+    );
+  }
+  syncHepsiburadaOrders(store: Store, days = 60) {
+    return this.request<HepsiburadaSyncResult>(
+      `/api/stores/${store.id}/connections/hepsiburada/sync`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ days }),
+      },
+    );
+  }
+  disconnectHepsiburada(store: Store) {
+    return this.request<void>(`/api/stores/${store.id}/connections/hepsiburada`, {
+      method: "DELETE",
+    });
+  }
+  etsyConnection(store: Store) {
+    return this.request<EtsyConnectionState>(
+      `/api/stores/${store.id}/connections/etsy`,
+    );
+  }
+  connectEtsy(store: Store, shopId: string, apiKey: string, accessToken: string, storeLabel?: string) {
+    return this.request<EtsyConnectionView>(
+      `/api/stores/${store.id}/connections/etsy/connect`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ shopId, apiKey, accessToken, storeLabel }),
+      },
+    );
+  }
+  syncEtsyOrders(store: Store, days = 60) {
+    return this.request<EtsySyncResult>(
+      `/api/stores/${store.id}/connections/etsy/sync`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ days }),
+      },
+    );
+  }
+  disconnectEtsy(store: Store) {
+    return this.request<void>(`/api/stores/${store.id}/connections/etsy`, {
+      method: "DELETE",
+    });
+  }
   async report(store: Store, period: string): Promise<Report> {
     const raw = await this.request<unknown>(
       `/api/stores/${store.id}/reports/${encodeURIComponent(period)}`,
@@ -550,6 +848,17 @@ export class StoreClient {
   }
   delete(store: Store) {
     return this.request<void>(`/api/stores/${store.id}`, { method: "DELETE" });
+  }
+  subscription() {
+    return this.request<SubscriptionView>("/api/account/subscription");
+  }
+  async deleteAccount(password: string) {
+    await this.request<void>("/api/account/delete", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ password }),
+    });
+    if (!this.web) await this.vault.clear();
   }
   async logout() {
     try {

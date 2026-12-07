@@ -1,5 +1,26 @@
 # Changelog
 
+## 2.0.0
+
+Çok kiracılı SaaS sürümü: 6 e-ticaret platformu bağlantısı, Resend e-posta altyapısı, plan/kota yönetimi, Paddle faturalandırma webhook'u, esnaf dostu rapor ekranı ve üretim dağıtım paketi eklendi.
+
+### Eklenenler
+
+- **Resend REST API e-posta gönderimi**: MailKit/Mailpit yerine `Idempotency-Key` destekli, HTML + düz metin şablonlu ve kalıcı/geçici hata ayrımlı `ResendEmailTransport`.
+- **6 platform entegrasyonu**: Shopify (OAuth + kalıcı geçmiş + webhook + gizlilik talepleri), Trendyol Seller API, WooCommerce REST API v3 (SSRF korumalı HTTPS doğrulaması), ikas GraphQL API, Hepsiburada OMS API ve Etsy Open API v3.
+- **Mağaza bazlı platform seçici**: Açılır liste tabanlı entegrasyon merkezi ve mağaza bazında son kullanılan platformun yerel olarak hatırlanması.
+- **Herkese açık SaaS kayıt ve hesap silme**: Davet kodu zorunluluğu kaldırıldı; parola doğrulamalı kalıcı hesap silme (`POST /api/account/delete`) eklendi.
+- **Abonelik planları ve Paddle Billing v2**: `FORCE RLS` korumalı `account_subscriptions` tablosu (0018), dinamik mağaza kotası (`free` 3 / `pro` 10 / `business` 50), `GET /api/account/subscription` ve HMAC-SHA256 imzalı `POST /api/webhooks/paddle`.
+- **Esnaf dostu rapor ekranı**: Renkli iade sağlığı özeti, günlük satış grafiğinde günlük ortalama çizgisi, ürün ciro payı çubukları ve sadeleştirilmiş Türkçe metrik etiketleri.
+- **Yasal sayfalar ve fiyatlandırma**: `/#pricing`, `/#privacy`, `/#terms` ve `/#refund` bağlantıları ile alt bilgi menüsü.
+- **Üretim dağıtım paketi**: `Dockerfile.api`, `Dockerfile.web`, `deploy/Caddyfile`, `compose.prod.yaml`, `.env.prod.example` ve `docs/operations/production-deployment.md`.
+
+### Düzeltilenler
+
+- Çok platformlu rapor doğrulama ve kaynak etiketleri (`shopify`, `trendyol`, `woocommerce`, `ikas`, `hepsiburada`, `etsy`).
+- Yerel Shopify OAuth dönüşünde `*.trycloudflare.com` tünel doğrulaması (canlıda kesin origin kontrolü korunur).
+- Windows CRLF satır sonlarında `CsvMappingTests` test tutarlılığı.
+
 ## 1.0.0
 
 Initial version of the E-Commerce Analytics Engine portfolio application.

@@ -37,7 +37,7 @@ public sealed class CsvMappingTests
     public void Changed_column_order_reuses_header_bound_mapping()
     {
         var bytes = Fixture("StoreSalesSample.csv"); var d = Definition(bytes);
-        var text = Encoding.UTF8.GetString(bytes).Trim().Split('\n').Select(x => string.Join(',', x.Split(',').Reverse()));
+        var text = Encoding.UTF8.GetString(bytes).Replace("\r\n", "\n").Trim().Split('\n').Select(x => string.Join(',', x.Split(',').Reverse()));
         Assert.Equal(0, Mapper.Parse(Encoding.UTF8.GetBytes(string.Join('\n', text)), d, "Europe/Istanbul").ErrorCount);
     }
     [Fact]

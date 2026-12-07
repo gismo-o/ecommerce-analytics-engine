@@ -1,4 +1,4 @@
-# Yalnızca bu bilgisayarda çalışan, ücretli servis gerektirmeyen geliştirme ortamı.
+# Yalnızca bu bilgisayarda çalışan yerel PostgreSQL geliştirme ortamı.
 # Parolalar scripts/run-local.mjs tarafından özel dosyadan okunur; buraya yazılmaz.
 services:
   postgres:
@@ -17,19 +17,5 @@ services:
       timeout: 3s
       retries: 20
       start_period: 5s
-  mailpit:
-    image: axllent/mailpit:v1.33.0
-    command: ["--disable-version-check", "--allowed-hosts", "localhost,127.0.0.1"]
-    ports:
-      - "127.0.0.1:1026:1025"
-      - "127.0.0.1:8026:8025"
-    environment:
-      MP_MAX_MESSAGES: "100"
-    healthcheck:
-      test: ["CMD", "/mailpit", "readyz"]
-      interval: 3s
-      timeout: 3s
-      retries: 20
-      start_period: 3s
 volumes:
   postgres_data:

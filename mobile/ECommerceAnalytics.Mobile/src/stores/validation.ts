@@ -33,13 +33,22 @@ export function validatePrivateReport(
     finite(anonymous.netSales) && anonymous.netSales >= 0 && anonymous.netSales <= r.summary.netSales &&
     (anonymous.orderCount > 0 || (anonymous.netSales === 0 && r.summary.anonymousSaleLines === 0)));
   const source = r?.source;
+  const validDomain =
+    source == null ? true :
+    source.kind === "shopify" ? typeof source.shopDomain === "string" && /^[a-z0-9][a-z0-9-]*\.myshopify\.com$/.test(source.shopDomain) :
+    source.kind === "trendyol" ? typeof source.shopDomain === "string" && /^trendyol:[0-9]{1,20}$/.test(source.shopDomain) :
+    source.kind === "woocommerce" ? typeof source.shopDomain === "string" && source.shopDomain.length >= 3 && source.shopDomain.length <= 253 :
+    source.kind === "ikas" ? typeof source.shopDomain === "string" && /^[a-z0-9][a-z0-9-]*\.myikas\.com$/.test(source.shopDomain) :
+    source.kind === "hepsiburada" ? typeof source.shopDomain === "string" && /^hepsiburada:[a-z0-9-]{4,64}$/.test(source.shopDomain) :
+    source.kind === "etsy" ? typeof source.shopDomain === "string" && /^etsy:[0-9]{1,20}$/.test(source.shopDomain) :
+    false;
+  const maxWindowDays = source?.kind === "shopify" ? 60 : 90;
   const validSource = source == null || (
-    source.kind === "shopify" && typeof source.shopDomain === "string" &&
-    /^[a-z0-9][a-z0-9-]*\.myshopify\.com$/.test(source.shopDomain) &&
+    validDomain &&
     typeof source.windowStart === "string" && typeof source.windowEnd === "string" &&
     Number.isFinite(Date.parse(source.windowStart)) && Number.isFinite(Date.parse(source.windowEnd)) &&
     Date.parse(source.windowEnd) > Date.parse(source.windowStart) &&
-    Date.parse(source.windowEnd) - Date.parse(source.windowStart) <= 60 * 86400000 &&
+    Date.parse(source.windowEnd) - Date.parse(source.windowStart) <= maxWindowDays * 86400000 + 60000 &&
     (source.historyStart == null || (typeof source.historyStart === "string" && Number.isFinite(Date.parse(source.historyStart)) && Date.parse(source.historyStart) <= Date.parse(source.windowStart))) &&
     typeof source.fetchedAt === "string" && Number.isFinite(Date.parse(source.fetchedAt)) &&
     Array.isArray(r.cohorts) && r.cohorts.length === 0 && Array.isArray(r.customers) && r.customers.every(c => c?.segment === "active")

@@ -1,3 +1,4 @@
+using ECommerceAnalytics.Application.Billing;
 using ECommerceAnalytics.Application.Stores.Finance;
 using ECommerceAnalytics.Application.Stores.Connections;
 using System.Text.Json;
@@ -32,8 +33,10 @@ public sealed class StoreRepository(DatabaseConnectionFactory factory, ShopifyPr
         var (c, t) = await OpenAsync(ownerId, ct); await using var connection = c; await using var tx = t;
         // Serialize account-level quota checks across concurrent create requests.
         await c.ExecuteAsync(Cmd("SELECT pg_advisory_xact_lock(hashtextextended(@ownerId, 0))", new { ownerId }, t, ct));
-        if (await c.ExecuteScalarAsync<int>(Cmd("SELECT count(*) FROM commerce.stores WHERE owner_id=@ownerId", new { ownerId }, t, ct)) >= 3)
-            throw new StoreFlowException(409, "store_limit", "Bu beta sürümünde en fazla üç mağaza oluşturabilirsiniz.");
+        var sub = await c.QuerySingleOrDefaultAsync<(string PlanCode, string Status)?>(Cmd("SELECT plan_code AS PlanCode, status AS Status FROM commerce.account_subscriptions WHERE owner_id=@ownerId", new { ownerId }, t, ct));
+        var plan = PlanCatalog.Resolve(sub?.PlanCode, sub?.Status ?? "active");
+        if (await c.ExecuteScalarAsync<int>(Cmd("SELECT count(*) FROM commerce.stores WHERE owner_id=@ownerId", new { ownerId }, t, ct)) >= plan.MaxStores)
+            throw new StoreFlowException(409, "store_limit", $"{plan.Name} planında en fazla {plan.MaxStores} mağaza oluşturabilirsiniz.");
         var id = Guid.NewGuid();
         var result = await c.QuerySingleAsync<Store>(Cmd($"INSERT INTO commerce.stores(id, owner_id, name, currency, time_zone) VALUES(@id,@ownerId,@Name,@Currency,@TimeZone) RETURNING {Columns}",
             new { id, ownerId, request.Name, request.Currency, request.TimeZone }, t, ct));
