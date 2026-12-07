@@ -58,11 +58,9 @@ const PLATFORM_OPTIONS: PlatformOption[] = [
     badgeBg: "#EAF4FF",
     badgeColor: "#145CA8",
     name: "ikas",
-    region: "Türkiye D2C",
-    status: "Yakında",
-    statusTone: "soon",
-    soonDescription:
-      "ikas doğrudan API entegrasyonu yol haritamızda. Şu an ikas sipariş dışa aktarım dosyanı CSV sekmesinden yükleyip raporlarını hemen görebilirsin.",
+    region: "Türkiye D2C · GraphQL API",
+    status: "Aktif",
+    statusTone: "ready",
   },
   {
     id: "hepsiburada",

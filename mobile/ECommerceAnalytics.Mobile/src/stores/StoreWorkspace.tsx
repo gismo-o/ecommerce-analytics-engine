@@ -42,6 +42,7 @@ import { ShopifyPrivacyPanel } from "./connections/ShopifyPrivacyPanel";
 import { ShopifyConnectionCard } from "./connections/ShopifyConnectionCard";
 import { TrendyolConnectionCard } from "./connections/TrendyolConnectionCard";
 import { WooCommerceConnectionCard } from "./connections/WooCommerceConnectionCard";
+import { IkasConnectionCard } from "./connections/IkasConnectionCard";
 import {
   StoreIntegrationsHub,
   type IntegrationPlatform,
@@ -674,6 +675,24 @@ export function StoreWorkspace({
                       {client && !(pendingFile || preview) && selectedPlatform === "woocommerce" ? (
                         <WooCommerceConnectionCard
                           key={`woocommerce:${account.id}:${store.id}:${base}`}
+                          client={client}
+                          store={store}
+                          disabled={busy}
+                          onSessionExpired={expireSession}
+                          onSynced={() => {
+                            void act(async () => {
+                              const list = await client.stores();
+                              const refreshed = list.find((item) => item.id === store.id) ?? store;
+                              setStores(list);
+                              setStore(refreshed);
+                              await openStore(refreshed);
+                            });
+                          }}
+                        />
+                      ) : null}
+                      {client && !(pendingFile || preview) && selectedPlatform === "ikas" ? (
+                        <IkasConnectionCard
+                          key={`ikas:${account.id}:${store.id}:${base}`}
                           client={client}
                           store={store}
                           disabled={busy}

@@ -100,6 +100,31 @@ export type SubscriptionView = {
   billingEnabled?: boolean;
   checkoutUrls?: Record<string, string> | null;
 };
+export type IkasConnectionView = {
+  provider: string;
+  status: string;
+  storeName: string;
+  storeLabel?: string | null;
+  currency: string;
+  timeZone: string;
+  verifiedAt?: string | null;
+};
+export type IkasConnectionState = {
+  available: boolean;
+  connection: IkasConnectionView | null;
+};
+export type IkasSyncResult = {
+  importId: string;
+  version: number;
+  orders: number;
+  lines: number;
+  grossSales: number;
+  refunds: number;
+  netSales: number;
+  currency: string;
+  windowStart: string;
+  windowEnd: string;
+};
 export type WooCommerceConnectionView = {
   provider: string;
   status: string;
@@ -664,6 +689,36 @@ export class StoreClient {
   }
   disconnectWooCommerce(store: Store) {
     return this.request<void>(`/api/stores/${store.id}/connections/woocommerce`, {
+      method: "DELETE",
+    });
+  }
+  ikasConnection(store: Store) {
+    return this.request<IkasConnectionState>(
+      `/api/stores/${store.id}/connections/ikas`,
+    );
+  }
+  connectIkas(store: Store, storeName: string, clientId: string, clientSecret: string, storeLabel?: string) {
+    return this.request<IkasConnectionView>(
+      `/api/stores/${store.id}/connections/ikas/connect`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ storeName, clientId, clientSecret, storeLabel }),
+      },
+    );
+  }
+  syncIkasOrders(store: Store, days = 60) {
+    return this.request<IkasSyncResult>(
+      `/api/stores/${store.id}/connections/ikas/sync`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ days }),
+      },
+    );
+  }
+  disconnectIkas(store: Store) {
+    return this.request<void>(`/api/stores/${store.id}/connections/ikas`, {
       method: "DELETE",
     });
   }

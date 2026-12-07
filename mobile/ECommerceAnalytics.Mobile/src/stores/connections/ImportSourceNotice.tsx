@@ -6,6 +6,7 @@ import type { ImportSource } from "../../types";
 function platformTitle(kind: string) {
   if (kind === "trendyol") return "Trendyol";
   if (kind === "woocommerce") return "WooCommerce";
+  if (kind === "ikas") return "ikas";
   return "Shopify";
 }
 

@@ -28,7 +28,7 @@ export type Customer = {
   segment: string;
 };
 export type ImportSource = {
-  kind: "shopify" | "trendyol" | "woocommerce";
+  kind: "shopify" | "trendyol" | "woocommerce" | "ikas";
   windowStart: string;
   windowEnd: string;
   fetchedAt: string | null;
