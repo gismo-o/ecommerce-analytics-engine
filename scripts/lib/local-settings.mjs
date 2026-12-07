@@ -104,6 +104,35 @@ function validateShopify(settings) {
   };
 }
 
+function validateMail(settings) {
+  const keys = ["apiKey", "from"];
+  if (settings === null || typeof settings !== "object" || Array.isArray(settings) ||
+      Object.keys(settings).length !== keys.length || !keys.every(key => Object.hasOwn(settings, key)) ||
+      typeof settings.apiKey !== "string" || settings.apiKey.length < 10 || settings.apiKey.length > 512 || /[\u0000-\u001f\u007f-\u009f]/.test(settings.apiKey) ||
+      typeof settings.from !== "string" || settings.from.length < 3 || settings.from.length > 254 || !settings.from.includes("@") || /[\u0000-\u001f\u007f-\u009f]/.test(settings.from)) throw genericError();
+  return {
+    AccountMail__Provider: "Resend",
+    AccountMail__ApiBaseUrl: "https://api.resend.com",
+    AccountMail__ApiKey: settings.apiKey,
+    AccountMail__From: settings.from,
+    AccountMail__WorkerEnabled: "true",
+  };
+}
+
+export function loadLocalMail(directory) {
+  const location = resolve(directory);
+  safeParents(location);
+  let stat;
+  try { stat = lstatSync(location); }
+  catch (error) { if (error.code === "ENOENT") return null; throw genericError(); }
+  if (stat.isSymbolicLink() || !stat.isDirectory()) throw genericError();
+  owned(stat);
+  if (process.platform !== "win32") chmodSync(location, 0o700);
+  else restrictWindowsAccess(location, true);
+  try { return readPrivateJson(join(location, "mail.json"), validateMail); }
+  catch (error) { if (error.code === "ENOENT") return null; throw error; }
+}
+
 export function loadLocalShopify(directory) {
   const location = resolve(directory);
   safeParents(location);
@@ -145,14 +174,12 @@ export function localEnvironment(settings, inherited = process.env) {
     StoreAccounts__AllowedOrigins__1: "http://127.0.0.1:8081",
     StoreImportJobs__WorkerEnabled: "true",
     RevenueSummary__RefreshEnabled: "false",
-    AccountMail__Host: "127.0.0.1",
-    AccountMail__Port: "1026",
-    AccountMail__Tls: "None",
+    AccountMail__Provider: "Resend",
+    AccountMail__ApiBaseUrl: "https://api.resend.com",
+    AccountMail__ApiKey: "",
     AccountMail__From: "commerce@example.test",
-    AccountMail__Username: "",
-    AccountMail__Password: "",
     AccountMail__LinkBaseUrl: "http://localhost:8081",
-    AccountMail__WorkerEnabled: "true",
+    AccountMail__WorkerEnabled: "false",
     Shopify__Enabled: "false",
     Shopify__WebhooksEnabled: "false",
     Shopify__PrivacyEnabled: "false",

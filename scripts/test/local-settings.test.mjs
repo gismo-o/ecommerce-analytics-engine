@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { chmodSync, lstatSync, mkdtempSync, mkdirSync, realpathSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { adminConnection, loadLocalSettings, loadLocalShopify, localEnvironment } from "../lib/local-settings.mjs";
+import { adminConnection, loadLocalMail, loadLocalSettings, loadLocalShopify, localEnvironment } from "../lib/local-settings.mjs";
 
 function fixture(t) {
   const root = realpathSync(mkdtempSync(join(tmpdir(), "commerce-settings-")));
@@ -63,7 +63,7 @@ test("Dış veritabanı, posta ve Shopify ayarları yerel çalışmaya taşınma
   const inherited = {
     PATH: "/original/path", HTTPS_PROXY: "http://proxy.invalid:8080",
     ConnectionStrings__AnalyticsDb: "remote-db", "connectionstrings:Other": "other-remote",
-    AccountMail__Host: "paid-mail.invalid", accountmail__username: "paid-user", "accountmail:Password": "paid-secret",
+    AccountMail__ApiKey: "re_prod_secret_key", accountmail__from: "prod@paid.invalid", "accountmail:ApiBaseUrl": "https://paid-mail.invalid",
     Shopify__Enabled: "true", SHOPIFY__CLIENTSECRET: "production-secret", "shopify:WebhooksEnabled": "true",
     StoreAccounts__AllowedOrigins__9: "https://external.invalid", "storeaccounts:InviteCode": "production-invite",
     DOTNET_ENVIRONMENT: "Production", ASPNETCORE_ENVIRONMENT: "Production", aspnetcore_urls: "http://0.0.0.0:9000",
@@ -71,21 +71,55 @@ test("Dış veritabanı, posta ve Shopify ayarları yerel çalışmaya taşınma
     POSTGRES_PASSWORD: "admin-credential", PGPASSWORD: "other-credential", PGHOST: "external-db.invalid",
   };
   const env = localEnvironment(values, inherited);
-  assert.equal(inherited.AccountMail__Host, "paid-mail.invalid");
+  assert.equal(inherited.AccountMail__ApiKey, "re_prod_secret_key");
   assert.equal(env.PATH, inherited.PATH); assert.equal(env.HTTPS_PROXY, inherited.HTTPS_PROXY);
   assert.match(env.ConnectionStrings__AnalyticsDb, /^Host=127\.0\.0\.1;Port=55433;Database=ecommerce_analytics;Username=commerce_local_runtime;/);
   assert.ok(env.ConnectionStrings__AnalyticsDb.includes(values.runtimePassword));
   assert.ok(!Object.values(env).includes(values.adminPassword));
-  assert.equal(env.AccountMail__Port, "1026");
-  assert.equal(env.AccountMail__Host, "127.0.0.1"); assert.equal(env.AccountMail__Tls, "None");
-  assert.equal(env.AccountMail__Username, ""); assert.equal(env.AccountMail__Password, "");
+  assert.equal(env.AccountMail__Provider, "Resend");
+  assert.equal(env.AccountMail__ApiBaseUrl, "https://api.resend.com");
+  assert.equal(env.AccountMail__ApiKey, "");
+  assert.equal(env.AccountMail__WorkerEnabled, "false");
   assert.equal(env.Shopify__Enabled, "false"); assert.equal(env.Shopify__WebhooksEnabled, "false"); assert.equal(env.Shopify__PrivacyEnabled, "false");
   assert.equal(env.Shopify__ClientSecret, ""); assert.equal(env.Shopify__PrivacyHashKey, values.privacyHashKey);
   assert.equal(env.ASPNETCORE_ENVIRONMENT, "Development"); assert.equal(env.DOTNET_ENVIRONMENT, "Development");
   assert.equal(env.ASPNETCORE_URLS, "http://127.0.0.1:5156");
   assert.equal(env.EXPO_NO_DOTENV, "1");
   assert.equal(env.EXPO_PUBLIC_STORE_API_URL, "http://localhost:5156"); assert.equal(env.EXPO_PUBLIC_ACCOUNT_WEB_URL, "http://localhost:8081");
-  for (const name of ["connectionstrings:Other", "accountmail:Password", "accountmail__username", "SHOPIFY__CLIENTSECRET", "StoreAccounts__AllowedOrigins__9", "storeaccounts:InviteCode", "POSTGRES_PASSWORD", "PGPASSWORD", "PGHOST", "aspnetcore_urls", "Kestrel__Endpoints__Public__Url", "ASPNETCORE_Kestrel__Endpoints__Public__Url"]) assert.equal(env[name], undefined);
+  for (const name of ["connectionstrings:Other", "accountmail:ApiBaseUrl", "accountmail__from", "SHOPIFY__CLIENTSECRET", "StoreAccounts__AllowedOrigins__9", "storeaccounts:InviteCode", "POSTGRES_PASSWORD", "PGPASSWORD", "PGHOST", "aspnetcore_urls", "Kestrel__Endpoints__Public__Url", "ASPNETCORE_Kestrel__Endpoints__Public__Url"]) assert.equal(env[name], undefined);
+});
+
+test("Resend e-posta ayarları yalnızca özel mail.json dosyası hazırlandığında açılır", t => {
+  const { settings } = fixture(t);
+  assert.equal(loadLocalMail(settings), null);
+  loadLocalSettings(settings);
+  assert.equal(loadLocalMail(settings), null);
+  const value = { apiKey: "re_test_1234567890", from: "Commerce Analytics <onboarding@resend.dev>" };
+  writeFileSync(join(settings, "mail.json"), JSON.stringify(value));
+  const env = loadLocalMail(settings);
+  assert.deepEqual(env, {
+    AccountMail__Provider: "Resend",
+    AccountMail__ApiBaseUrl: "https://api.resend.com",
+    AccountMail__ApiKey: value.apiKey,
+    AccountMail__From: value.from,
+    AccountMail__WorkerEnabled: "true",
+  });
+  if (process.platform !== "win32") assert.equal(lstatSync(join(settings, "mail.json")).mode & 0o777, 0o600);
+});
+
+test("Geçersiz mail.json dosyası değiştirilmeden reddedilir", t => {
+  const { settings } = fixture(t); loadLocalSettings(settings);
+  const path = join(settings, "mail.json");
+  for (const value of [
+    null, [], { apiKey: "short", from: "a@b.com" },
+    { apiKey: "re_test_1234567890", from: "not-an-email" },
+    { apiKey: "re_test_1234567890\n", from: "a@b.com" },
+    { apiKey: "re_test_1234567890", from: "a@b.com", extra: true },
+  ]) {
+    const text = JSON.stringify(value); writeFileSync(path, text);
+    assert.throws(() => loadLocalMail(settings), /güvenle okunamadı/);
+    assert.equal(readFileSync(path, "utf8"), text);
+  }
 });
 
 

@@ -18,6 +18,7 @@ public static class StoreConnectionEndpoints
     public static void MapStoreConnections(this WebApplication app)
     {
         if(!StorePlatform.Enabled(app.Configuration)) return;
+        app.MapTrendyolConnections();
         var group=app.MapGroup("/api/stores/{storeId:guid}/connections/shopify").RequireAuthorization().RequireCors("StoreClient").RequireRateLimiting("StoreRead");
         var pilotDomain = app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testing")
             ? app.Configuration["Shopify:TestPreviewDomain"] : null;

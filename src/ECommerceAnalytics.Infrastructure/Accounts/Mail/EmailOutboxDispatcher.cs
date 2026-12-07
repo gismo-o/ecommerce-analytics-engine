@@ -47,6 +47,17 @@ public sealed class EmailOutboxDispatcher(DatabaseConnectionFactory factory, IDa
             Delivered.Add(1, new KeyValuePair<string, object?>("outcome", "sent"));
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+        catch (PermanentEmailDeliveryException e)
+        {
+            var code = e.ErrorCode[..Math.Min(e.ErrorCode.Length, 80)];
+            logger.LogWarning("Account email {MessageId} attempt {Attempt} failed permanently ({ErrorCode})", message.Id, message.Attempts, code);
+            await c.ExecuteAsync(new CommandDefinition("""
+                UPDATE accounts.email_outbox SET status='dead',protected_payload=NULL,
+                    lease_id=NULL,locked_until=NULL,last_error_code=@code
+                WHERE id=@Id AND lease_id=@leaseId
+                """, new { message.Id, leaseId, code }, cancellationToken: ct));
+            Delivered.Add(1, new KeyValuePair<string, object?>("outcome", "permanent_failure"));
+        }
         catch (Exception e)
         {
             // Exception text can contain addresses/server data. Log only bounded type and message ID.

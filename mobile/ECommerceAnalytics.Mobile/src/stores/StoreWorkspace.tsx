@@ -39,6 +39,8 @@ import { PreviewComparison } from "./importing/PreviewComparison";
 import { ImportErrors } from "./importing/ImportErrors";
 import { ShopifyPrivacyPanel } from "./connections/ShopifyPrivacyPanel";
 import { ShopifyConnectionCard } from "./connections/ShopifyConnectionCard";
+import { TrendyolConnectionCard } from "./connections/TrendyolConnectionCard";
+import { StoreIntegrationsHub } from "./connections/StoreIntegrationsHub";
 import type { MappingMemory } from "./importing/types";
 
 function Button({
@@ -138,9 +140,11 @@ export function StoreWorkspace({
   const [creating, setCreating] = useState(false);
   const [store, setStore] = useState<Store | null>(null);
   const [report, setReport] = useState<Report | null>(null);
+  const [shopifyAvailable, setShopifyAvailable] = useState<boolean | null>(null);
   const [pilotAvailable, setPilotAvailable] = useState(false);
   const [pilotReport, setPilotReport] = useState<ShopifyTestReport | null>(null);
   useEffect(() => {
+    setShopifyAvailable(null);
     setPilotAvailable(false);
     setPilotReport(null);
   }, [client, account?.id, store?.id]);
@@ -636,25 +640,46 @@ export function StoreWorkspace({
                 {client && <View style={!dataTab && { display: "none" }}><ShopifyPrivacyPanel key={`privacy:${account.id}:${store.id}:${base}`} client={client} store={store} onSessionExpired={expireSession} onDataChanged={privacyChanged} /></View>}
                 {dataTab ? (
                   <>
-                    {client ? (
-                      <ShopifyConnectionCard
-                        key={`connection:${account.id}:${store.id}:${base}`}
-                        client={client}
-                        store={store}
-                        disabled={busy}
-                        onSessionExpired={expireSession}
-                        onImportStarted={(job) => {
-                          setWatchJobId(job.id);
-                          setJobsRevision((n) => n + 1);
-                        }}
-                        onStoreUpdated={(updated) => { setStore(updated); setStores(items => items.map(item => item.id === updated.id ? updated : item)); }}
-                        onPilotAvailability={setPilotAvailable}
-                        onAuthorize={(url) => {
-                          if (Platform.OS === "web")
-                            window.location.assign(url);
-                        }}
-                      />
-                    ) : null}
+                    <StoreIntegrationsHub shopifyAvailable={shopifyAvailable}>
+                      {client ? (
+                        <>
+                          <TrendyolConnectionCard
+                            key={`trendyol:${account.id}:${store.id}:${base}`}
+                            client={client}
+                            store={store}
+                            disabled={busy}
+                            onSessionExpired={expireSession}
+                            onSynced={() => {
+                              void act(async () => {
+                                const list = await client.stores();
+                                const refreshed = list.find((item) => item.id === store.id) ?? store;
+                                setStores(list);
+                                setStore(refreshed);
+                                await openStore(refreshed);
+                              });
+                            }}
+                          />
+                          <ShopifyConnectionCard
+                            key={`connection:${account.id}:${store.id}:${base}`}
+                            client={client}
+                            store={store}
+                            disabled={busy}
+                            onAvailabilityChange={setShopifyAvailable}
+                            onSessionExpired={expireSession}
+                            onImportStarted={(job) => {
+                              setWatchJobId(job.id);
+                              setJobsRevision((n) => n + 1);
+                            }}
+                            onStoreUpdated={(updated) => { setStore(updated); setStores(items => items.map(item => item.id === updated.id ? updated : item)); }}
+                            onPilotAvailability={setPilotAvailable}
+                            onAuthorize={(url) => {
+                              if (Platform.OS === "web")
+                                window.location.assign(url);
+                            }}
+                          />
+                        </>
+                      ) : null}
+                    </StoreIntegrationsHub>
                     {pendingFile || preview ? (
                       <Pressable
                         accessibilityRole="button"
@@ -665,69 +690,59 @@ export function StoreWorkspace({
                       </Pressable>
                     ) : (
                       <View style={s.card}>
+                        <Text style={s.small}>MANUEL AKTARIM · İSTEĞE BAĞLI</Text>
                         <Text style={s.heading}>
-                          {pendingFile || preview
-                            ? "Satış dosyan"
-                            : "Satış dosyanı ekle"}
+                          Başka bir altyapı mı kullanıyorsun?
                         </Text>
-                        {!pendingFile && !preview && (
-                          <Text style={s.body}>
-                            Dosyanı seç. Sütunları ve biçimi tanıyıp rapor
-                            önizlemeni hazırlayalım.
-                          </Text>
-                        )}
+                        <Text style={s.body}>
+                          Otomatik entegrasyon yerine kendi CSV satış dosyanı
+                          yükleyebilir veya örnek veriyle raporları hemen
+                          deneyebilirsin.
+                        </Text>
                         <Button
-                          label={
-                            pendingFile || preview
-                              ? "Başka dosya seç"
-                              : "CSV dosyamı seç"
-                          }
+                          label="CSV dosyamı seç"
                           disabled={busy}
                           action={() => act(pickCsv)}
-                          secondary={!!pendingFile || !!preview}
+                          secondary={true}
                         />
-                        {!pendingFile && !preview && (
-                          <>
-                            <Text style={s.small}>
-                              Tam satış geçmişini içeren UTF-8 CSV. En fazla 2
-                              MB / 10.000 satır. Müşteri adı, e-posta, adres
-                              veya kart bilgisi ekleme.
+                        <Text style={s.small}>
+                          Tam satış geçmişini içeren UTF-8 CSV. En fazla 2
+                          MB / 10.000 satır. Müşteri adı, e-posta, adres
+                          veya kart bilgisi ekleme.
+                        </Text>
+                        <Pressable
+                          accessibilityRole="button"
+                          disabled={busy}
+                          onPress={() => act(saveTemplate)}
+                        >
+                          <Text style={s.link}>CSV şablonunu indir</Text>
+                        </Pressable>
+                        {!store.activeImportId && (
+                          <Pressable
+                            accessibilityRole="button"
+                            disabled={busy}
+                            onPress={() =>
+                              act(async () => {
+                                setAcknowledged(false);
+                                setPendingFile(null);
+                                setMappingMemory(null);
+                                setRowErrors([]);
+                                setFileName(
+                                  "ornek-satislar.csv — kurgu veriler",
+                                );
+                                setPreview(
+                                  await client!.prepareTemplate(
+                                    store,
+                                    sampleSales,
+                                  ),
+                                );
+                              })
+                            }
+                          >
+                            <Text style={s.link}>
+                              Örnek CSV ile akışı dene
                             </Text>
-                            <Pressable
-                              accessibilityRole="button"
-                              disabled={busy}
-                              onPress={() => act(saveTemplate)}
-                            >
-                              <Text style={s.link}>CSV şablonunu indir</Text>
-                            </Pressable>
-                            {!store.activeImportId && (
-                              <Pressable
-                                accessibilityRole="button"
-                                disabled={busy}
-                                onPress={() =>
-                                  act(async () => {
-                                    setAcknowledged(false);
-                                    setPendingFile(null);
-                                    setMappingMemory(null);
-                                    setRowErrors([]);
-                                    setFileName(
-                                      "ornek-satislar.csv — kurgu veriler",
-                                    );
-                                    setPreview(
-                                      await client!.prepareTemplate(
-                                        store,
-                                        sampleSales,
-                                      ),
-                                    );
-                                  })
-                                }
-                              >
-                                <Text style={s.link}>
-                                  Örnek CSV ile akışı dene
-                                </Text>
-                              </Pressable>
-                            )}
-                          </>
+                          </Pressable>
                         )}
                       </View>
                     )}

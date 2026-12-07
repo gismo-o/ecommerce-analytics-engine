@@ -7,15 +7,12 @@ $root = Split-Path -Parent $PSScriptRoot
 Push-Location $root
 $previousEnabled = [Environment]::GetEnvironmentVariable("StoreAccounts__Enabled", "Process")
 $previousEnvironment = [Environment]::GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT", "Process")
+$hasApiKey = -not [string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable("AccountMail__ApiKey", "Process"))
 $localMail = @{
-    "AccountMail__Host" = "localhost"
-    "AccountMail__Port" = "1025"
-    "AccountMail__Tls" = "None"
-    "AccountMail__From" = "commerce@example.test"
-    "AccountMail__Username" = ""
-    "AccountMail__Password" = ""
+    "AccountMail__Provider" = "Resend"
+    "AccountMail__ApiBaseUrl" = "https://api.resend.com"
     "AccountMail__LinkBaseUrl" = "http://localhost:8081"
-    "AccountMail__WorkerEnabled" = "true"
+    "AccountMail__WorkerEnabled" = if ($hasApiKey) { "true" } else { "false" }
     "StoreImportJobs__WorkerEnabled" = "true"
 }
 $previousMail = @{}
@@ -42,8 +39,6 @@ try {
         $runningIds = $runningApiIds -join ", "
         throw "Bu projenin Release API süreci çalışıyor (PID: $runningIds). API terminalinde Ctrl+C ile durdur; ardından bu scripti tekrar çalıştır."
     }
-    docker compose -f compose.email.yaml up -d --wait mailpit
-    if ($LASTEXITCODE -ne 0) { throw "Yerel posta kutusu başlatılamadı. Docker Desktop'ı ve 1025/8025 portlarını kontrol et." }
     foreach ($name in $localMail.Keys) { [Environment]::SetEnvironmentVariable($name, [string]$localMail[$name], "Process") }
     dotnet build src/ECommerceAnalytics.Api -c Release
     if ($LASTEXITCODE -ne 0) { throw "API derlenemedi. Yukarıdaki hata çıktısını kontrol et; dosya kilitliyse ilgili API sürecini durdur." }
@@ -54,7 +49,8 @@ try {
     $env:StoreAccounts__Enabled = "true"
     $env:ASPNETCORE_ENVIRONMENT = "Development"
     Write-Host "Mağaza API'si bu bilgisayarda başlatılıyor: http://localhost:5156"
-    Write-Host "Yerel posta kutusu: http://localhost:8025 (dışarıya e-posta gönderilmez)"
+    if ($hasApiKey) { Write-Host "E-posta gönderimi: Resend API aktif." }
+    else { Write-Host "E-posta gönderimi kapalı. Aktifleştirmek için AccountMail__ApiKey ve AccountMail__From ortam değişkenlerini ayarla: docs/operations/account-email.md" }
     Write-Host "İkinci terminalde mobil web önizlemesini başlat. Adımlar: docs/operations/account-email.md"
     dotnet run --project src/ECommerceAnalytics.Api -c Release --no-build --no-launch-profile --urls http://localhost:5156
     if ($LASTEXITCODE -ne 0) { throw "API hata vererek durdu." }

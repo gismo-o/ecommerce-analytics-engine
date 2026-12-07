@@ -217,14 +217,37 @@ public sealed class AccountRecoveryTests : IAsyncLifetime
         Assert.Null(await sql.ExecuteScalarAsync<string?>("SELECT protected_payload FROM accounts.email_outbox WHERE id=@id", new { id }));
         Assert.False(await dispatcher.DispatchOnceAsync(default));
     }
+    [Fact]
+    public async Task Permanent_delivery_failure_marks_message_dead_immediately_and_erases_payload()
+    {
+        var transport = new RecordingTransport { PermanentFailureCode = "ResendHttp401" };
+        using var factory = _factory.WithWebHostBuilder(b => b.ConfigureServices(s => s.Replace(ServiceDescriptor.Singleton<ITransactionalEmailTransport>(transport))));
+        using var c = Client(factory); await Register(c, false, factory);
+        var (id, _) = await AccountMailTestHelper.QueuedLinkAsync(factory, Email, "confirm");
+        await using var sql = new NpgsqlConnection(_connection); await sql.OpenAsync();
+        await using var scope = factory.Services.CreateAsyncScope();
+        var dispatcher = scope.ServiceProvider.GetRequiredService<EmailOutboxDispatcher>();
+        Assert.True(await dispatcher.DispatchOnceAsync(default));
+        Assert.Equal("dead", await sql.ExecuteScalarAsync<string>("SELECT status FROM accounts.email_outbox WHERE id=@id", new { id }));
+        Assert.Equal(1, await sql.ExecuteScalarAsync<int>("SELECT attempts FROM accounts.email_outbox WHERE id=@id", new { id }));
+        Assert.Equal("ResendHttp401", await sql.ExecuteScalarAsync<string>("SELECT last_error_code FROM accounts.email_outbox WHERE id=@id", new { id }));
+        Assert.Null(await sql.ExecuteScalarAsync<string?>("SELECT protected_payload FROM accounts.email_outbox WHERE id=@id", new { id }));
+        Assert.False(await dispatcher.DispatchOnceAsync(default));
+    }
     private sealed class RecordingTransport : ITransactionalEmailTransport
     {
         public bool Fail { get; set; }
+        public string? PermanentFailureCode { get; set; }
         public bool Block { get; set; }
         public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public ConcurrentQueue<TransactionalEmail> Messages { get; } = new();
         public async Task SendAsync(Guid id, TransactionalEmail message, CancellationToken ct)
-        { if (Fail) throw new IOException("Simulated transport outage"); if (Block) { Started.TrySetResult(); await Release.Task.WaitAsync(ct); } Messages.Enqueue(message); }
+        {
+            if (PermanentFailureCode is not null) throw new PermanentEmailDeliveryException(PermanentFailureCode);
+            if (Fail) throw new IOException("Simulated transport outage");
+            if (Block) { Started.TrySetResult(); await Release.Task.WaitAsync(ct); }
+            Messages.Enqueue(message);
+        }
     }
 }

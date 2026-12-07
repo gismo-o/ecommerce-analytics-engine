@@ -5,7 +5,12 @@ namespace ECommerceAnalytics.Application.Accounts;
 public sealed record RegisterAccount(string Email, string Password);
 public sealed record ConsumeAccountLink(string UserId, string Code);
 public sealed record ResetAccountPassword(string UserId, string Code, string NewPassword);
-public sealed record TransactionalEmail(string Recipient, string Subject, string TextBody);
+public sealed record TransactionalEmail(string Recipient, string Subject, string TextBody, string? HtmlBody = null);
+
+public sealed class PermanentEmailDeliveryException(string errorCode) : Exception(errorCode)
+{
+    public string ErrorCode { get; } = errorCode;
+}
 
 public interface IAccountIdentityOperations
 {
@@ -21,7 +26,7 @@ public interface ITransactionalEmailTransport
 }
 public sealed class AccountActionException(string message) : Exception(message);
 
-// HTTP, Identity persistence and SMTP remain outside the application use cases.
+// HTTP, Identity persistence and email API transport remain outside the application use cases.
 public sealed class AccountRecoveryService(IAccountIdentityOperations identity)
 {
     public static bool ValidEmail(string? email) => email is { Length: > 0 and <= 254 } &&

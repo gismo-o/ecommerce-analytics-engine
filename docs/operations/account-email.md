@@ -4,8 +4,7 @@ Giriş için e-posta adresinin doğrulanması gerekir. Kullanıcı doğrulama e-
 tekrar isteyebilir veya unuttuğu parolasını yenileyebilir. Parola yenilenince önceki
 oturumlar geçersiz olur. Bu özellik #55 kapsamında eklenmiştir.
 
-Yerel denemede e-postalar Mailpit adlı test posta kutusunda tutulur.
-Gerçek bir e-posta adresine gönderim yapılmaz.
+E-posta gönderimi SMTP/MailKit yerine **Resend REST API** ve veritabanı tabanlı şifreli outbox kuyruğu ile çalışır. Her mesaj outbox kimliğiyle (`Idempotency-Key`) gönderilir.
 
 ## Bilgisayarda çalıştırma
 
@@ -174,8 +173,8 @@ bu, her ağ koşulunda aynı süre garantisi değildir.
 
 ## Mimari ve güvenlik
 
-**Application** hesap kurallarını yürütür. **Infrastructure** Identity, kuyruk ve
-SMTP bağlantısını uygular. **API** HTTP uçlarını ve arka plan göndericisini çalıştırır.
+**Application** hesap kurallarını yürütür. **Infrastructure** Identity, şifreli outbox kuyruğu ve
+Resend HTTP API istemcisini uygular. **API** HTTP uçlarını ve arka plan göndericisini çalıştırır.
 **Mobile** hesap ekranlarını ve güvenilir bağlantı ayrıştırmasını içerir.
 
 Identity doğrulama bağlantısını 24 saat, parola yenileme bağlantısını 30 dakika
@@ -187,13 +186,12 @@ Hesap değişikliği ve e-postanın kuyruğa yazılması aynı veritabanı işle
 Kuyruğa yazma başarısız olursa değişiklik geri alınır. SMTP gönderimi daha sonra yapılır.
 
 Alıcı, gövde ve bağlantı Data Protection ile şifrelenir. Göndericiler
-`FOR UPDATE SKIP LOCKED` ve iki dakikalık sahiplenme süresi kullanır. En fazla sekiz
-deneme yapılır; bekleme artarak beş dakikaya ulaşır. SMTP süresi en fazla 30 saniyedir.
+`FOR UPDATE SKIP LOCKED` ve iki dakikalık sahiplenme süresi kullanır. Geçici hatalarda (408, 429, 5xx, zaman aşımı) en fazla sekiz
+deneme yapılır; bekleme artarak beş dakikaya ulaşır. Kalıcı API hatalarında (400, 401, 403, 422) kayıt doğrudan `dead` olarak kapatılır. HTTP isteği en fazla 30 saniyedir.
 
 Gönderilen, süresi dolan veya son denemesi başarısız olan kaydın içeriği silinir.
 Tamamlanan kayıtların işlem bilgileri yedi gün sonra kaldırılır. Sunucu gönderimden
-hemen sonra kapanırsa e-posta tekrar gidebilir. Sabit `Message-ID` ve tek kullanımlık
-bağlantı kullanılır; tam bir kez teslim garantisi verilmez.
+hemen sonra kapanırsa aynı outbox kimliği `Idempotency-Key` başlığıyla tekrar gönderildiği için sağlayıcı çift gönderimi engeller.
 
 Loglarda alıcı, parola, gövde veya kod bulunmaz. Mesaj kimliği, deneme sayısı ve
 hata türü tutulur. `Commerce.AccountMail` metriği alıcı etiketi kullanmaz.
@@ -209,11 +207,11 @@ Canlı ortam başlangıcında bu izinler kontrol edilir.
 
 | Ayar | Açıklama |
 | --- | --- |
+| `AccountMail__Provider` | API sağlayıcı adı; varsayılan `Resend` |
+| `AccountMail__ApiBaseUrl` | Sağlayıcı HTTPS kökü; varsayılan `https://api.resend.com` |
+| `AccountMail__ApiKey` | Resend API anahtarı; yalnızca gizli ayarlarda tutulur |
+| `AccountMail__From` | Sağlayıcıda doğrulanmış gönderen adresi (`Commerce Analytics <noreply@alanadin.com>`) |
 | `AccountMail__LinkBaseUrl` | Tam HTTPS web kökeni; örneğin `https://app.example.com` |
-| `AccountMail__Host`, `AccountMail__Port` | SMTP sunucusu ve portu |
-| `AccountMail__Tls` | `StartTls` veya `SslOnConnect` |
-| `AccountMail__From` | Sağlayıcıda doğrulanmış gönderen adresi |
-| `AccountMail__Username`, `AccountMail__Password` | Gerekiyorsa SMTP bilgileri; gizli ayarlarda tutulur |
 | `AccountMail__WorkerEnabled` | Canlı ortamda `true` olmalı |
 | `EXPO_PUBLIC_ACCOUNT_WEB_URL` | Mobil paketin güvenilir web kökeni |
 | `EXPO_PUBLIC_STORE_API_URL` | Mobil paketin HTTPS API kökeni |
@@ -222,9 +220,8 @@ HTTPS, davet kodu, izinli web kökenleri ve sınırlı veritabanı hesabı gerek
 sürer. Anahtar deposunu kalıcı ve şifreli tut. Birden fazla sunucuda aynı koruma
 anahtarlarını kullan. Anahtarları ve sertifikayı veritabanıyla birlikte yedekle.
 
-Sertifika doğrulaması kapatılmaz. TLS'siz SMTP yalnızca Development/Testing içinde
-yerel posta kutusunda kabul edilir. Gerçek SMTP sağlayıcısı, alan adı doğrulaması
-ve gönderim takibi canlıya geçmeden önce kurulmalıdır.
+Sertifika doğrulaması kapatılmaz. Canlı ortamda `ApiBaseUrl` ve `LinkBaseUrl` için `https://` zorunludur.
+Gönderen alan adı için SPF, DKIM ve DMARC kayıtları canlıya geçmeden önce doğrulanmalıdır.
 Web sunucusunda hesap sayfaları için `Referrer-Policy: no-referrer` ve
 `Cache-Control: no-store` kullan. E-postalardaki güvenlik bağlantıları için tıklama
 takibini kapat. Başarısız gönderimleri ve uzun bekleyen kuyruğu izle.

@@ -21,6 +21,7 @@ using ECommerceAnalytics.Api.Stores.Jobs;
 using ECommerceAnalytics.Api.Stores.Connections;
 using ECommerceAnalytics.Application.Stores.Connections;
 using ECommerceAnalytics.Infrastructure.Stores.Connections.Shopify;
+using ECommerceAnalytics.Infrastructure.Stores.Connections.Trendyol;
 
 namespace ECommerceAnalytics.Api.Stores;
 
@@ -53,7 +54,10 @@ public static class StorePlatform
         services.AddScoped<IAccountIdentityOperations, AccountIdentityOperations>();
         services.AddScoped<AccountEmailComposer>();
         services.AddScoped<EmailOutboxDispatcher>();
-        services.AddScoped<ITransactionalEmailTransport, SmtpEmailTransport>();
+        services.AddHttpClient<ITransactionalEmailTransport, ResendEmailTransport>(client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(30);
+        });
         services.AddOptions<AccountMailOptions>().Configure(o =>
         { if (builder.Environment.IsEnvironment("Testing")) o.WorkerEnabled = false; })
             .Bind(builder.Configuration.GetSection(AccountMailOptions.Section))
@@ -121,6 +125,12 @@ public static class StorePlatform
               MaxConnectionsPerServer=8,PooledConnectionLifetime=TimeSpan.FromMinutes(5) })
             .RedactLoggedHeaders(_=>true);
         services.AddHostedService<ShopifyMaintenanceWorker>();
+        services.AddOptions<TrendyolOptions>().Bind(builder.Configuration.GetSection(TrendyolOptions.Section));
+        services.AddScoped<ITrendyolConnectionService, TrendyolConnectionService>();
+        services.AddHttpClient<ITrendyolGateway, TrendyolGateway>(client => client.Timeout = TimeSpan.FromSeconds(30))
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+            { AllowAutoRedirect = false, UseCookies = false, ConnectTimeout = TimeSpan.FromSeconds(5), MaxConnectionsPerServer = 8, PooledConnectionLifetime = TimeSpan.FromMinutes(5) })
+            .RedactLoggedHeaders(_ => true);
         services.AddScoped<CsvImportService>();
         services.AddScoped<ImportJobService>();
         services.AddScoped<IImportJobRepository, ImportJobRepository>();

@@ -13,26 +13,36 @@ node scripts/run-local.mjs doctor
 node scripts/run-local.mjs start
 ```
 
-İlk çalıştırma PostgreSQL ve test posta kutusunu hazırlar, migration'ları uygular, sınırlı çalışma hesabını oluşturur, API ve web ekranını derleyip açar. İlk indirme/derleme birkaç dakika sürebilir.
+İlk çalıştırma yerel PostgreSQL veritabanını hazırlar, migration'ları uygular, sınırlı çalışma hesabını oluşturur, API ve web ekranını derleyip açar. İlk indirme/derleme birkaç dakika sürebilir.
 
 - Mağazam: **http://localhost:8081**
-- Test e-postaları: **http://localhost:8026**
 - Yerel API: `http://127.0.0.1:5156`
 - Ayrılmış PostgreSQL: `127.0.0.1:55433`
 
-**Kendi mağazamı aç → Hesap oluştur** ile devam et. Gerçek e-posta göndermek yerine doğrulama bağlantısını test posta kutusunda aç. Ardından mağazanı oluştur ve örnek CSV dosyasıyla raporu dene. Shopify bu ilk denemede kapalıdır.
+Gerçek e-posta doğrulama ve parola sıfırlama için `.store-keys/local-development/mail.json` dosyasına Resend API anahtarını ekle ([kurulum adımları](account-email.md)). Ardından **Kendi mağazamı aç → Hesap oluştur** ile devam et, gelen kutundaki doğrulama bağlantısını aç, mağazanı oluştur ve örnek CSV dosyasıyla raporu dene. Shopify bu ilk denemede kapalıdır.
 
-`Ctrl+C` API ve web ekranını kapatır. Veritabanını ve test posta kutusunu durdurmak için:
+`Ctrl+C` API ve web ekranını kapatır. Veritabanını durdurmak için:
 
 ```sh
 node scripts/run-local.mjs stop
 ```
 
-Veriler silinmez. Sonraki açılışta aynı `start` komutunu kullan. Araç başka bir Compose projesindeki veritabanına, uzak Docker bağlantısına veya üretim ortamı değişkenlerine bağlanmaz. Dolu portları kendiliğinden boşaltmaz; ilgili uygulamayı kendi terminalinden durdurmalısın. `5156`, `8081`, `1026`, `8026` ve `55433` portlarını bu kurulum kullanır.
+Veriler silinmez. Sonraki açılışta aynı `start` komutunu kullan. Araç başka bir Compose projesindeki veritabanına, uzak Docker bağlantısına veya üretim ortamı değişkenlerine bağlanmaz. Dolu portları kendiliğinden boşaltmaz; ilgili uygulamayı kendi terminalinden durdurmalısın. `5156`, `8081` ve `55433` portlarını bu kurulum kullanır.
 
-## Önceki sürümde posta portu çakıştıysa
+## Yerel Resend API ayarı
 
-`Bind for 127.0.0.1:1025 failed: port is already allocated` hatası, eski test posta kutusunun aynı portu kullanmasından kaynaklanabilir. Güncel yerel ortam SMTP için `1026`, posta ekranı için `8026` kullanır; diğer posta kutusunu durdurman gerekmez. Güncel kodu aldıktan sonra aynı `start` komutunu yeniden çalıştır. Compose yalnızca bu projenin Mailpit konteynerini yeni portlarla yeniden oluşturur; PostgreSQL volume ve kalıcı anahtarlar korunur. `down -v` veya anahtar dosyalarını silme işlemi gerekmez.
+E-posta gönderimi Mailpit/SMTP yerine **Resend HTTP API** üzerinden çalışır. Resend'in ücretsiz katmanı aylık 3.000 e-posta (günde 100) sunar.
+
+`.store-keys/local-development/mail.json` dosyasını oluştur:
+
+```json
+{
+  "apiKey": "re_...",
+  "from": "Commerce Analytics <onboarding@resend.dev>"
+}
+```
+
+Kendi alan adını Resend'de doğrulamadığın sürece `onboarding@resend.dev` yalnızca kendi Resend hesap adresine gönderim yapar. Canlı ortamda doğrulanmış alan adındaki gönderici adresini kullan. `mail.json` Git dışında kalır ve başlatıcı tarafından kısıtlı dosya izinleriyle korunur.
 
 ## Yerel verilerin güvenliği
 
@@ -40,7 +50,7 @@ Parolalar ve sabit gizlilik anahtarı ilk açılışta `.store-keys/local-develo
 
 Bu dosyaları sohbet, ekran görüntüsü veya Git'e koyma. Veritabanı yedeğiyle birlikte anahtarları ve ayarları güvenli biçimde koru. Mevcut Docker volume'u varken ayar dosyası kaybolursa araç yeni parola üretip devam etmez. Eski dosyanı geri yüklemelisin. Araç volume silmez veya mevcut veriyi kendiliğinden sıfırlamaz.
 
-Migration için yönetici hesabı kullanılır; çalışan API yalnızca `commerce_local_runtime` hesabını alır. Bu hesap SUPERUSER, BYPASSRLS, CREATEDB ve CREATEROLE yetkileri taşımaz. npm derlemesine ve paket kurulumuna veritabanı/Shopify sırları verilmez. Posta kutusu, web, veritabanı ve API yalnızca loopback üzerinde dinler. Yerel geliştirme anahtar dosyaları üretim için sertifikayla şifrelenen anahtar halkasının yerine geçmez.
+Migration için yönetici hesabı kullanılır; çalışan API yalnızca `commerce_local_runtime` hesabını alır. Bu hesap SUPERUSER, BYPASSRLS, CREATEDB ve CREATEROLE yetkileri taşımaz. npm derlemesine ve paket kurulumuna veritabanı/e-posta/Shopify sırları verilmez. Web, veritabanı ve API yalnızca loopback üzerinde dinler. Yerel geliştirme anahtar dosyaları üretim için sertifikayla şifrelenen anahtar halkasının yerine geçmez.
 
 ## Ücretsiz Shopify ve webhook denemesi
 

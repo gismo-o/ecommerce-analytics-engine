@@ -77,6 +77,31 @@ export type StoreConnectionView = {
   verifiedAt: string | null;
   orderSyncSupported: boolean;
 };
+export type TrendyolConnectionView = {
+  provider: string;
+  status: string;
+  sellerId: string;
+  storeLabel?: string | null;
+  currency: string;
+  timeZone: string;
+  verifiedAt?: string | null;
+};
+export type TrendyolConnectionState = {
+  available: boolean;
+  connection: TrendyolConnectionView | null;
+};
+export type TrendyolSyncResult = {
+  importId: string;
+  version: number;
+  orders: number;
+  lines: number;
+  grossSales: number;
+  refunds: number;
+  netSales: number;
+  currency: string;
+  windowStart: string;
+  windowEnd: string;
+};
 export type StoreConnectionState = {
   available: boolean;
   connection: StoreConnectionView | null;
@@ -531,6 +556,36 @@ export class StoreClient {
   }
   disconnectShopify(store: Store) {
     return this.request<void>(`/api/stores/${store.id}/connections/shopify`, {
+      method: "DELETE",
+    });
+  }
+  trendyolConnection(store: Store) {
+    return this.request<TrendyolConnectionState>(
+      `/api/stores/${store.id}/connections/trendyol`,
+    );
+  }
+  connectTrendyol(store: Store, sellerId: string, apiKey: string, apiSecret: string, storeLabel?: string) {
+    return this.request<TrendyolConnectionView>(
+      `/api/stores/${store.id}/connections/trendyol/connect`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sellerId, apiKey, apiSecret, storeLabel }),
+      },
+    );
+  }
+  syncTrendyolOrders(store: Store, days = 60) {
+    return this.request<TrendyolSyncResult>(
+      `/api/stores/${store.id}/connections/trendyol/sync`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ days }),
+      },
+    );
+  }
+  disconnectTrendyol(store: Store) {
+    return this.request<void>(`/api/stores/${store.id}/connections/trendyol`, {
       method: "DELETE",
     });
   }
