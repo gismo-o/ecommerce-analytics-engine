@@ -1,0 +1,35 @@
+# Multi-stage production image for ECommerceAnalytics API + DbUp Migrations
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /src
+
+COPY global.json ECommerceAnalytics.slnx ./
+COPY src/ECommerceAnalytics.Domain/ECommerceAnalytics.Domain.csproj src/ECommerceAnalytics.Domain/
+COPY src/ECommerceAnalytics.Application/ECommerceAnalytics.Application.csproj src/ECommerceAnalytics.Application/
+COPY src/ECommerceAnalytics.Infrastructure/ECommerceAnalytics.Infrastructure.csproj src/ECommerceAnalytics.Infrastructure/
+COPY src/ECommerceAnalytics.Api/ECommerceAnalytics.Api.csproj src/ECommerceAnalytics.Api/
+COPY src/ECommerceAnalytics.Migrations/ECommerceAnalytics.Migrations.csproj src/ECommerceAnalytics.Migrations/
+
+RUN dotnet restore src/ECommerceAnalytics.Api/ECommerceAnalytics.Api.csproj \
+    && dotnet restore src/ECommerceAnalytics.Migrations/ECommerceAnalytics.Migrations.csproj
+
+COPY src/ src/
+COPY database/ database/
+
+RUN dotnet publish src/ECommerceAnalytics.Api/ECommerceAnalytics.Api.csproj -c Release --no-restore -o /app/api \
+    && dotnet publish src/ECommerceAnalytics.Migrations/ECommerceAnalytics.Migrations.csproj -c Release --no-restore -o /app/migrations
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+WORKDIR /app
+
+COPY --from=build /app/api ./api
+COPY --from=build /app/migrations ./migrations
+
+RUN mkdir -p /var/lib/commerce/keyring /var/lib/commerce/certs \
+    && chown -R app:app /app /var/lib/commerce
+
+USER app
+ENV ASPNETCORE_URLS=http://+:8080
+ENV ASPNETCORE_ENVIRONMENT=Production
+EXPOSE 8080
+
+ENTRYPOINT ["dotnet", "/app/api/ECommerceAnalytics.Api.dll"]

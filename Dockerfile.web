@@ -1,0 +1,22 @@
+# Multi-stage production image: Expo Web build + Caddy automatic HTTPS reverse proxy
+FROM node:24-alpine AS web-build
+WORKDIR /web
+
+COPY mobile/ECommerceAnalytics.Mobile/package.json mobile/ECommerceAnalytics.Mobile/package-lock.json ./
+RUN npm ci
+
+COPY mobile/ECommerceAnalytics.Mobile/ ./
+
+ARG EXPO_PUBLIC_STORE_API_URL
+ARG EXPO_PUBLIC_ACCOUNT_WEB_URL
+ENV EXPO_PUBLIC_STORE_API_URL=${EXPO_PUBLIC_STORE_API_URL}
+ENV EXPO_PUBLIC_ACCOUNT_WEB_URL=${EXPO_PUBLIC_ACCOUNT_WEB_URL}
+ENV EXPO_NO_TELEMETRY=1
+ENV EXPO_NO_DOTENV=1
+
+RUN npm run export:web
+
+FROM caddy:2-alpine AS runtime
+COPY --from=web-build /web/dist /srv/web
+COPY deploy/Caddyfile /etc/caddy/Caddyfile
+EXPOSE 80 443

@@ -1,5 +1,6 @@
 using System.Net;
 using System.Security.Cryptography.X509Certificates;
+using Microsoft.AspNetCore.HttpOverrides;
 using System.Threading.RateLimiting;
 using ECommerceAnalytics.Application.Stores;
 using ECommerceAnalytics.Infrastructure.Accounts;
@@ -155,6 +156,23 @@ public static class StorePlatform
         services.AddSingleton<ISalesCsvMapper, SalesCsvMapper>();
         services.AddSingleton<ISalesCsvParser, SalesCsvParser>();
         services.AddSingleton<IImportPreviewCache, ImportPreviewCache>();
+        var trustedProxies = builder.Configuration.GetSection("StoreAccounts:TrustedProxies").Get<string[]>() ?? [];
+        if (trustedProxies.Length > 0)
+        {
+            services.Configure<ForwardedHeadersOptions>(o =>
+            {
+                o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+                o.ForwardLimit = 1;
+                o.KnownProxies.Clear();
+                o.KnownIPNetworks.Clear();
+                foreach (var entry in trustedProxies)
+                {
+                    if (System.Net.IPNetwork.TryParse(entry, out var network)) o.KnownIPNetworks.Add(network);
+                    else if (IPAddress.TryParse(entry, out var address)) o.KnownProxies.Add(address);
+                    else throw new InvalidOperationException($"Geçersiz StoreAccounts:TrustedProxies değeri: {entry}");
+                }
+            });
+        }
         services.AddCors(o => o.AddPolicy("StoreClient", p =>
         {
             var origins = builder.Configuration.GetSection("StoreAccounts:AllowedOrigins").Get<string[]>() ??
@@ -207,6 +225,8 @@ public static class StorePlatform
     public static void UseStorePlatform(this WebApplication app)
     {
         if (!Enabled(app.Configuration)) return;
+        if ((app.Configuration.GetSection("StoreAccounts:TrustedProxies").Get<string[]>() ?? []).Length > 0)
+            app.UseForwardedHeaders();
         app.UseAuthentication();
         app.UseRateLimiter();
         app.Use(async (context, next) =>

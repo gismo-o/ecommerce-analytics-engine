@@ -1,0 +1,83 @@
+# Üretim (Production) Docker Compose yapılandırması.
+# PostgreSQL ve API dış dünyaya kapalıdır; yalnızca Caddy 80/443 (otomatik HTTPS) üzerinden erişim alır.
+services:
+  postgres:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ecommerce_analytics
+      POSTGRES_USER: ${POSTGRES_ADMIN_USER:-commerce_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?POSTGRES_ADMIN_PASSWORD gerekli}
+    volumes:
+      - postgres_prod_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_ADMIN_USER:-commerce_admin} -d ecommerce_analytics"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      AllowedHosts: ${APP_DOMAIN:?APP_DOMAIN gerekli}
+      ConnectionStrings__AnalyticsDb: Host=postgres;Port=5432;Database=ecommerce_analytics;Username=${POSTGRES_RUNTIME_USER:-commerce_runtime};Password=${POSTGRES_RUNTIME_PASSWORD:?POSTGRES_RUNTIME_PASSWORD gerekli}
+      StoreAccounts__Enabled: "true"
+      StoreAccounts__PublicRegistration: ${STORE_PUBLIC_REGISTRATION:-true}
+      StoreAccounts__InviteCode: ${STORE_INVITE_CODE:-}
+      StoreAccounts__KeyRingPath: /var/lib/commerce/keyring
+      StoreAccounts__KeyCertificatePath: /var/lib/commerce/certs/dataprotection.pfx
+      StoreAccounts__KeyCertificatePassword: ${DATA_PROTECTION_CERT_PASSWORD:?DATA_PROTECTION_CERT_PASSWORD gerekli}
+      StoreAccounts__AllowedOrigins__0: https://${APP_DOMAIN}
+      StoreAccounts__TrustedProxies__0: 172.16.0.0/12
+      StoreAccounts__TrustedProxies__1: 10.0.0.0/8
+      StoreImportJobs__WorkerEnabled: "true"
+      AccountMail__Provider: Resend
+      AccountMail__ApiBaseUrl: https://api.resend.com
+      AccountMail__ApiKey: ${RESEND_API_KEY:?RESEND_API_KEY gerekli}
+      AccountMail__From: ${ACCOUNT_MAIL_FROM:?ACCOUNT_MAIL_FROM gerekli}
+      AccountMail__LinkBaseUrl: https://${APP_DOMAIN}
+      AccountMail__WorkerEnabled: "true"
+      Trendyol__Enabled: "true"
+      WooCommerce__Enabled: "true"
+      Shopify__Enabled: ${SHOPIFY_ENABLED:-false}
+      Shopify__WebhooksEnabled: ${SHOPIFY_WEBHOOKS_ENABLED:-false}
+      Shopify__PrivacyEnabled: ${SHOPIFY_PRIVACY_ENABLED:-false}
+      Shopify__ClientId: ${SHOPIFY_CLIENT_ID:-}
+      Shopify__ClientSecret: ${SHOPIFY_CLIENT_SECRET:-}
+      Shopify__CallbackUrl: ${SHOPIFY_CALLBACK_URL:-}
+      Shopify__PrivacyHashKey: ${SHOPIFY_PRIVACY_HASH_KEY:-}
+    volumes:
+      - commerce_keyring:/var/lib/commerce/keyring
+      - ${DATA_PROTECTION_CERT_HOST_DIR:-./.store-keys/prod-certs}:/var/lib/commerce/certs:ro
+
+  caddy:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+      args:
+        EXPO_PUBLIC_STORE_API_URL: https://${APP_DOMAIN}
+        EXPO_PUBLIC_ACCOUNT_WEB_URL: https://${APP_DOMAIN}
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:?APP_DOMAIN gerekli}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  postgres_prod_data:
+  commerce_keyring:
+  caddy_data:
+  caddy_config:
