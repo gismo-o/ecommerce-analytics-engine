@@ -234,6 +234,33 @@ public sealed class AccountRecoveryTests : IAsyncLifetime
         Assert.Null(await sql.ExecuteScalarAsync<string?>("SELECT protected_payload FROM accounts.email_outbox WHERE id=@id", new { id }));
         Assert.False(await dispatcher.DispatchOnceAsync(default));
     }
+    [Fact]
+    public async Task Account_deletion_requires_current_password_and_removes_user_and_stores()
+    {
+        using var c = Client();
+        await Register(c, true);
+        var login = await c.PostAsJsonAsync("/api/account/login", new { email = Email, password = Password });
+        login.EnsureSuccessStatusCode();
+        using var tokenDoc = JsonDocument.Parse(await login.Content.ReadAsStringAsync());
+        var accessToken = tokenDoc.RootElement.GetProperty("accessToken").GetString()!;
+        c.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", accessToken);
+
+        var createStore = await c.PostAsJsonAsync("/api/stores", new { name = "Silinecek Mağaza", currency = "TRY", timeZone = "Europe/Istanbul" });
+        createStore.EnsureSuccessStatusCode();
+
+        var wrongPass = await c.PostAsJsonAsync("/api/account/delete", new { password = "wrong-password-123" });
+        Assert.Equal(HttpStatusCode.BadRequest, wrongPass.StatusCode);
+
+        var okDelete = await c.PostAsJsonAsync("/api/account/delete", new { password = Password });
+        Assert.Equal(HttpStatusCode.NoContent, okDelete.StatusCode);
+
+        var afterMe = await c.GetAsync("/api/account/me");
+        Assert.Equal(HttpStatusCode.Unauthorized, afterMe.StatusCode);
+
+        c.DefaultRequestHeaders.Authorization = null;
+        var loginAfter = await c.PostAsJsonAsync("/api/account/login", new { email = Email, password = Password });
+        Assert.Equal(HttpStatusCode.Unauthorized, loginAfter.StatusCode);
+    }
     private sealed class RecordingTransport : ITransactionalEmailTransport
     {
         public bool Fail { get; set; }

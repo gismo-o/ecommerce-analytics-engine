@@ -149,16 +149,6 @@ export function AccountAccess({
             maxLength={128}
             editable={!busy}
           />
-          <Text style={s.label}>Davet kodu — özel beta</Text>
-          <TextInput
-            accessibilityLabel="Davet kodu"
-            style={s.input}
-            value={invite}
-            onChangeText={setInvite}
-            autoCapitalize="none"
-            maxLength={128}
-            editable={!busy}
-          />
         </>
       )}
       <Pressable

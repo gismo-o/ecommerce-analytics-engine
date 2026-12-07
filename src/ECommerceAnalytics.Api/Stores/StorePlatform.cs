@@ -41,9 +41,10 @@ public static class StorePlatform
         {
             var path = builder.Configuration["StoreAccounts:KeyRingPath"];
             var cert = builder.Configuration["StoreAccounts:KeyCertificatePath"];
+            var publicReg = builder.Configuration.GetValue("StoreAccounts:PublicRegistration", true);
             var invite = builder.Configuration["StoreAccounts:InviteCode"];
-            if (string.IsNullOrWhiteSpace(path) || string.IsNullOrWhiteSpace(cert) || invite?.Length < 32 || invite is null)
-                throw new InvalidOperationException("Private beta requires a persistent encrypted key ring and a strong invite code. See docs/operations/store-onboarding.md.");
+            if (string.IsNullOrWhiteSpace(path) || string.IsNullOrWhiteSpace(cert) || (!publicReg && (invite is null || invite.Length < 32)))
+                throw new InvalidOperationException("Production requires a persistent encrypted key ring (and a strong invite code when PublicRegistration is disabled). See docs/operations/store-onboarding.md.");
             keys.PersistKeysToFileSystem(new DirectoryInfo(path)).ProtectKeysWithCertificate(
                 X509CertificateLoader.LoadPkcs12FromFile(cert, builder.Configuration["StoreAccounts:KeyCertificatePassword"]));
             services.AddHostedService<StoreRuntimeRoleGuard>();

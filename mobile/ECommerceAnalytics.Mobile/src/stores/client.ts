@@ -653,6 +653,14 @@ export class StoreClient {
   delete(store: Store) {
     return this.request<void>(`/api/stores/${store.id}`, { method: "DELETE" });
   }
+  async deleteAccount(password: string) {
+    await this.request<void>("/api/account/delete", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ password }),
+    });
+    if (!this.web) await this.vault.clear();
+  }
   async logout() {
     try {
       await this.request("/api/account/logout", { method: "POST" });

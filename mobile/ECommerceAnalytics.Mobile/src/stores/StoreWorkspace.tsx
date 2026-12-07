@@ -41,7 +41,10 @@ import { ShopifyPrivacyPanel } from "./connections/ShopifyPrivacyPanel";
 import { ShopifyConnectionCard } from "./connections/ShopifyConnectionCard";
 import { TrendyolConnectionCard } from "./connections/TrendyolConnectionCard";
 import { WooCommerceConnectionCard } from "./connections/WooCommerceConnectionCard";
-import { StoreIntegrationsHub } from "./connections/StoreIntegrationsHub";
+import {
+  StoreIntegrationsHub,
+  type IntegrationPlatform,
+} from "./connections/StoreIntegrationsHub";
 import type { MappingMemory } from "./importing/types";
 
 function Button({
@@ -142,6 +145,9 @@ export function StoreWorkspace({
   const [store, setStore] = useState<Store | null>(null);
   const [report, setReport] = useState<Report | null>(null);
   const [shopifyAvailable, setShopifyAvailable] = useState<boolean | null>(null);
+  const [selectedPlatform, setSelectedPlatform] = useState<IntegrationPlatform>("trendyol");
+  const [deleteAccountOpen, setDeleteAccountOpen] = useState(false);
+  const [deletePassword, setDeletePassword] = useState("");
   const [pilotAvailable, setPilotAvailable] = useState(false);
   const [pilotReport, setPilotReport] = useState<ShopifyTestReport | null>(null);
   useEffect(() => {
@@ -641,41 +647,49 @@ export function StoreWorkspace({
                 {client && <View style={!dataTab && { display: "none" }}><ShopifyPrivacyPanel key={`privacy:${account.id}:${store.id}:${base}`} client={client} store={store} onSessionExpired={expireSession} onDataChanged={privacyChanged} /></View>}
                 {dataTab ? (
                   <>
-                    <StoreIntegrationsHub shopifyAvailable={shopifyAvailable}>
+                    <StoreIntegrationsHub
+                      selected={pendingFile || preview ? "csv" : selectedPlatform}
+                      onSelect={setSelectedPlatform}
+                      shopifyAvailable={shopifyAvailable}
+                    >
+                      {client && !(pendingFile || preview) && selectedPlatform === "trendyol" ? (
+                        <TrendyolConnectionCard
+                          key={`trendyol:${account.id}:${store.id}:${base}`}
+                          client={client}
+                          store={store}
+                          disabled={busy}
+                          onSessionExpired={expireSession}
+                          onSynced={() => {
+                            void act(async () => {
+                              const list = await client.stores();
+                              const refreshed = list.find((item) => item.id === store.id) ?? store;
+                              setStores(list);
+                              setStore(refreshed);
+                              await openStore(refreshed);
+                            });
+                          }}
+                        />
+                      ) : null}
+                      {client && !(pendingFile || preview) && selectedPlatform === "woocommerce" ? (
+                        <WooCommerceConnectionCard
+                          key={`woocommerce:${account.id}:${store.id}:${base}`}
+                          client={client}
+                          store={store}
+                          disabled={busy}
+                          onSessionExpired={expireSession}
+                          onSynced={() => {
+                            void act(async () => {
+                              const list = await client.stores();
+                              const refreshed = list.find((item) => item.id === store.id) ?? store;
+                              setStores(list);
+                              setStore(refreshed);
+                              await openStore(refreshed);
+                            });
+                          }}
+                        />
+                      ) : null}
                       {client ? (
-                        <>
-                          <TrendyolConnectionCard
-                            key={`trendyol:${account.id}:${store.id}:${base}`}
-                            client={client}
-                            store={store}
-                            disabled={busy}
-                            onSessionExpired={expireSession}
-                            onSynced={() => {
-                              void act(async () => {
-                                const list = await client.stores();
-                                const refreshed = list.find((item) => item.id === store.id) ?? store;
-                                setStores(list);
-                                setStore(refreshed);
-                                await openStore(refreshed);
-                              });
-                            }}
-                          />
-                          <WooCommerceConnectionCard
-                            key={`woocommerce:${account.id}:${store.id}:${base}`}
-                            client={client}
-                            store={store}
-                            disabled={busy}
-                            onSessionExpired={expireSession}
-                            onSynced={() => {
-                              void act(async () => {
-                                const list = await client.stores();
-                                const refreshed = list.find((item) => item.id === store.id) ?? store;
-                                setStores(list);
-                                setStore(refreshed);
-                                await openStore(refreshed);
-                              });
-                            }}
-                          />
+                        <View style={((pendingFile || preview) || selectedPlatform !== "shopify") && { display: "none" }}>
                           <ShopifyConnectionCard
                             key={`connection:${account.id}:${store.id}:${base}`}
                             client={client}
@@ -694,7 +708,7 @@ export function StoreWorkspace({
                                 window.location.assign(url);
                             }}
                           />
-                        </>
+                        </View>
                       ) : null}
                     </StoreIntegrationsHub>
                     {pendingFile || preview ? (
@@ -705,11 +719,11 @@ export function StoreWorkspace({
                       >
                         <Text style={s.link}>Başka dosya seç</Text>
                       </Pressable>
-                    ) : (
+                    ) : selectedPlatform === "csv" ? (
                       <View style={s.card}>
                         <Text style={s.small}>MANUEL AKTARIM · İSTEĞE BAĞLI</Text>
                         <Text style={s.heading}>
-                          Başka bir altyapı mı kullanıyorsun?
+                          CSV dosyası ile içe aktar
                         </Text>
                         <Text style={s.body}>
                           Otomatik entegrasyon yerine kendi CSV satış dosyanı
@@ -762,7 +776,7 @@ export function StoreWorkspace({
                           </Pressable>
                         )}
                       </View>
-                    )}
+                    ) : null}
                     {pendingFile && client ? (
                       <CsvMappingEditor
                         key={`${store.id}:${pendingFile.id}`}
@@ -1117,6 +1131,64 @@ export function StoreWorkspace({
                   })
                 }
               />
+              {!deleteAccountOpen ? (
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={busy}
+                  onPress={() => {
+                    setDeleteAccountOpen(true);
+                    setDeletePassword("");
+                  }}
+                  style={{ paddingTop: 6 }}
+                >
+                  <Text style={[s.link, { color: "#A73B32" }]}>
+                    Hesabımı kalıcı olarak sil
+                  </Text>
+                </Pressable>
+              ) : (
+                <View style={{ gap: 8, paddingTop: 8 }}>
+                  <Text style={[s.small, { color: "#A73B32" }]}>
+                    Bu işlem hesabını, tüm mağazalarını, şifreli API anahtarlarını
+                    ve satış verilerini geri dönüşsüz siler. Onaylamak için
+                    mevcut parolanı yaz.
+                  </Text>
+                  <Field
+                    label="Mevcut parolan"
+                    value={deletePassword}
+                    onChangeText={setDeletePassword}
+                    secureTextEntry
+                    editable={!busy}
+                  />
+                  <Button
+                    label="Hesabımı kalıcı olarak sil"
+                    disabled={busy || deletePassword.length < 12}
+                    action={() =>
+                      act(async () => {
+                        await client!.deleteAccount(deletePassword);
+                        setDeletePassword("");
+                        setDeleteAccountOpen(false);
+                        setReport(null);
+                        setPreview(null);
+                        setMappingMemory(null);
+                        setPendingFile(null);
+                        setStore(null);
+                        setStores([]);
+                        setAccount(null);
+                      })
+                    }
+                  />
+                  <Pressable
+                    accessibilityRole="button"
+                    disabled={busy}
+                    onPress={() => {
+                      setDeleteAccountOpen(false);
+                      setDeletePassword("");
+                    }}
+                  >
+                    <Text style={s.link}>Vazgeç</Text>
+                  </Pressable>
+                </View>
+              )}
               </>}
             </View>
           </>

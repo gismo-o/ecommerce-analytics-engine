@@ -1,115 +1,246 @@
-import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import React, { useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
-type PlatformCard = {
-  id: string;
+export type IntegrationPlatform =
+  | "trendyol"
+  | "woocommerce"
+  | "shopify"
+  | "ikas"
+  | "hepsiburada"
+  | "csv";
+
+type PlatformOption = {
+  id: IntegrationPlatform;
   badge: string;
   badgeBg: string;
   badgeColor: string;
   name: string;
   region: string;
-  description: string;
   status: string;
-  statusTone: "ready" | "next" | "planned";
+  statusTone: "ready" | "soon" | "manual";
+  soonDescription?: string;
 };
 
-const UPCOMING_PLATFORMS: PlatformCard[] = [
+const PLATFORM_OPTIONS: PlatformOption[] = [
+  {
+    id: "trendyol",
+    badge: "T",
+    badgeBg: "#FFF1E6",
+    badgeColor: "#C85A00",
+    name: "Trendyol",
+    region: "Türkiye Pazaryeri · Satıcı API",
+    status: "Aktif",
+    statusTone: "ready",
+  },
+  {
+    id: "woocommerce",
+    badge: "W",
+    badgeBg: "#F3ECFF",
+    badgeColor: "#6B3FA0",
+    name: "WooCommerce",
+    region: "Türkiye & Global · REST API v3",
+    status: "Aktif",
+    statusTone: "ready",
+  },
+  {
+    id: "shopify",
+    badge: "S",
+    badgeBg: "#E4F2EE",
+    badgeColor: "#0B665C",
+    name: "Shopify",
+    region: "Türkiye & Global · OAuth + Webhook",
+    status: "Hazır",
+    statusTone: "ready",
+  },
   {
     id: "ikas",
     badge: "i",
     badgeBg: "#EAF4FF",
     badgeColor: "#145CA8",
     name: "ikas",
-    region: "Türkiye",
-    description: "Otomatik sipariş, ürün ve müşteri akışıyla canlı raporlar oluştur.",
-    status: "Sırada",
-    statusTone: "next",
+    region: "Türkiye D2C",
+    status: "Yakında",
+    statusTone: "soon",
+    soonDescription:
+      "ikas doğrudan API entegrasyonu yol haritamızda. Şu an ikas sipariş dışa aktarım dosyanı CSV sekmesinden yükleyip raporlarını hemen görebilirsin.",
+  },
+  {
+    id: "hepsiburada",
+    badge: "H",
+    badgeBg: "#FFF0E8",
+    badgeColor: "#D94E00",
+    name: "Hepsiburada",
+    region: "Türkiye Pazaryeri",
+    status: "Yakında",
+    statusTone: "soon",
+    soonDescription:
+      "Hepsiburada Satıcı API entegrasyonu yol haritamızda. O zamana kadar sipariş dışa aktarım dosyanı CSV ile içeri alabilirsin.",
+  },
+  {
+    id: "csv",
+    badge: "C",
+    badgeBg: "#EEF3F5",
+    badgeColor: "#344954",
+    name: "CSV dosyası ile manuel aktar",
+    region: "Diğer tüm altyapılar · İsteğe bağlı",
+    status: "Manuel",
+    statusTone: "manual",
   },
 ];
 
 export function StoreIntegrationsHub({
+  selected,
+  onSelect,
   shopifyAvailable,
   children,
 }: {
+  selected: IntegrationPlatform;
+  onSelect: (platform: IntegrationPlatform) => void;
   shopifyAvailable: boolean | null;
   children?: React.ReactNode;
 }) {
+  const [open, setOpen] = useState(false);
+  const current =
+    PLATFORM_OPTIONS.find((item) => item.id === selected) ??
+    PLATFORM_OPTIONS[0];
+
   return (
     <View style={s.section}>
       <View style={s.header}>
-        <Text style={s.kicker}>OTOMATİK MAĞAZA BAĞLANTILARI</Text>
-        <Text style={s.title}>Mağazanı tek tıkla bağla</Text>
+        <Text style={s.kicker}>MAĞAZA ENTEGRASYONLARI</Text>
+        <Text style={s.title}>Satış platformunu seç</Text>
         <Text style={s.subtitle}>
-          Siparişlerin, iadelerin ve ürün performansın otomatik aksın. Dosya
-          hazırlamakla uğraşma.
+          Kullandığın e-ticaret altyapısını listeden seç; siparişlerin ve
+          iadelerin otomatik olarak raporlarına aksın.
         </Text>
       </View>
 
-      {children}
-
-      {shopifyAvailable === false ? (
-        <View style={s.platformCard}>
-          <View style={s.row}>
-            <View style={[s.avatar, { backgroundColor: "#E4F2EE" }]}>
-              <Text style={[s.avatarText, { color: "#0B665C" }]}>S</Text>
-            </View>
-            <View style={{ flex: 1, gap: 2 }}>
-              <View style={s.nameRow}>
-                <Text style={s.name}>Shopify</Text>
-                <View style={[s.pill, s.pillReady]}>
-                  <Text style={[s.pillText, s.pillReadyText]}>
-                    Altyapı hazır · Kurulum gerekli
-                  </Text>
-                </View>
-              </View>
-              <Text style={s.region}>Türkiye & Global · OAuth + Webhook</Text>
-              <Text style={s.desc}>
-                Tek tıkla OAuth bağlantısı, kalıcı sipariş geçmişi ve canlı
-                webhook güncellemeleri hazır. Bu sunucuda açmak için Shopify
-                uygulama kimliğini ekle.
-              </Text>
-            </View>
+      <View style={s.pickerWrap}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Satış platformu seçici"
+          accessibilityState={{ expanded: open }}
+          onPress={() => setOpen((v) => !v)}
+          style={[s.trigger, open && s.triggerOpen]}
+        >
+          <View style={[s.avatar, { backgroundColor: current.badgeBg }]}>
+            <Text style={[s.avatarText, { color: current.badgeColor }]}>
+              {current.badge}
+            </Text>
           </View>
-        </View>
-      ) : null}
+          <View style={{ flex: 1, gap: 1 }}>
+            <Text style={s.triggerName}>{current.name}</Text>
+            <Text style={s.triggerMeta}>{current.region}</Text>
+          </View>
+          <View
+            style={[
+              s.pill,
+              current.statusTone === "ready"
+                ? s.pillReady
+                : current.statusTone === "soon"
+                  ? s.pillSoon
+                  : s.pillManual,
+            ]}
+          >
+            <Text
+              style={[
+                s.pillText,
+                current.statusTone === "ready"
+                  ? s.pillReadyText
+                  : current.statusTone === "soon"
+                    ? s.pillSoonText
+                    : s.pillManualText,
+              ]}
+            >
+              {current.status}
+            </Text>
+          </View>
+          <Text style={s.chevron}>{open ? "▲" : "▼"}</Text>
+        </Pressable>
 
-      <View style={s.grid}>
-        {UPCOMING_PLATFORMS.map((item) => (
-          <View key={item.id} style={s.platformCard}>
-            <View style={s.row}>
-              <View style={[s.avatar, { backgroundColor: item.badgeBg }]}>
-                <Text style={[s.avatarText, { color: item.badgeColor }]}>
-                  {item.badge}
-                </Text>
-              </View>
-              <View style={{ flex: 1, gap: 2 }}>
-                <View style={s.nameRow}>
-                  <Text style={s.name}>{item.name}</Text>
+        {open ? (
+          <View style={s.menu}>
+            {PLATFORM_OPTIONS.map((item) => {
+              const active = item.id === selected;
+              return (
+                <Pressable
+                  key={item.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={item.name}
+                  accessibilityState={{ selected: active }}
+                  onPress={() => {
+                    onSelect(item.id);
+                    setOpen(false);
+                  }}
+                  style={[s.option, active && s.optionActive]}
+                >
+                  <View style={[s.avatarSm, { backgroundColor: item.badgeBg }]}>
+                    <Text
+                      style={[s.avatarSmText, { color: item.badgeColor }]}
+                    >
+                      {item.badge}
+                    </Text>
+                  </View>
+                  <View style={{ flex: 1, gap: 1 }}>
+                    <Text style={s.optionName}>{item.name}</Text>
+                    <Text style={s.optionMeta}>{item.region}</Text>
+                  </View>
                   <View
                     style={[
                       s.pill,
-                      item.statusTone === "next" ? s.pillNext : s.pillPlanned,
+                      item.statusTone === "ready"
+                        ? s.pillReady
+                        : item.statusTone === "soon"
+                          ? s.pillSoon
+                          : s.pillManual,
                     ]}
                   >
                     <Text
                       style={[
                         s.pillText,
-                        item.statusTone === "next"
-                          ? s.pillNextText
-                          : s.pillPlannedText,
+                        item.statusTone === "ready"
+                          ? s.pillReadyText
+                          : item.statusTone === "soon"
+                            ? s.pillSoonText
+                            : s.pillManualText,
                       ]}
                     >
                       {item.status}
                     </Text>
                   </View>
-                </View>
-                <Text style={s.region}>{item.region}</Text>
-                <Text style={s.desc}>{item.description}</Text>
-              </View>
-            </View>
+                </Pressable>
+              );
+            })}
           </View>
-        ))}
+        ) : null}
       </View>
+
+      {selected === "shopify" && shopifyAvailable === false ? (
+        <View style={s.infoCard}>
+          <Text style={s.infoTitle}>Shopify altyapısı hazır</Text>
+          <Text style={s.infoDesc}>
+            Tek tıkla OAuth bağlantısı, kalıcı sipariş geçmişi ve canlı webhook
+            güncellemeleri hazır. Bu sunucuda açmak için Shopify uygulama
+            kimliğini ekle.
+          </Text>
+        </View>
+      ) : null}
+
+      {current.soonDescription ? (
+        <View style={s.infoCard}>
+          <Text style={s.infoTitle}>{current.name} — Yakında</Text>
+          <Text style={s.infoDesc}>{current.soonDescription}</Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => onSelect("csv")}
+            style={s.switchBtn}
+          >
+            <Text style={s.switchBtnText}>Şimdilik CSV ile devam et</Text>
+          </Pressable>
+        </View>
+      ) : null}
+
+      {children}
     </View>
   );
 }
@@ -125,39 +256,82 @@ const s = StyleSheet.create({
   },
   title: { fontSize: 20, fontWeight: "800", color: "#12232B" },
   subtitle: { fontSize: 13, lineHeight: 19, color: "#4D6068" },
-  grid: { gap: 10 },
-  platformCard: {
+  pickerWrap: { gap: 6 },
+  trigger: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 16,
+    borderWidth: 1.5,
+    borderColor: "#CBE0DC",
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+  },
+  triggerOpen: { borderColor: "#087F72" },
+  triggerName: { fontSize: 15, fontWeight: "800", color: "#12232B" },
+  triggerMeta: { fontSize: 12, color: "#60747D" },
+  chevron: { fontSize: 11, color: "#0B665C", fontWeight: "800", paddingLeft: 4 },
+  menu: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#DCE7E9",
+    overflow: "hidden",
+  },
+  option: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    borderBottomWidth: 1,
+    borderBottomColor: "#F0F5F6",
+  },
+  optionActive: { backgroundColor: "#F2FAF8" },
+  optionName: { fontSize: 14, fontWeight: "700", color: "#12232B" },
+  optionMeta: { fontSize: 11, color: "#60747D" },
+  avatar: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  avatarText: { fontSize: 15, fontWeight: "900" },
+  avatarSm: {
+    width: 30,
+    height: 30,
+    borderRadius: 8,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  avatarSmText: { fontSize: 13, fontWeight: "900" },
+  pill: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 },
+  pillReady: { backgroundColor: "#E4F2EE" },
+  pillReadyText: { color: "#0B665C" },
+  pillSoon: { backgroundColor: "#FFF4E5" },
+  pillSoonText: { color: "#9A4A00" },
+  pillManual: { backgroundColor: "#EEF3F5" },
+  pillManualText: { color: "#52666F" },
+  pillText: { fontSize: 11, fontWeight: "700" },
+  infoCard: {
     backgroundColor: "#FFFFFF",
     borderRadius: 18,
     borderWidth: 1,
     borderColor: "#E4ECEE",
     padding: 16,
-  },
-  row: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
-  avatar: {
-    width: 38,
-    height: 38,
-    borderRadius: 11,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  avatarText: { fontSize: 16, fontWeight: "900" },
-  nameRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
     gap: 8,
-    flexWrap: "wrap",
   },
-  name: { fontSize: 15, fontWeight: "800", color: "#12232B" },
-  region: { fontSize: 12, fontWeight: "600", color: "#60747D" },
-  desc: { fontSize: 13, lineHeight: 18, color: "#4D6068", marginTop: 4 },
-  pill: { borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 },
-  pillReady: { backgroundColor: "#E4F2EE" },
-  pillReadyText: { color: "#0B665C" },
-  pillNext: { backgroundColor: "#FFF4E5" },
-  pillNextText: { color: "#9A4A00" },
-  pillPlanned: { backgroundColor: "#EEF3F5" },
-  pillPlannedText: { color: "#52666F" },
-  pillText: { fontSize: 11, fontWeight: "700" },
+  infoTitle: { fontSize: 15, fontWeight: "800", color: "#12232B" },
+  infoDesc: { fontSize: 13, lineHeight: 19, color: "#4D6068" },
+  switchBtn: {
+    alignSelf: "flex-start",
+    backgroundColor: "#EEF3F5",
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    marginTop: 4,
+  },
+  switchBtnText: { fontSize: 13, fontWeight: "700", color: "#0B665C" },
 });

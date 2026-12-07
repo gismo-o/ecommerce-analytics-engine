@@ -9,6 +9,8 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
 using ECommerceAnalytics.Application.Accounts;
 using System.Diagnostics;
+using Dapper;
+using ECommerceAnalytics.Infrastructure.Persistence;
 
 namespace ECommerceAnalytics.Api.Stores;
 
@@ -17,6 +19,7 @@ public static class AccountEndpoints
     public sealed record Credentials(string Email, string Password, string? InviteCode);
     public sealed record RefreshBody(string RefreshToken);
     public sealed record EmailBody(string Email);
+    public sealed record DeleteAccountBody(string Password);
     private static readonly object Accepted = new { message = "Uygun bir hesap varsa talebiniz alındı. E-postanızı kontrol edin." };
     public static void MapStoreAccounts(this WebApplication app)
     {
@@ -26,8 +29,10 @@ public static class AccountEndpoints
         group.MapPost("/register", async (Credentials body, AccountRecoveryService accounts, IConfiguration config, IWebHostEnvironment env, CancellationToken ct) =>
         {
             if (!Valid(body)) return Results.Problem(statusCode: 400, title: "Geçerli e-posta ve 12–128 karakterlik parola kullanın.");
-            if (!env.IsDevelopment() && !env.IsEnvironment("Testing") && !EqualSecret(body.InviteCode, config["StoreAccounts:InviteCode"]))
-                return Results.Problem(statusCode: 403, title: "Bu özel beta için davet kodu gerekiyor.");
+            var publicReg = config.GetValue("StoreAccounts:PublicRegistration", true);
+            var configuredInvite = config["StoreAccounts:InviteCode"];
+            if (!env.IsDevelopment() && !env.IsEnvironment("Testing") && (!publicReg || !string.IsNullOrWhiteSpace(configuredInvite)) && !EqualSecret(body.InviteCode, configuredInvite))
+                return Results.Problem(statusCode: 403, title: "Bu kayıt akışı için geçerli bir davet kodu gerekiyor.");
             var started = Stopwatch.GetTimestamp();
             await accounts.RegisterAsync(new(body.Email, body.Password), ct);
             await MinimumResponseTime(started, ct);
@@ -82,6 +87,29 @@ public static class AccountEndpoints
             await signIn.SignOutAsync();
             return Results.Ok();
         }).RequireAuthorization().RequireRateLimiting("StoreRead");
+        group.MapPost("/delete", async (DeleteAccountBody body, HttpContext c, UserManager<StoreUser> users,
+            SignInManager<StoreUser> signIn, DatabaseConnectionFactory factory, CancellationToken ct) =>
+        {
+            var user = await users.GetUserAsync(c.User);
+            if (user is null) return Results.Unauthorized();
+            if (string.IsNullOrEmpty(body.Password) || !await users.CheckPasswordAsync(user, body.Password))
+                return Results.Problem(statusCode: 400, title: "Mevcut parola doğrulanamadı. Hesap silinmedi.");
+
+            await using (var conn = await factory.OpenConnectionAsync(ct))
+            await using (var tx = await conn.BeginTransactionAsync(ct))
+            {
+                await conn.ExecuteAsync(new CommandDefinition("SELECT set_config('app.user_id', @ownerId, true);", new { ownerId = user.Id }, tx, cancellationToken: ct));
+                await conn.ExecuteAsync(new CommandDefinition("DELETE FROM commerce.stores WHERE owner_id = @ownerId;", new { ownerId = user.Id }, tx, cancellationToken: ct));
+                await tx.CommitAsync(ct);
+            }
+
+            var deleted = await users.DeleteAsync(user);
+            if (!deleted.Succeeded)
+                return Results.Problem(statusCode: 500, title: "Hesap silinemedi. Lütfen tekrar deneyin.");
+
+            await signIn.SignOutAsync();
+            return Results.NoContent();
+        }).RequireAuthorization().RequireRateLimiting("StoreAuth");
     }
     private static async Task MinimumResponseTime(long started, CancellationToken ct)
     {
