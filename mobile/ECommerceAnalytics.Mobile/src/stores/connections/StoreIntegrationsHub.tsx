@@ -15,17 +15,6 @@ type PlatformCard = {
 
 const UPCOMING_PLATFORMS: PlatformCard[] = [
   {
-    id: "woocommerce",
-    badge: "W",
-    badgeBg: "#F3ECFF",
-    badgeColor: "#6B3FA0",
-    name: "WooCommerce",
-    region: "Türkiye & Global",
-    description: "REST API ile mağazanı dosya yüklemeden tek tıkla bağla.",
-    status: "Sırada",
-    statusTone: "next",
-  },
-  {
     id: "ikas",
     badge: "i",
     badgeBg: "#EAF4FF",
@@ -33,8 +22,8 @@ const UPCOMING_PLATFORMS: PlatformCard[] = [
     name: "ikas",
     region: "Türkiye",
     description: "Otomatik sipariş, ürün ve müşteri akışıyla canlı raporlar oluştur.",
-    status: "Planlandı",
-    statusTone: "planned",
+    status: "Sırada",
+    statusTone: "next",
   },
 ];
 

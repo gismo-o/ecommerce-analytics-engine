@@ -40,6 +40,7 @@ import { ImportErrors } from "./importing/ImportErrors";
 import { ShopifyPrivacyPanel } from "./connections/ShopifyPrivacyPanel";
 import { ShopifyConnectionCard } from "./connections/ShopifyConnectionCard";
 import { TrendyolConnectionCard } from "./connections/TrendyolConnectionCard";
+import { WooCommerceConnectionCard } from "./connections/WooCommerceConnectionCard";
 import { StoreIntegrationsHub } from "./connections/StoreIntegrationsHub";
 import type { MappingMemory } from "./importing/types";
 
@@ -645,6 +646,22 @@ export function StoreWorkspace({
                         <>
                           <TrendyolConnectionCard
                             key={`trendyol:${account.id}:${store.id}:${base}`}
+                            client={client}
+                            store={store}
+                            disabled={busy}
+                            onSessionExpired={expireSession}
+                            onSynced={() => {
+                              void act(async () => {
+                                const list = await client.stores();
+                                const refreshed = list.find((item) => item.id === store.id) ?? store;
+                                setStores(list);
+                                setStore(refreshed);
+                                await openStore(refreshed);
+                              });
+                            }}
+                          />
+                          <WooCommerceConnectionCard
+                            key={`woocommerce:${account.id}:${store.id}:${base}`}
                             client={client}
                             store={store}
                             disabled={busy}

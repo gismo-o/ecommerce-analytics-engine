@@ -22,6 +22,7 @@ using ECommerceAnalytics.Api.Stores.Connections;
 using ECommerceAnalytics.Application.Stores.Connections;
 using ECommerceAnalytics.Infrastructure.Stores.Connections.Shopify;
 using ECommerceAnalytics.Infrastructure.Stores.Connections.Trendyol;
+using ECommerceAnalytics.Infrastructure.Stores.Connections.WooCommerce;
 
 namespace ECommerceAnalytics.Api.Stores;
 
@@ -128,6 +129,12 @@ public static class StorePlatform
         services.AddOptions<TrendyolOptions>().Bind(builder.Configuration.GetSection(TrendyolOptions.Section));
         services.AddScoped<ITrendyolConnectionService, TrendyolConnectionService>();
         services.AddHttpClient<ITrendyolGateway, TrendyolGateway>(client => client.Timeout = TimeSpan.FromSeconds(30))
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+            { AllowAutoRedirect = false, UseCookies = false, ConnectTimeout = TimeSpan.FromSeconds(5), MaxConnectionsPerServer = 8, PooledConnectionLifetime = TimeSpan.FromMinutes(5) })
+            .RedactLoggedHeaders(_ => true);
+        services.AddOptions<WooCommerceOptions>().Bind(builder.Configuration.GetSection(WooCommerceOptions.Section));
+        services.AddScoped<IWooCommerceConnectionService, WooCommerceConnectionService>();
+        services.AddHttpClient<IWooCommerceGateway, WooCommerceGateway>(client => client.Timeout = TimeSpan.FromSeconds(30))
             .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
             { AllowAutoRedirect = false, UseCookies = false, ConnectTimeout = TimeSpan.FromSeconds(5), MaxConnectionsPerServer = 8, PooledConnectionLifetime = TimeSpan.FromMinutes(5) })
             .RedactLoggedHeaders(_ => true);

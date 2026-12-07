@@ -77,6 +77,31 @@ export type StoreConnectionView = {
   verifiedAt: string | null;
   orderSyncSupported: boolean;
 };
+export type WooCommerceConnectionView = {
+  provider: string;
+  status: string;
+  storeUrl: string;
+  storeLabel?: string | null;
+  currency: string;
+  timeZone: string;
+  verifiedAt?: string | null;
+};
+export type WooCommerceConnectionState = {
+  available: boolean;
+  connection: WooCommerceConnectionView | null;
+};
+export type WooCommerceSyncResult = {
+  importId: string;
+  version: number;
+  orders: number;
+  lines: number;
+  grossSales: number;
+  refunds: number;
+  netSales: number;
+  currency: string;
+  windowStart: string;
+  windowEnd: string;
+};
 export type TrendyolConnectionView = {
   provider: string;
   status: string;
@@ -586,6 +611,36 @@ export class StoreClient {
   }
   disconnectTrendyol(store: Store) {
     return this.request<void>(`/api/stores/${store.id}/connections/trendyol`, {
+      method: "DELETE",
+    });
+  }
+  wooCommerceConnection(store: Store) {
+    return this.request<WooCommerceConnectionState>(
+      `/api/stores/${store.id}/connections/woocommerce`,
+    );
+  }
+  connectWooCommerce(store: Store, storeUrl: string, consumerKey: string, consumerSecret: string, storeLabel?: string) {
+    return this.request<WooCommerceConnectionView>(
+      `/api/stores/${store.id}/connections/woocommerce/connect`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ storeUrl, consumerKey, consumerSecret, storeLabel }),
+      },
+    );
+  }
+  syncWooCommerceOrders(store: Store, days = 60) {
+    return this.request<WooCommerceSyncResult>(
+      `/api/stores/${store.id}/connections/woocommerce/sync`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ days }),
+      },
+    );
+  }
+  disconnectWooCommerce(store: Store) {
+    return this.request<void>(`/api/stores/${store.id}/connections/woocommerce`, {
       method: "DELETE",
     });
   }
