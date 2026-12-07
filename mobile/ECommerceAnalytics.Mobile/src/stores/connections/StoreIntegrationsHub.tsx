@@ -79,11 +79,9 @@ const PLATFORM_OPTIONS: PlatformOption[] = [
     badgeBg: "#FFF3EB",
     badgeColor: "#D35400",
     name: "Etsy",
-    region: "Global & Mikro İhracat · OAuth v3",
-    status: "Yakında",
-    statusTone: "soon",
-    soonDescription:
-      "Etsy Open API v3 (OAuth 2.0) entegrasyonu sıradaki güncellemede eklenecek. O zamana kadar Etsy sipariş CSV dosyanı yükleyerek raporlarını inceleyebilirsin.",
+    region: "Global & Mikro İhracat · Open API v3",
+    status: "Aktif",
+    statusTone: "ready",
   },
   {
     id: "csv",

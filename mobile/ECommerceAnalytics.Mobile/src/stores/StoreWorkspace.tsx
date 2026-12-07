@@ -44,6 +44,7 @@ import { TrendyolConnectionCard } from "./connections/TrendyolConnectionCard";
 import { WooCommerceConnectionCard } from "./connections/WooCommerceConnectionCard";
 import { IkasConnectionCard } from "./connections/IkasConnectionCard";
 import { HepsiburadaConnectionCard } from "./connections/HepsiburadaConnectionCard";
+import { EtsyConnectionCard } from "./connections/EtsyConnectionCard";
 import {
   StoreIntegrationsHub,
   type IntegrationPlatform,
@@ -712,6 +713,24 @@ export function StoreWorkspace({
                       {client && !(pendingFile || preview) && selectedPlatform === "hepsiburada" ? (
                         <HepsiburadaConnectionCard
                           key={`hepsiburada:${account.id}:${store.id}:${base}`}
+                          client={client}
+                          store={store}
+                          disabled={busy}
+                          onSessionExpired={expireSession}
+                          onSynced={() => {
+                            void act(async () => {
+                              const list = await client.stores();
+                              const refreshed = list.find((item) => item.id === store.id) ?? store;
+                              setStores(list);
+                              setStore(refreshed);
+                              await openStore(refreshed);
+                            });
+                          }}
+                        />
+                      ) : null}
+                      {client && !(pendingFile || preview) && selectedPlatform === "etsy" ? (
+                        <EtsyConnectionCard
+                          key={`etsy:${account.id}:${store.id}:${base}`}
                           client={client}
                           store={store}
                           disabled={busy}

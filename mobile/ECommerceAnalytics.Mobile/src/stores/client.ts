@@ -100,6 +100,31 @@ export type SubscriptionView = {
   billingEnabled?: boolean;
   checkoutUrls?: Record<string, string> | null;
 };
+export type EtsyConnectionView = {
+  provider: string;
+  status: string;
+  shopId: string;
+  storeLabel?: string | null;
+  currency: string;
+  timeZone: string;
+  verifiedAt?: string | null;
+};
+export type EtsyConnectionState = {
+  available: boolean;
+  connection: EtsyConnectionView | null;
+};
+export type EtsySyncResult = {
+  importId: string;
+  version: number;
+  orders: number;
+  lines: number;
+  grossSales: number;
+  refunds: number;
+  netSales: number;
+  currency: string;
+  windowStart: string;
+  windowEnd: string;
+};
 export type HepsiburadaConnectionView = {
   provider: string;
   status: string;
@@ -774,6 +799,36 @@ export class StoreClient {
   }
   disconnectHepsiburada(store: Store) {
     return this.request<void>(`/api/stores/${store.id}/connections/hepsiburada`, {
+      method: "DELETE",
+    });
+  }
+  etsyConnection(store: Store) {
+    return this.request<EtsyConnectionState>(
+      `/api/stores/${store.id}/connections/etsy`,
+    );
+  }
+  connectEtsy(store: Store, shopId: string, apiKey: string, accessToken: string, storeLabel?: string) {
+    return this.request<EtsyConnectionView>(
+      `/api/stores/${store.id}/connections/etsy/connect`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ shopId, apiKey, accessToken, storeLabel }),
+      },
+    );
+  }
+  syncEtsyOrders(store: Store, days = 60) {
+    return this.request<EtsySyncResult>(
+      `/api/stores/${store.id}/connections/etsy/sync`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ days }),
+      },
+    );
+  }
+  disconnectEtsy(store: Store) {
+    return this.request<void>(`/api/stores/${store.id}/connections/etsy`, {
       method: "DELETE",
     });
   }
