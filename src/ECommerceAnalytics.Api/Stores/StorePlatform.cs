@@ -24,6 +24,7 @@ using ECommerceAnalytics.Api.Stores.Jobs;
 using ECommerceAnalytics.Api.Stores.Connections;
 using ECommerceAnalytics.Application.Stores.Connections;
 using ECommerceAnalytics.Infrastructure.Stores.Connections.Shopify;
+using ECommerceAnalytics.Infrastructure.Stores.Connections.Hepsiburada;
 using ECommerceAnalytics.Infrastructure.Stores.Connections.Ikas;
 using ECommerceAnalytics.Infrastructure.Stores.Connections.Trendyol;
 using ECommerceAnalytics.Infrastructure.Stores.Connections.WooCommerce;
@@ -149,6 +150,12 @@ public static class StorePlatform
         services.AddOptions<IkasOptions>().Bind(builder.Configuration.GetSection(IkasOptions.Section));
         services.AddScoped<IIkasConnectionService, IkasConnectionService>();
         services.AddHttpClient<IIkasGateway, IkasGateway>(client => client.Timeout = TimeSpan.FromSeconds(30))
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+            { AllowAutoRedirect = false, UseCookies = false, ConnectTimeout = TimeSpan.FromSeconds(5), MaxConnectionsPerServer = 8, PooledConnectionLifetime = TimeSpan.FromMinutes(5) })
+            .RedactLoggedHeaders(_ => true);
+        services.AddOptions<HepsiburadaOptions>().Bind(builder.Configuration.GetSection(HepsiburadaOptions.Section));
+        services.AddScoped<IHepsiburadaConnectionService, HepsiburadaConnectionService>();
+        services.AddHttpClient<IHepsiburadaGateway, HepsiburadaGateway>(client => client.Timeout = TimeSpan.FromSeconds(30))
             .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
             { AllowAutoRedirect = false, UseCookies = false, ConnectTimeout = TimeSpan.FromSeconds(5), MaxConnectionsPerServer = 8, PooledConnectionLifetime = TimeSpan.FromMinutes(5) })
             .RedactLoggedHeaders(_ => true);

@@ -10,7 +10,7 @@ public static class StoreReportBuilder
     {
         var zone = TimeZoneInfo.FindSystemTimeZoneById(store.TimeZone);
         DateOnly Day(SalesLine l) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(l.OrderedAt, zone).DateTime);
-        var partial = source?.Kind is "shopify" or "trendyol" or "woocommerce" or "ikas";
+        var partial = source?.Kind is "shopify" or "trendyol" or "woocommerce" or "ikas" or "hepsiburada" or "etsy";
         var first = partial ? DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(source!.HistoryStart ?? source.WindowStart, zone).DateTime) : lines.Min(Day);
         var last = lines.Max(Day).AddDays(1);
         DateOnly? observedEndDay = null;

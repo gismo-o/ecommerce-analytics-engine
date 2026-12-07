@@ -39,6 +39,8 @@ export function validatePrivateReport(
     source.kind === "trendyol" ? typeof source.shopDomain === "string" && /^trendyol:[0-9]{1,20}$/.test(source.shopDomain) :
     source.kind === "woocommerce" ? typeof source.shopDomain === "string" && source.shopDomain.length >= 3 && source.shopDomain.length <= 253 :
     source.kind === "ikas" ? typeof source.shopDomain === "string" && /^[a-z0-9][a-z0-9-]*\.myikas\.com$/.test(source.shopDomain) :
+    source.kind === "hepsiburada" ? typeof source.shopDomain === "string" && /^hepsiburada:[a-z0-9-]{4,64}$/.test(source.shopDomain) :
+    source.kind === "etsy" ? typeof source.shopDomain === "string" && /^etsy:[0-9]{1,20}$/.test(source.shopDomain) :
     false;
   const maxWindowDays = source?.kind === "shopify" ? 60 : 90;
   const validSource = source == null || (

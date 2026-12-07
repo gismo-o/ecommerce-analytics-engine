@@ -100,6 +100,31 @@ export type SubscriptionView = {
   billingEnabled?: boolean;
   checkoutUrls?: Record<string, string> | null;
 };
+export type HepsiburadaConnectionView = {
+  provider: string;
+  status: string;
+  merchantId: string;
+  storeLabel?: string | null;
+  currency: string;
+  timeZone: string;
+  verifiedAt?: string | null;
+};
+export type HepsiburadaConnectionState = {
+  available: boolean;
+  connection: HepsiburadaConnectionView | null;
+};
+export type HepsiburadaSyncResult = {
+  importId: string;
+  version: number;
+  orders: number;
+  lines: number;
+  grossSales: number;
+  refunds: number;
+  netSales: number;
+  currency: string;
+  windowStart: string;
+  windowEnd: string;
+};
 export type IkasConnectionView = {
   provider: string;
   status: string;
@@ -719,6 +744,36 @@ export class StoreClient {
   }
   disconnectIkas(store: Store) {
     return this.request<void>(`/api/stores/${store.id}/connections/ikas`, {
+      method: "DELETE",
+    });
+  }
+  hepsiburadaConnection(store: Store) {
+    return this.request<HepsiburadaConnectionState>(
+      `/api/stores/${store.id}/connections/hepsiburada`,
+    );
+  }
+  connectHepsiburada(store: Store, merchantId: string, serviceKey: string, userAgent?: string, storeLabel?: string) {
+    return this.request<HepsiburadaConnectionView>(
+      `/api/stores/${store.id}/connections/hepsiburada/connect`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ merchantId, serviceKey, userAgent, storeLabel }),
+      },
+    );
+  }
+  syncHepsiburadaOrders(store: Store, days = 60) {
+    return this.request<HepsiburadaSyncResult>(
+      `/api/stores/${store.id}/connections/hepsiburada/sync`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ days }),
+      },
+    );
+  }
+  disconnectHepsiburada(store: Store) {
+    return this.request<void>(`/api/stores/${store.id}/connections/hepsiburada`, {
       method: "DELETE",
     });
   }

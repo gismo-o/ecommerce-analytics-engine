@@ -3,10 +3,11 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 export type IntegrationPlatform =
   | "trendyol"
+  | "hepsiburada"
+  | "ikas"
   | "woocommerce"
   | "shopify"
-  | "ikas"
-  | "hepsiburada"
+  | "etsy"
   | "csv";
 
 type PlatformOption = {
@@ -68,11 +69,21 @@ const PLATFORM_OPTIONS: PlatformOption[] = [
     badgeBg: "#FFF0E8",
     badgeColor: "#D94E00",
     name: "Hepsiburada",
-    region: "Türkiye Pazaryeri",
+    region: "Türkiye Pazaryeri · OMS API",
+    status: "Aktif",
+    statusTone: "ready",
+  },
+  {
+    id: "etsy",
+    badge: "E",
+    badgeBg: "#FFF3EB",
+    badgeColor: "#D35400",
+    name: "Etsy",
+    region: "Global & Mikro İhracat · OAuth v3",
     status: "Yakında",
     statusTone: "soon",
     soonDescription:
-      "Hepsiburada Satıcı API entegrasyonu yol haritamızda. O zamana kadar sipariş dışa aktarım dosyanı CSV ile içeri alabilirsin.",
+      "Etsy Open API v3 (OAuth 2.0) entegrasyonu sıradaki güncellemede eklenecek. O zamana kadar Etsy sipariş CSV dosyanı yükleyerek raporlarını inceleyebilirsin.",
   },
   {
     id: "csv",
