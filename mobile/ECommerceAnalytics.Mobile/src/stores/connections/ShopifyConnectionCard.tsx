@@ -48,6 +48,7 @@ export function ShopifyConnectionCard({
   store,
   onAuthorize,
   onAvailabilityChange,
+  onConnected,
   onPilotAvailability,
   onImportStarted,
   onStoreUpdated,
@@ -58,6 +59,7 @@ export function ShopifyConnectionCard({
   store: Store;
   onAuthorize: (url: string) => void;
   onAvailabilityChange?: (available: boolean) => void;
+  onConnected?: () => void;
   onPilotAvailability?: (available: boolean) => void;
   onImportStarted?: (job: ImportJob) => void;
   onStoreUpdated?: (store: Store) => void;
@@ -129,7 +131,8 @@ export function ShopifyConnectionCard({
   useEffect(() => onPilotAvailability?.(pilotAvailable), [pilotAvailable, onPilotAvailability]);
   useEffect(() => {
     if (state) onAvailabilityChange?.(!!state.available || !!state.connection);
-  }, [state, onAvailabilityChange]);
+    if (state?.connection?.status === "connected") onConnected?.();
+  }, [state, onAvailabilityChange, onConnected]);
   if (!state && !error) return null;
   if (state && !state.available && !connection) return null;
   const connected = connection?.status === "connected";

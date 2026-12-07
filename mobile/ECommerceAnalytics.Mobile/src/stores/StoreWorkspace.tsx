@@ -251,6 +251,7 @@ export function StoreWorkspace({
             const returned = list.find((item) => item.id === initialStoreId);
             if (returned) {
               setStore(returned);
+              setSelectedPlatform("shopify");
               setDataTab(true);
             }
           }
@@ -754,6 +755,7 @@ export function StoreWorkspace({
                             store={store}
                             disabled={busy}
                             onAvailabilityChange={setShopifyAvailable}
+                            onConnected={() => setSelectedPlatform((prev) => (prev === "trendyol" ? "shopify" : prev))}
                             onSessionExpired={expireSession}
                             onImportStarted={(job) => {
                               setWatchJobId(job.id);
