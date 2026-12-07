@@ -162,6 +162,7 @@ belirtilir. Dashboard'un genel bakışı canlı gelir/trend API'lerini kullanır
 - [Performans sonuçları](docs/performance/final-performance-report.md)
 - [v1.0.0 sürüm notları](docs/releases/v1.0.0.md) · [Changelog](CHANGELOG.md)
 - [Temiz kurulum / sürüm kontrolü](docs/operations/release-check.md)
+- [Üretim dağıtımı (Docker + Caddy)](docs/operations/production-deployment.md)
 - [v1 tamamlama planı](docs/roadmap/v1-completion-plan.md)
 
 ## Gerçek Veri ve Mobil Uygulama Genişlemesi
@@ -173,14 +174,15 @@ ayrı GBP `retail` şeması ve React Native/Expo mobil istemci eklenir.
 Mobil istemci dahil edilen gerçek-veri raporlarıyla başlayabilir; .NET API bağlantısı
 isteğe bağlıdır. Fiziksel cihaz kontrolü ve imzalı uygulama yayını ayrı adımlardır.
 
-## Private Store CSV Beta
+## Çok Kiracılı SaaS ve Mağaza Entegrasyonları (v2.0.0)
 
-The mobile **Mağazam** flow adds account sign-in, owned stores, bounded CSV validation
-and confirmed private sales snapshots. It is separate from the UCI demo.
-See [local setup, CSV contract and hosting gates](docs/operations/store-onboarding.md).
+Mobil ve web üzerindeki **Mağazam** akışı; herkese açık hesap kaydı, parola doğrulamalı hesap silme, `FORCE RLS` ile hesap izolasyonu, abonelik plan kotaları (`free`, `pro`, `business`), Paddle Billing v2 webhook desteği ve CSV yükleme akışını içerir. UCI demo verisinden tamamen ayrıdır. [Kurulum, CSV sözleşmesi ve barındırma kuralları](docs/operations/store-onboarding.md).
 
-Account email confirmation and password recovery use a transactional, encrypted
-email outbox. See [development inbox and operator setup](docs/operations/account-email.md).
+Desteklenen canlı mağaza bağlantıları: **Trendyol**, **Hepsiburada**, **ikas**, **WooCommerce**, **Shopify** ve **Etsy**.
+
+Hesap doğrulama ve parola sıfırlama e-postaları şifreli outbox kuyruğu ve **Resend REST API** ile gönderilir. [E-posta kurulumu ve işletim rehberi](docs/operations/account-email.md).
+
+Üretim sunucusunda Docker + Caddy (otomatik HTTPS) ile yayınlamak için [üretim dağıtım rehberine](docs/operations/production-deployment.md) bak.
 
 
 ## Kalıcı Shopify geçmişi

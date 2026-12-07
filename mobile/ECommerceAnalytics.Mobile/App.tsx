@@ -46,6 +46,11 @@ import {
   parseAccountLink,
   type AccountLink,
 } from "./src/accounts/links";
+import {
+  LegalModal,
+  parseLegalHash,
+  type LegalPageKey,
+} from "./src/legal/LegalPages";
 
 const bundled = snapshots as unknown as Dataset;
 const C = {
@@ -912,6 +917,38 @@ function Main() {
   const [refresh, setRefresh] = useState(0);
   const [periodModal, setPeriodModal] = useState(false);
   const [detail, setDetail] = useState<Product | Customer | null>(null);
+  const [legalPage, setLegalPage] = useState<LegalPageKey | null>(() =>
+    Platform.OS === "web" ? parseLegalHash(window.location.hash) : null,
+  );
+  function openLegal(page: LegalPageKey) {
+    setLegalPage(page);
+    if (Platform.OS === "web") {
+      window.history.replaceState(
+        null,
+        "",
+        `${window.location.pathname}${window.location.search}#${page}`,
+      );
+    }
+  }
+  function closeLegal() {
+    setLegalPage(null);
+    if (Platform.OS === "web" && parseLegalHash(window.location.hash)) {
+      window.history.replaceState(
+        null,
+        "",
+        window.location.pathname + window.location.search,
+      );
+    }
+  }
+  useEffect(() => {
+    if (Platform.OS !== "web") return;
+    const onHash = () => {
+      const parsed = parseLegalHash(window.location.hash);
+      if (parsed) setLegalPage(parsed);
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
   useEffect(() => {
     if (!api) {
       setManifest(bundled.metadata);
@@ -1129,6 +1166,25 @@ function Main() {
             </>
           )}
           <Text style={s.footer}>UCI Online Retail · 2010–2011 · GBP</Text>
+          <View style={s.legalLinks}>
+            {(
+              [
+                ["pricing", "Fiyatlandırma"],
+                ["privacy", "Gizlilik"],
+                ["terms", "Koşullar"],
+                ["refund", "İade"],
+              ] as [LegalPageKey, string][]
+            ).map(([key, label]) => (
+              <Pressable
+                key={key}
+                accessibilityRole="link"
+                onPress={() => openLegal(key)}
+                style={s.legalLinkBtn}
+              >
+                <Text style={s.legalLinkText}>{label}</Text>
+              </Pressable>
+            ))}
+          </View>
         </ScrollView>
         <View style={s.bottomNav}>
           {tabs.map((t) => (
@@ -1282,6 +1338,14 @@ function Main() {
             </View>
           </View>
         </Modal>
+        <LegalModal
+          page={legalPage}
+          onClose={closeLegal}
+          onStartFree={() => {
+            closeLegal();
+            setWorkspace(true);
+          }}
+        />
       </View>
     </SafeAreaView>
   );
@@ -1820,5 +1884,22 @@ const s = StyleSheet.create({
     fontWeight: "700",
     marginTop: 10,
     letterSpacing: -0.8,
+  },
+  legalLinks: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "center",
+    gap: 14,
+    marginTop: 4,
+    marginBottom: 8,
+  },
+  legalLinkBtn: {
+    paddingVertical: 4,
+    paddingHorizontal: 2,
+  },
+  legalLinkText: {
+    color: C.muted,
+    fontSize: 12,
+    fontWeight: "600",
   },
 });
