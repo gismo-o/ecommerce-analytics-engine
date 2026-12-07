@@ -1297,31 +1297,56 @@ function Main() {
               ? "Kaynak, hesaplama kuralları ve bağlantı."
               : "Satışlarını, ürünlerini ve müşterilerini keşfet."}
           </Text>
-          {tab !== "source" && (
-            <Pressable
-              onPress={() => setPeriodModal(true)}
-              style={s.periodPicker}
-              accessibilityRole="button"
-              accessibilityLabel="Rapor dönemini değiştir"
-            >
-              <View style={s.periodIcon}>
-                <Icon name="calendar-outline" color={C.teal} size={18} />
+          {tab !== "source" && (() => {
+            const currentIdx = periods.indexOf(period);
+            const hasPrev = currentIdx >= 0 && currentIdx < periods.length - 1;
+            const hasNext = currentIdx > 0;
+            return (
+              <View style={s.periodBar}>
+                <Pressable
+                  disabled={!hasPrev}
+                  onPress={() => hasPrev && setPeriod(periods[currentIdx + 1])}
+                  style={[s.periodArrowBtn, !hasPrev && s.periodArrowDisabled]}
+                  accessibilityRole="button"
+                  accessibilityLabel="Önceki dönem"
+                >
+                  <Icon name="chevron-back" size={18} color={hasPrev ? C.ink : "#C5D0DF"} />
+                </Pressable>
+                <Pressable
+                  onPress={() => setPeriodModal(true)}
+                  style={s.periodCenterBtn}
+                  accessibilityRole="button"
+                  accessibilityLabel="Rapor dönemini değiştir"
+                >
+                  <View style={s.periodIcon}>
+                    <Icon name="calendar-outline" color={C.teal} size={18} />
+                  </View>
+                  <View style={s.flex}>
+                    <Text style={s.periodLabel}>
+                      {period === "all" ? "Tüm dönem" : monthName(period)}
+                    </Text>
+                    <Text style={s.caption}>
+                      {period === "all"
+                        ? "Aralık 2010 – Aralık 2011"
+                        : period === "2011-12"
+                          ? "1–9 Aralık · kısmi ay"
+                          : "Aylık satış raporu"}
+                    </Text>
+                  </View>
+                  <Icon name="chevron-down" color={C.muted} size={17} />
+                </Pressable>
+                <Pressable
+                  disabled={!hasNext}
+                  onPress={() => hasNext && setPeriod(periods[currentIdx - 1])}
+                  style={[s.periodArrowBtn, !hasNext && s.periodArrowDisabled]}
+                  accessibilityRole="button"
+                  accessibilityLabel="Sonraki dönem"
+                >
+                  <Icon name="chevron-forward" size={18} color={hasNext ? C.ink : "#C5D0DF"} />
+                </Pressable>
               </View>
-              <View style={s.flex}>
-                <Text style={s.periodLabel}>
-                  {period === "all" ? "Tüm dönem" : monthName(period)}
-                </Text>
-                <Text style={s.caption}>
-                  {period === "all"
-                    ? "Aralık 2010 – Aralık 2011"
-                    : period === "2011-12"
-                      ? "1–9 Aralık · kısmi ay"
-                      : "Aylık satış raporu"}
-                </Text>
-              </View>
-              <Icon name="chevron-down" color={C.muted} size={17} />
-            </Pressable>
-          )}
+            );
+          })()}
           {error && tab !== "source" ? (
             <View style={s.card}>
               <Icon name="cloud-offline-outline" color={C.amber} size={30} />
@@ -1443,30 +1468,64 @@ function Main() {
                   <Icon name="close" />
                 </Pressable>
               </View>
-              <Text style={s.subtle}>Kaynakta bulunan tarihsel dönemler</Text>
-              <ScrollView style={{ maxHeight: 380 }}>
-                {periods.map((p) => (
-                  <Pressable
-                    style={s.periodOption}
-                    key={p}
-                    onPress={() => {
-                      setPeriod(p);
-                      setPeriodModal(false);
-                    }}
-                  >
-                    <Text
-                      style={[
-                        s.body,
-                        period === p && { color: C.teal, fontWeight: "700" },
-                      ]}
-                    >
-                      {p === "all" ? "Tüm dönem" : monthName(p)}
-                      {p === "2011-12" ? " · kısmi" : ""}
-                    </Text>
-                    {period === p && (
-                      <Icon name="checkmark-circle" color={C.teal} />
-                    )}
-                  </Pressable>
+              <Text style={s.subtle}>Ay seçerek veya tüm döneme geçerek raporu filtrele</Text>
+              <Pressable
+                style={[s.periodAllCard, period === "all" && s.periodAllCardActive]}
+                onPress={() => {
+                  setPeriod("all");
+                  setPeriodModal(false);
+                }}
+              >
+                <View style={s.flex}>
+                  <Text style={[s.periodAllTitle, period === "all" && { color: C.teal }]}>
+                    Tüm dönem
+                  </Text>
+                  <Text style={s.caption}>Aralık 2010 – Aralık 2011 · genel toplam</Text>
+                </View>
+                {period === "all" && (
+                  <Icon name="checkmark-circle" color={C.teal} size={22} />
+                )}
+              </Pressable>
+              <ScrollView style={{ maxHeight: 360 }} showsVerticalScrollIndicator={false}>
+                {Array.from(
+                  periods
+                    .filter((p) => p !== "all")
+                    .reduce((map, p) => {
+                      const year = p.slice(0, 4);
+                      const list = map.get(year) ?? [];
+                      list.push(p);
+                      map.set(year, list);
+                      return map;
+                    }, new Map<string, string[]>()),
+                ).map(([year, yearPeriods]) => (
+                  <View key={year} style={s.yearGroup}>
+                    <Text style={s.yearLabel}>{year}</Text>
+                    <View style={s.monthGrid}>
+                      {yearPeriods.map((p) => {
+                        const active = period === p;
+                        const label = monthName(p).replace(` ${year}`, "");
+                        return (
+                          <Pressable
+                            key={p}
+                            style={[s.monthTile, active && s.monthTileActive]}
+                            onPress={() => {
+                              setPeriod(p);
+                              setPeriodModal(false);
+                            }}
+                          >
+                            <Text style={[s.monthTileText, active && s.monthTileTextActive]}>
+                              {label}
+                            </Text>
+                            {p === "2011-12" && (
+                              <Text style={[s.monthTileSub, active && { color: "#D4F5EA" }]}>
+                                kısmi
+                              </Text>
+                            )}
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  </View>
                 ))}
               </ScrollView>
             </View>
@@ -2203,5 +2262,98 @@ const s = StyleSheet.create({
     color: C.ink,
     fontSize: 13,
     fontWeight: "700",
+  },
+  periodBar: {
+    backgroundColor: C.white,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: C.line,
+    flexDirection: "row",
+    alignItems: "center",
+    padding: 6,
+    gap: 4,
+  },
+  periodArrowBtn: {
+    width: 38,
+    height: 44,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#F5F8FC",
+  },
+  periodArrowDisabled: {
+    backgroundColor: "transparent",
+  },
+  periodCenterBtn: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingVertical: 4,
+    paddingHorizontal: 6,
+  },
+  periodAllCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    paddingVertical: 13,
+    paddingHorizontal: 15,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: C.line,
+    backgroundColor: "#F8FAFD",
+  },
+  periodAllCardActive: {
+    borderColor: C.teal,
+    backgroundColor: "#ECF8F4",
+  },
+  periodAllTitle: {
+    color: C.ink,
+    fontSize: 15,
+    fontWeight: "700",
+  },
+  yearGroup: {
+    marginTop: 14,
+    gap: 8,
+  },
+  yearLabel: {
+    color: C.muted,
+    fontSize: 12,
+    fontWeight: "800",
+    letterSpacing: 0.8,
+  },
+  monthGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+  },
+  monthTile: {
+    width: "31%",
+    paddingVertical: 11,
+    paddingHorizontal: 8,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: C.line,
+    backgroundColor: C.white,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 2,
+  },
+  monthTileActive: {
+    backgroundColor: C.teal,
+    borderColor: C.teal,
+  },
+  monthTileText: {
+    color: C.ink,
+    fontSize: 13,
+    fontWeight: "700",
+  },
+  monthTileTextActive: {
+    color: C.white,
+  },
+  monthTileSub: {
+    color: C.muted,
+    fontSize: 10,
+    fontWeight: "600",
   },
 });
