@@ -115,41 +115,207 @@ function Empty({ text }: { text: string }) {
   );
 }
 
+type TrendGranularity = "monthly" | "weekly" | "daily";
+type TrendPoint = { label: string; shortLabel: string; netSales: number };
+
+function buildTrendSeries(
+  daily: Report["daily"],
+  granularity: TrendGranularity,
+): TrendPoint[] {
+  if (granularity === "daily") {
+    return daily.map((d) => ({
+      label: d.date.split("-").reverse().join("."),
+      shortLabel: d.date.slice(8, 10) + "." + d.date.slice(5, 7),
+      netSales: d.netSales,
+    }));
+  }
+  if (granularity === "monthly") {
+    const grouped = new Map<string, number>();
+    for (const d of daily) {
+      const ym = d.date.slice(0, 7);
+      grouped.set(ym, (grouped.get(ym) ?? 0) + d.netSales);
+    }
+    return Array.from(grouped.entries()).map(([ym, total]) => {
+      const full = monthName(ym);
+      const parts = full.split(" ");
+      return {
+        label: full,
+        shortLabel: `${parts[0].slice(0, 3)} ${parts[1]?.slice(2) ?? ""}`.trim(),
+        netSales: total,
+      };
+    });
+  }
+  // Haftalık (7 günlük bloklar)
+  const buckets: TrendPoint[] = [];
+  for (let i = 0; i < daily.length; i += 7) {
+    const slice = daily.slice(i, i + 7);
+    const first = slice[0].date.split("-").reverse().join(".");
+    const last = slice[slice.length - 1].date.split("-").reverse().join(".");
+    const sum = slice.reduce((acc, d) => acc + d.netSales, 0);
+    buckets.push({
+      label: first === last ? first : `${first} – ${last}`,
+      shortLabel: `${slice[0].date.slice(8, 10)}.${slice[0].date.slice(5, 7)}`,
+      netSales: sum,
+    });
+  }
+  return buckets;
+}
+
+function buildSmoothPath(pts: { x: number; y: number }[]): string {
+  if (pts.length === 0) return "";
+  if (pts.length === 1) return `M${pts[0].x.toFixed(2)},${pts[0].y.toFixed(2)}`;
+  let d = `M${pts[0].x.toFixed(2)},${pts[0].y.toFixed(2)}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[Math.max(0, i - 1)];
+    const p1 = pts[i];
+    const p2 = pts[i + 1];
+    const p3 = pts[Math.min(pts.length - 1, i + 2)];
+    const cp1x = p1.x + (p2.x - p0.x) / 6;
+    const cp1y = p1.y + (p2.y - p0.y) / 6;
+    const cp2x = p2.x - (p3.x - p1.x) / 6;
+    const cp2y = p2.y - (p3.y - p1.y) / 6;
+    d += ` C${cp1x.toFixed(2)},${cp1y.toFixed(2)} ${cp2x.toFixed(2)},${cp2y.toFixed(2)} ${p2.x.toFixed(2)},${p2.y.toFixed(2)}`;
+  }
+  return d;
+}
+
 function Trend({ report }: { report: Report }) {
   const money = useMoney();
   const { width } = useWindowDimensions();
   const chartWidth = Math.min(width, 480) - 84;
-  const h = 142;
+  const h = 166;
+  const padX = 8;
+  const padTop = 18;
+  const padBottom = 14;
+  const isLongRange = report.daily.length > 45;
+  const [granularity, setGranularity] = useState<TrendGranularity>(
+    isLongRange ? "monthly" : "daily",
+  );
   const [selected, setSelected] = useState<number | null>(null);
-  useEffect(() => setSelected(null), [report.period]);
-  const values = report.daily.map((d) => d.netSales);
-  const min = Math.min(0, ...values),
-    max = Math.max(1, ...values);
-  const point = (i: number) => ({
-    x: (i / Math.max(1, values.length - 1)) * chartWidth,
-    y: 10 + ((max - values[i]) / Math.max(1, max - min)) * (h - 20),
-  });
-  const line = values
-    .map(
-      (_, i) =>
-        `${i ? "L" : "M"}${point(i).x.toFixed(2)},${point(i).y.toFixed(2)}`,
-    )
-    .join(" ");
-  const zero = 10 + (max / (max - min)) * (h - 20);
-  const area = `${line} L${chartWidth},${zero} L0,${zero} Z`;
-  const active = selected === null ? null : report.daily[selected];
+
+  useEffect(() => {
+    setGranularity(report.daily.length > 45 ? "monthly" : "daily");
+    setSelected(null);
+  }, [report.period, report.daily.length]);
+
+  const series = useMemo(
+    () => buildTrendSeries(report.daily, granularity),
+    [report.daily, granularity],
+  );
+  const values = series.map((p) => p.netSales);
+  const min = Math.min(0, ...values);
+  const max = Math.max(1, ...values);
+  const avg =
+    values.reduce((acc, v) => acc + v, 0) / Math.max(1, values.length);
+  const peakIdx = values.reduce(
+    (best, v, idx) => (v > values[best] ? idx : best),
+    0,
+  );
+
+  const innerWidth = Math.max(1, chartWidth - padX * 2);
+  const pts = values.map((v, i) => ({
+    x:
+      values.length === 1
+        ? chartWidth / 2
+        : padX + (i / (values.length - 1)) * innerWidth,
+    y:
+      padTop +
+      ((max - v) / Math.max(1, max - min)) * (h - padTop - padBottom),
+  }));
+
+  const line =
+    granularity === "daily" && values.length > 45
+      ? pts
+          .map((p, i) => `${i ? "L" : "M"}${p.x.toFixed(2)},${p.y.toFixed(2)}`)
+          .join(" ")
+      : buildSmoothPath(pts);
+
+  const zeroY =
+    padTop + (max / Math.max(1, max - min)) * (h - padTop - padBottom);
+  const avgY =
+    padTop +
+    ((max - avg) / Math.max(1, max - min)) * (h - padTop - padBottom);
+  const area =
+    pts.length > 1
+      ? `${line} L${pts[pts.length - 1].x.toFixed(2)},${zeroY.toFixed(2)} L${pts[0].x.toFixed(2)},${zeroY.toFixed(2)} Z`
+      : "";
+
+  const active =
+    selected !== null && selected < series.length ? series[selected] : null;
+  const peak = series[peakIdx];
+  const avgLabel =
+    granularity === "monthly"
+      ? "Aylık ort."
+      : granularity === "weekly"
+        ? "Haftalık ort."
+        : "Günlük ort.";
+
+  function pickAtX(locationX: number) {
+    if (series.length === 0) return;
+    const idx = Math.max(
+      0,
+      Math.min(
+        series.length - 1,
+        Math.round((locationX / Math.max(1, chartWidth)) * (series.length - 1)),
+      ),
+    );
+    setSelected(idx);
+  }
+
+  const showDots = series.length <= 24;
+  const middleIdx = Math.floor(series.length / 2);
+
   return (
     <View style={s.card}>
       <SectionTitle
         title="Satış eğilimi"
         detail={`Net satış · ${report.currency}`}
       />
+      <View style={s.trendToggleRow}>
+        {(
+          isLongRange
+            ? ([
+                ["monthly", "Aylık"],
+                ["weekly", "Haftalık"],
+                ["daily", "Günlük"],
+              ] as const)
+            : ([
+                ["daily", "Günlük"],
+                ["weekly", "Haftalık"],
+              ] as const)
+        ).map(([key, label]) => (
+          <Pressable
+            key={key}
+            onPress={() => {
+              setGranularity(key);
+              setSelected(null);
+            }}
+            style={[
+              s.trendToggleBtn,
+              granularity === key && s.trendToggleBtnActive,
+            ]}
+          >
+            <Text
+              style={[
+                s.trendToggleText,
+                granularity === key && s.trendToggleTextActive,
+              ]}
+            >
+              {label}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
       <View style={s.chartTop}>
-        <View>
+        <View style={s.flex}>
           <Text style={s.caption}>
             {active
-              ? active.date.split("-").reverse().join(".")
-              : "Günlük değişim"}
+              ? active.label
+              : granularity === "monthly"
+                ? "Dönem toplamı (aylık görünüm)"
+                : granularity === "weekly"
+                  ? "Dönem toplamı (haftalık görünüm)"
+                  : "Dönem toplamı (günlük görünüm)"}
           </Text>
           <Text style={s.chartValue}>
             {active
@@ -157,101 +323,138 @@ function Trend({ report }: { report: Report }) {
               : money(report.summary.netSales, true)}
           </Text>
         </View>
-        <View style={s.legend}>
-          <View style={s.dot} />
-          <Text style={s.caption}>
-            Günlük ort. {money(report.summary.netSales / Math.max(1, report.daily.length), true)}
-          </Text>
-        </View>
+        {active ? (
+          <Pressable
+            onPress={() => setSelected(null)}
+            style={s.trendResetBadge}
+          >
+            <Text style={s.trendResetText}>Tümüne dön ×</Text>
+          </Pressable>
+        ) : (
+          <View style={s.trendAvgBadge}>
+            <View style={s.dot} />
+            <Text style={s.trendAvgText}>
+              {avgLabel} {money(avg, true)}
+            </Text>
+          </View>
+        )}
       </View>
-      <View
-        onTouchStart={(e) =>
-          setSelected(
-            Math.max(
-              0,
-              Math.min(
-                values.length - 1,
-                Math.round(
-                  (e.nativeEvent.locationX / chartWidth) * (values.length - 1),
-                ),
-              ),
-            ),
-          )
-        }
-        onTouchMove={(e) =>
-          setSelected(
-            Math.max(
-              0,
-              Math.min(
-                values.length - 1,
-                Math.round(
-                  (e.nativeEvent.locationX / chartWidth) * (values.length - 1),
-                ),
-              ),
-            ),
-          )
-        }
-        accessibilityLabel="Günlük net satış grafiği. Bir güne dokunarak değerini görüntüleyin."
-      >
-        <Svg width={chartWidth} height={h}>
-          <Defs>
-            <SvgGradient id="fill" x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0" stopColor="#19AE8C" stopOpacity="0.25" />
-              <Stop offset="1" stopColor="#19AE8C" stopOpacity="0.01" />
-            </SvgGradient>
-          </Defs>
-          {[20, 76, 132].map((y) => (
+      <View style={s.chartWrap}>
+        <View style={s.chartYLabels}>
+          <Text style={s.chartYText}>{money(max, true)}</Text>
+          <Text style={s.chartYText}>Ort. {money(avg, true)}</Text>
+        </View>
+        <Pressable
+          onPress={(e) => pickAtX(e.nativeEvent.locationX)}
+          onTouchStart={(e) => pickAtX(e.nativeEvent.locationX)}
+          onTouchMove={(e) => pickAtX(e.nativeEvent.locationX)}
+          accessibilityLabel="Satış eğilimi grafiği. Bir noktaya dokunarak değerini görüntüleyin."
+        >
+          <Svg width={chartWidth} height={h}>
+            <Defs>
+              <SvgGradient id="fill" x1="0" y1="0" x2="0" y2="1">
+                <Stop offset="0" stopColor="#0C9B80" stopOpacity="0.28" />
+                <Stop offset="0.7" stopColor="#19AE8C" stopOpacity="0.08" />
+                <Stop offset="1" stopColor="#19AE8C" stopOpacity="0.0" />
+              </SvgGradient>
+            </Defs>
+            {[padTop, (padTop + zeroY) / 2, zeroY].map((y, idx) => (
+              <Line
+                key={idx}
+                x1="0"
+                x2={chartWidth}
+                y1={y}
+                y2={y}
+                stroke={C.line}
+                strokeDasharray="4 5"
+              />
+            ))}
+            {/* Ortalama referans çizgisi */}
             <Line
-              key={y}
               x1="0"
               x2={chartWidth}
-              y1={y}
-              y2={y}
-              stroke={C.line}
-              strokeDasharray="4 5"
+              y1={avgY}
+              y2={avgY}
+              stroke="#087F72"
+              strokeOpacity="0.35"
+              strokeWidth="1.2"
+              strokeDasharray="5 4"
             />
-          ))}
-          <Path d={area} fill="url(#fill)" />
-          <Path
-            d={line}
-            stroke="#0C9B80"
-            strokeWidth={2}
-            fill="none"
-            strokeLinejoin="round"
-          />
-          {selected !== null && (
-            <>
-              <Line
-                x1={point(selected).x}
-                x2={point(selected).x}
-                y1="0"
-                y2={h}
-                stroke="#B8C6D6"
-                strokeDasharray="3 4"
+            {area ? <Path d={area} fill="url(#fill)" /> : null}
+            {line ? (
+              <Path
+                d={line}
+                stroke="#087F72"
+                strokeWidth={granularity === "daily" && values.length > 45 ? 1.8 : 2.6}
+                fill="none"
+                strokeLinecap="round"
+                strokeLinejoin="round"
               />
-              <Circle
-                cx={point(selected).x}
-                cy={point(selected).y}
-                r="4"
-                fill={C.teal}
-                stroke="white"
-                strokeWidth="2"
-              />
-            </>
-          )}
-        </Svg>
+            ) : null}
+            {showDots &&
+              pts.map((pt, idx) => {
+                const isPeak = idx === peakIdx && selected === null;
+                const isSelected = idx === selected;
+                return (
+                  <Circle
+                    key={idx}
+                    cx={pt.x}
+                    cy={pt.y}
+                    r={isSelected ? 5.5 : isPeak ? 4.5 : 3}
+                    fill={isSelected || isPeak ? C.teal : C.white}
+                    stroke={C.teal}
+                    strokeWidth={isSelected ? 2.5 : 2}
+                  />
+                );
+              })}
+            {selected !== null && pts[selected] && (
+              <>
+                <Line
+                  x1={pts[selected].x}
+                  x2={pts[selected].x}
+                  y1={padTop}
+                  y2={zeroY}
+                  stroke="#087F72"
+                  strokeOpacity="0.45"
+                  strokeDasharray="3 4"
+                />
+                <Circle
+                  cx={pts[selected].x}
+                  cy={pts[selected].y}
+                  r="5.5"
+                  fill={C.teal}
+                  stroke="white"
+                  strokeWidth="2.5"
+                />
+              </>
+            )}
+          </Svg>
+        </Pressable>
       </View>
       <View style={s.chartAxis}>
-        <Text style={s.caption}>
-          {report.daily[0]?.date.split("-").reverse().join(".")}
-        </Text>
-        <Text style={s.caption}>
-          {report.daily.at(-1)?.date.split("-").reverse().join(".")}
-        </Text>
+        <Text style={s.caption}>{series[0]?.shortLabel ?? ""}</Text>
+        {series.length > 4 && (
+          <Text style={s.caption}>{series[middleIdx]?.shortLabel ?? ""}</Text>
+        )}
+        <Text style={s.caption}>{series.at(-1)?.shortLabel ?? ""}</Text>
       </View>
-      <Text style={s.footnote}>
-        Bir güne dokunarak net satışını görebilirsin.
-      </Text>
+      {peak && (
+        <View style={s.trendStatsRow}>
+          <View style={s.trendStatBox}>
+            <Text style={s.trendStatLabel}>ZİRVE DÖNEM</Text>
+            <Text style={s.trendStatValue} numberOfLines={1}>
+              {peak.label}
+            </Text>
+            <Text style={s.trendStatSub}>{money(peak.netSales, true)}</Text>
+          </View>
+          <View style={s.trendStatDivider} />
+          <View style={s.trendStatBox}>
+            <Text style={s.trendStatLabel}>{avgLabel.toUpperCase()}</Text>
+            <Text style={s.trendStatValue}>{money(avg, true)}</Text>
+            <Text style={s.trendStatSub}>{series.length} dönem noktası</Text>
+          </View>
+        </View>
+      )}
     </View>
   );
 }
@@ -362,6 +565,8 @@ function Overview({
         </View>
         {report.products.slice(0, 3).map((p, i) => {
           const share = m.netSales > 0 ? Math.min(100, Math.round((p.netSales / m.netSales) * 100)) : 0;
+          const topNet = Math.max(1, report.products[0]?.netSales ?? 1);
+          const barWidth = Math.max(8, Math.min(100, Math.round((Math.max(0, p.netSales) / topNet) * 100)));
           return (
             <View key={p.sku} style={{ gap: 6 }}>
               <View style={s.miniProduct}>
@@ -388,7 +593,7 @@ function Overview({
                 <Text style={s.listValue}>{money(p.netSales, true)}</Text>
               </View>
               <View style={s.barTrack}>
-                <View style={[s.barFill, { width: `${Math.max(4, share)}%`, backgroundColor: i === 0 ? C.teal : "#98CFC1" }]} />
+                <View style={[s.barFill, { width: `${barWidth}%`, backgroundColor: i === 0 ? C.teal : "#8DC9BA" }]} />
               </View>
             </View>
           );
@@ -2354,6 +2559,104 @@ const s = StyleSheet.create({
   monthTileSub: {
     color: C.muted,
     fontSize: 10,
+    fontWeight: "600",
+  },
+  trendToggleRow: {
+    flexDirection: "row",
+    backgroundColor: "#F2F5FA",
+    borderRadius: 12,
+    padding: 3,
+    gap: 3,
+  },
+  trendToggleBtn: {
+    flex: 1,
+    paddingVertical: 7,
+    borderRadius: 9,
+    alignItems: "center",
+  },
+  trendToggleBtnActive: {
+    backgroundColor: C.white,
+  },
+  trendToggleText: {
+    color: C.muted,
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  trendToggleTextActive: {
+    color: C.ink,
+  },
+  trendAvgBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: "#ECF8F4",
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 999,
+  },
+  trendAvgText: {
+    color: C.teal,
+    fontSize: 11,
+    fontWeight: "700",
+  },
+  trendResetBadge: {
+    backgroundColor: "#F1F5FA",
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 999,
+  },
+  trendResetText: {
+    color: C.ink,
+    fontSize: 11,
+    fontWeight: "700",
+  },
+  chartWrap: {
+    position: "relative",
+  },
+  chartYLabels: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginBottom: 2,
+  },
+  chartYText: {
+    color: "#9AA7B8",
+    fontSize: 10,
+    fontWeight: "600",
+  },
+  trendStatsRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#F8FAFD",
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: C.line,
+    paddingVertical: 11,
+    paddingHorizontal: 14,
+    gap: 12,
+  },
+  trendStatBox: {
+    flex: 1,
+    gap: 2,
+  },
+  trendStatDivider: {
+    width: 1,
+    height: 36,
+    backgroundColor: C.line,
+  },
+  trendStatLabel: {
+    color: C.teal,
+    fontSize: 10,
+    fontWeight: "800",
+    letterSpacing: 0.6,
+  },
+  trendStatValue: {
+    color: C.ink,
+    fontSize: 14,
+    fontWeight: "800",
+  },
+  trendStatSub: {
+    color: C.muted,
+    fontSize: 11,
     fontWeight: "600",
   },
 });
