@@ -432,7 +432,11 @@ function ProductList({
   const money = useMoney();
   const [search, setSearch] = useState("");
   const [metric, setMetric] = useState<"netSales" | "unitsSold">("netSales");
-  const items = useMemo(
+  const [quickFilter, setQuickFilter] = useState<"top10" | "top25" | "all" | "low">("top10");
+  const [page, setPage] = useState(1);
+  const pageSize = 15;
+
+  const baseList = useMemo(
     () =>
       (metric === "unitsSold" ? report.productsByUnits ?? report.products : report.products)
         .filter((p) =>
@@ -440,11 +444,65 @@ function ProductList({
             .toLocaleLowerCase("tr")
             .includes(search.toLocaleLowerCase("tr")),
         )
-        .sort((a, b) => b[metric] - a[metric] || (a.sku < b.sku ? -1 : a.sku > b.sku ? 1 : 0)),
-    [report, search, metric],
+        .sort((a, b) =>
+          quickFilter === "low"
+            ? a[metric] - b[metric] || (a.sku < b.sku ? -1 : a.sku > b.sku ? 1 : 0)
+            : b[metric] - a[metric] || (a.sku < b.sku ? -1 : a.sku > b.sku ? 1 : 0),
+        ),
+    [report, search, metric, quickFilter],
   );
+
+  // Filtre veya arama değiştiğinde 1. sayfaya dön
+  useEffect(() => {
+    setPage(1);
+  }, [search, metric, quickFilter, report.period]);
+
+  const trimmed = useMemo(() => {
+    if (search.trim()) return baseList;
+    if (quickFilter === "top10") return baseList.slice(0, 10);
+    if (quickFilter === "top25") return baseList.slice(0, 25);
+    return baseList;
+  }, [baseList, quickFilter, search]);
+
+  const totalPages = Math.max(1, Math.ceil(trimmed.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const startIndex = (safePage - 1) * pageSize;
+  const visibleItems = trimmed.slice(startIndex, startIndex + pageSize);
+
+  const maxMetricValue = useMemo(
+    () => Math.max(1, ...baseList.map((p) => Math.max(0, p[metric]))),
+    [baseList, metric],
+  );
+
+  const top10Share = useMemo(() => {
+    if (report.summary.netSales <= 0) return 0;
+    const top10Sum = report.products
+      .slice(0, 10)
+      .reduce((acc, p) => acc + Math.max(0, p.netSales), 0);
+    return Math.min(100, Math.round((top10Sum / report.summary.netSales) * 100));
+  }, [report]);
+
+  const starProduct = report.products[0];
+
   return (
     <>
+      {starProduct && (
+        <View style={s.quickSummaryCard}>
+          <View style={s.quickSummaryItem}>
+            <Text style={s.quickSummaryLabel}>EN ÇOK SATAN</Text>
+            <Text style={s.quickSummaryTitle} numberOfLines={1}>
+              {starProduct.name}
+            </Text>
+            <Text style={s.caption}>{money(starProduct.netSales, true)}</Text>
+          </View>
+          <View style={s.quickSummaryDivider} />
+          <View style={s.quickSummaryStat}>
+            <Text style={s.quickSummaryLabel}>İLK 10 PAYI</Text>
+            <Text style={s.quickSummaryBig}>%{top10Share}</Text>
+            <Text style={s.caption}>{baseList.length} ürün</Text>
+          </View>
+        </View>
+      )}
       <View style={s.search}>
         <Icon name="search-outline" color={C.muted} />
         <TextInput
@@ -453,8 +511,18 @@ function ProductList({
           placeholderTextColor={C.muted}
           value={search}
           onChangeText={setSearch}
-          accessibilityLabel="İlk 100 ürün içinde ara"
+          accessibilityLabel="Ürünler içinde ara"
         />
+        {search.length > 0 && (
+          <Pressable
+            onPress={() => setSearch("")}
+            accessibilityRole="button"
+            accessibilityLabel="Aramayı temizle"
+            style={s.clearBtn}
+          >
+            <Icon name="close-circle" size={18} color={C.muted} />
+          </Pressable>
+        )}
       </View>
       <View style={s.switchRow}>
         {(["netSales", "unitsSold"] as const).map((key) => (
@@ -469,49 +537,118 @@ function ProductList({
           </Pressable>
         ))}
       </View>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={s.filterChips}
+      >
+        {(
+          [
+            ["top10", "İlk 10"],
+            ["top25", "İlk 25"],
+            ["all", `Tümü (${baseList.length})`],
+            ["low", "En az satanlar"],
+          ] as const
+        ).map(([key, label]) => (
+          <Pressable
+            key={key}
+            onPress={() => setQuickFilter(key)}
+            style={[s.filterChip, quickFilter === key && s.filterSelected]}
+          >
+            <Text style={[s.chipText, quickFilter === key && { color: "white" }]}>
+              {label}
+            </Text>
+          </Pressable>
+        ))}
+      </ScrollView>
       <Text style={s.subtle}>
-        {metric === "unitsSold" && report.productsByUnits !== undefined ? "Adede" : "Net satışa"} göre ilk 100 ürün içinde {items.length} sonuç
+        {trimmed.length === 0
+          ? "Sonuç bulunamadı"
+          : `${startIndex + 1}–${startIndex + visibleItems.length} arası gösteriliyor (toplam ${trimmed.length} ürün)`}
       </Text>
       <View style={s.card}>
-        {items.length === 0 ? (
+        {visibleItems.length === 0 ? (
           <Empty text="Aramana uygun ürün bulunamadı." />
         ) : (
-          items.map((p, i) => (
-            <Pressable
-              key={p.sku}
-              style={s.productRow}
-              onPress={() => onSelect(p)}
-              accessibilityRole="button"
-              accessibilityLabel={`${p.name}, ${money(p.netSales)}`}
-            >
-              <Text style={s.rank}>{String(i + 1).padStart(2, "0")}</Text>
-              <View style={s.flex}>
-                <Text style={s.productName} numberOfLines={2}>
-                  {p.name}
-                </Text>
-                <Text style={s.caption}>
-                  {count(p.unitsSold)} adet · ciro payı %{report.summary.netSales > 0 ? Math.min(100, Math.round((p.netSales / report.summary.netSales) * 100)) : 0}
-                </Text>
-                <View style={[s.barTrack, { marginTop: 4 }]}>
-                  <View
-                    style={[
-                      s.barFill,
-                      {
-                        width: `${Math.max(3, report.summary.netSales > 0 ? Math.min(100, Math.round((p.netSales / report.summary.netSales) * 100)) : 0)}%`,
-                        backgroundColor: i < 3 ? C.teal : "#98CFC1",
-                      },
-                    ]}
-                  />
+          visibleItems.map((p, idx) => {
+            const rankNumber = startIndex + idx + 1;
+            const revenueShare =
+              report.summary.netSales > 0
+                ? Math.min(100, Math.round((p.netSales / report.summary.netSales) * 100))
+                : 0;
+            const barPercent = Math.max(
+              6,
+              Math.min(100, Math.round((Math.max(0, p[metric]) / maxMetricValue) * 100)),
+            );
+            const isTopThree = quickFilter !== "low" && rankNumber <= 3;
+            return (
+              <Pressable
+                key={p.sku}
+                style={s.productRow}
+                onPress={() => onSelect(p)}
+                accessibilityRole="button"
+                accessibilityLabel={`${p.name}, ${money(p.netSales)}`}
+              >
+                <View style={[s.rankBadge, isTopThree && s.rankBadgeTop]}>
+                  <Text style={[s.rankBadgeText, isTopThree && s.rankBadgeTextTop]}>
+                    {String(rankNumber).padStart(2, "0")}
+                  </Text>
                 </View>
-              </View>
-              <View style={s.alignEnd}>
-                <Text style={s.listValue}>{money(p.netSales, true)}</Text>
-                <Icon name="chevron-forward" size={15} color="#A8B3C2" />
-              </View>
-            </Pressable>
-          ))
+                <View style={s.flex}>
+                  <Text style={s.productName} numberOfLines={2}>
+                    {p.name}
+                  </Text>
+                  <Text style={s.caption}>
+                    {count(p.unitsSold)} adet · ciro payı %{revenueShare}
+                  </Text>
+                  <View style={[s.barTrack, { marginTop: 5 }]}>
+                    <View
+                      style={[
+                        s.barFill,
+                        {
+                          width: `${barPercent}%`,
+                          backgroundColor: isTopThree ? C.teal : "#8DC9BA",
+                        },
+                      ]}
+                    />
+                  </View>
+                </View>
+                <View style={s.alignEnd}>
+                  <Text style={s.listValue}>{money(p.netSales, true)}</Text>
+                  <Icon name="chevron-forward" size={15} color="#A8B3C2" />
+                </View>
+              </Pressable>
+            );
+          })
         )}
       </View>
+      {totalPages > 1 && (
+        <View style={s.pagerRow}>
+          <Pressable
+            disabled={safePage <= 1}
+            onPress={() => setPage((prev) => Math.max(1, prev - 1))}
+            style={[s.pagerBtn, safePage <= 1 && s.pagerBtnDisabled]}
+            accessibilityRole="button"
+          >
+            <Text style={[s.pagerBtnText, safePage <= 1 && s.pagerBtnTextDisabled]}>
+              ← Önceki
+            </Text>
+          </Pressable>
+          <Text style={s.pagerInfo}>
+            Sayfa {safePage} / {totalPages}
+          </Text>
+          <Pressable
+            disabled={safePage >= totalPages}
+            onPress={() => setPage((prev) => Math.min(totalPages, prev + 1))}
+            style={[s.pagerBtn, safePage >= totalPages && s.pagerBtnDisabled]}
+            accessibilityRole="button"
+          >
+            <Text style={[s.pagerBtnText, safePage >= totalPages && s.pagerBtnTextDisabled]}>
+              Sonraki →
+            </Text>
+          </Pressable>
+        </View>
+      )}
     </>
   );
 }
@@ -526,12 +663,31 @@ function Customers({
   const money = useMoney();
   const [view, setView] = useState<"rfm" | "cohorts">("rfm");
   const [segment, setSegment] = useState("all");
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const pageSize = 15;
   const partial = report.source != null;
   const selectedGroup = partial ? undefined : report.segments.find(group => group.key === segment);
   const totalCustomers = selectedGroup?.count ?? report.summary.customerCount;
-  const customers = selectedGroup?.customers ?? report.customers.filter(
+  const allCustomers = selectedGroup?.customers ?? report.customers.filter(
     (c) => !selectedGroup || c.segment === selectedGroup.key,
   );
+  const customers = useMemo(
+    () =>
+      allCustomers.filter((c) =>
+        `${c.id} ${c.country ?? ""}`
+          .toLocaleLowerCase("tr")
+          .includes(search.toLocaleLowerCase("tr")),
+      ),
+    [allCustomers, search],
+  );
+  useEffect(() => {
+    setPage(1);
+  }, [segment, search, report.period]);
+  const totalPages = Math.max(1, Math.ceil(customers.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const startIndex = (safePage - 1) * pageSize;
+  const visibleCustomers = customers.slice(startIndex, startIndex + pageSize);
   return (
     <>
       <View style={s.switchRow}>
@@ -585,14 +741,37 @@ function Customers({
               <Text style={s.subtle}>Bu siparişler toplam satışına dahildir; üye bilgisi olmadığı için müşteri listesinde ayrı görünmez.</Text>
             </View>
           )}
+          <View style={s.search}>
+            <Icon name="search-outline" color={C.muted} />
+            <TextInput
+              style={s.searchInput}
+              placeholder="Müşteri no veya ülke ara"
+              placeholderTextColor={C.muted}
+              value={search}
+              onChangeText={setSearch}
+              accessibilityLabel="Müşteriler içinde ara"
+            />
+            {search.length > 0 && (
+              <Pressable
+                onPress={() => setSearch("")}
+                accessibilityRole="button"
+                accessibilityLabel="Aramayı temizle"
+                style={s.clearBtn}
+              >
+                <Icon name="close-circle" size={18} color={C.muted} />
+              </Pressable>
+            )}
+          </View>
           <Text style={s.subtle}>
-            Seçili dönemde {selectedGroup ? "bu gruptaki" : "bilinen"} {count(totalCustomers)} müşteriden {count(customers.length)} kişi listeleniyor.
+            {customers.length === 0
+              ? `Seçili dönemde ${count(totalCustomers)} müşteriden eşleşen bulunamadı.`
+              : `${startIndex + 1}–${startIndex + visibleCustomers.length} arası gösteriliyor (toplam ${count(customers.length)} listelenen / ${count(totalCustomers)} müşteri)`}
           </Text>
           <View style={s.card}>
-            {customers.length === 0 ? (
-              <Empty text={totalCustomers > 0 ? "Bu gruptan hiçbir müşteri net satışa göre ilk 100 içinde yer almıyor." : "Bu dönemde listelenecek müşteri bulunamadı."} />
+            {visibleCustomers.length === 0 ? (
+              <Empty text={totalCustomers > 0 ? "Bu filtreye uygun müşteri bulunamadı." : "Bu dönemde listelenecek müşteri bulunamadı."} />
             ) : (
-              customers.map((c) => (
+              visibleCustomers.map((c) => (
                 <Pressable
                   key={c.id}
                   style={s.customerRow}
@@ -623,6 +802,33 @@ function Customers({
               ))
             )}
           </View>
+          {totalPages > 1 && (
+            <View style={s.pagerRow}>
+              <Pressable
+                disabled={safePage <= 1}
+                onPress={() => setPage((prev) => Math.max(1, prev - 1))}
+                style={[s.pagerBtn, safePage <= 1 && s.pagerBtnDisabled]}
+                accessibilityRole="button"
+              >
+                <Text style={[s.pagerBtnText, safePage <= 1 && s.pagerBtnTextDisabled]}>
+                  ← Önceki
+                </Text>
+              </Pressable>
+              <Text style={s.pagerInfo}>
+                Sayfa {safePage} / {totalPages}
+              </Text>
+              <Pressable
+                disabled={safePage >= totalPages}
+                onPress={() => setPage((prev) => Math.min(totalPages, prev + 1))}
+                style={[s.pagerBtn, safePage >= totalPages && s.pagerBtnDisabled]}
+                accessibilityRole="button"
+              >
+                <Text style={[s.pagerBtnText, safePage >= totalPages && s.pagerBtnTextDisabled]}>
+                  Sonraki →
+                </Text>
+              </Pressable>
+            </View>
+          )}
           {!partial && <View style={s.note}>
             <Text style={s.noteTitle}>Müşterileri nasıl grupluyoruz?</Text>
             <Text style={s.noteText}>
@@ -1901,5 +2107,101 @@ const s = StyleSheet.create({
     color: C.muted,
     fontSize: 12,
     fontWeight: "600",
+  },
+  quickSummaryCard: {
+    backgroundColor: C.white,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: C.line,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+  },
+  quickSummaryItem: {
+    flex: 1,
+    gap: 3,
+  },
+  quickSummaryStat: {
+    alignItems: "flex-end",
+    gap: 2,
+    minWidth: 82,
+  },
+  quickSummaryDivider: {
+    width: 1,
+    height: 44,
+    backgroundColor: C.line,
+  },
+  quickSummaryLabel: {
+    color: C.teal,
+    fontSize: 10,
+    fontWeight: "800",
+    letterSpacing: 0.7,
+  },
+  quickSummaryTitle: {
+    color: C.ink,
+    fontSize: 14,
+    fontWeight: "700",
+  },
+  quickSummaryBig: {
+    color: C.ink,
+    fontSize: 20,
+    fontWeight: "800",
+  },
+  clearBtn: {
+    padding: 4,
+  },
+  rankBadge: {
+    width: 30,
+    height: 30,
+    borderRadius: 10,
+    backgroundColor: "#F1F5FA",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  rankBadgeTop: {
+    backgroundColor: C.mint,
+  },
+  rankBadgeText: {
+    color: C.muted,
+    fontSize: 12,
+    fontWeight: "800",
+  },
+  rankBadgeTextTop: {
+    color: C.teal,
+  },
+  pagerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: C.white,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: C.line,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+  },
+  pagerBtn: {
+    paddingVertical: 7,
+    paddingHorizontal: 12,
+    borderRadius: 10,
+    backgroundColor: C.mint,
+  },
+  pagerBtnDisabled: {
+    backgroundColor: "#F1F5FA",
+  },
+  pagerBtnText: {
+    color: C.teal,
+    fontSize: 13,
+    fontWeight: "700",
+  },
+  pagerBtnTextDisabled: {
+    color: "#B4C0D0",
+  },
+  pagerInfo: {
+    color: C.ink,
+    fontSize: 13,
+    fontWeight: "700",
   },
 });
