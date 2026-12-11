@@ -6,6 +6,8 @@ using ECommerceAnalytics.Api.Analytics.Revenue.Trends;
 using ECommerceAnalytics.Api.Analytics.Sales;
 using ECommerceAnalytics.Api.Background;
 using ECommerceAnalytics.Api.Health;
+using ECommerceAnalytics.Api.Observability;
+using ECommerceAnalytics.Infrastructure.Observability;
 using ECommerceAnalytics.Application.Analytics.Categories;
 using ECommerceAnalytics.Application.Analytics.Customers.Cohorts;
 using ECommerceAnalytics.Application.Analytics.Customers.Rfm;
@@ -96,13 +98,16 @@ builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
 builder.Services.AddScoped<ICohortRepository, CohortRepository>();
 builder.Services.AddScoped<CohortService>();
 
+builder.Services.AddSingleton<ObservabilityTracker>();
 builder.Services.AddOperationalHealthChecks();
 
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
 
-// Beklenmeyen hatalarda istemciye teknik ayrıntı gönderme.
+app.UseMiddleware<CorrelationAndTelemetryMiddleware>();
+
+// Beklenmeyen hatalarda istemciye teknik ayrıntı gönderme; yalnızca destek/izleme için traceId dön.
 app.UseExceptionHandler(errorApp =>
 {
     errorApp.Run(async context =>
@@ -110,7 +115,8 @@ app.UseExceptionHandler(errorApp =>
         await Results.Problem(
             type: "about:blank",
             title: "İşlem sırasında beklenmeyen bir hata oluştu.",
-            statusCode: StatusCodes.Status500InternalServerError
+            statusCode: StatusCodes.Status500InternalServerError,
+            extensions: new Dictionary<string, object?> { ["traceId"] = context.TraceIdentifier }
         ).ExecuteAsync(context);
     });
 });
@@ -151,6 +157,7 @@ ECommerceAnalytics.Api.Stores.Connections.ShopifyPrivacyEndpoints.MapPrivateShop
 ECommerceAnalytics.Api.Stores.Jobs.ImportJobEndpoints.MapImportJobs(app);
 
 app.MapOperationalHealthEndpoints();
+app.MapDiagnosticsEndpoint();
 ECommerceAnalytics.Api.Retail.PublicRetailEndpoints.MapPublicRetailEndpoints(app);
 
 // Private beta hosts expose only owned store data and the explicitly public UCI archive.
