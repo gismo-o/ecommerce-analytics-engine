@@ -134,5 +134,5 @@ npm test
 
 - **Kurulum & Yayın:** [Yerel geliştirme](docs/operations/local-development.md) · [Üretim dağıtımı (Docker + Caddy)](docs/operations/production-deployment.md) · [Kök neden analizi (RCA) kılavuzu](docs/operations/root-cause-analysis-runbook.md) · [E-posta (Resend)](docs/operations/account-email.md) · [Mağaza & CSV kurulumu](docs/operations/store-onboarding.md)
 - **Shopify Detayları:** [Kalıcı geçmiş](docs/operations/shopify-history.md) · [Webhook bildirimleri](docs/operations/shopify-webhooks.md) · [Gizlilik talepleri](docs/operations/shopify-privacy.md)
-- **Mimari & Veri:** [Mimari genel bakış](docs/architecture/overview.md) · [Ödünleşim analizi (Trade-offs)](docs/architecture/trade-offs.md) · [Türkçe mimari rehberi](docs/tr/architecture-guide.md) · [Veri modeli](docs/database/data-model.md) · [Performans raporu](docs/performance/final-performance-report.md)
+- **Mimari & Güvenlik:** [Mimari genel bakış](docs/architecture/overview.md) · [Ödünleşim analizi (Trade-offs)](docs/architecture/trade-offs.md) · [Tehdit modeli ve güvenlik sınırları](docs/security/threat-model.md) · [Türkçe mimari rehberi](docs/tr/architecture-guide.md) · [Veri modeli](docs/database/data-model.md) · [Performans raporu](docs/performance/final-performance-report.md)
 - **Sürümler:** [Changelog](CHANGELOG.md) · [v1.0.0 sürüm notları](docs/releases/v1.0.0.md)
