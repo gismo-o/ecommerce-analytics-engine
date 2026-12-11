@@ -2,13 +2,26 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Dapper;
+using ECommerceAnalytics.Domain.Billing;
 using ECommerceAnalytics.Infrastructure.Persistence;
 using Microsoft.Extensions.Options;
 
 namespace ECommerceAnalytics.Infrastructure.Billing;
 
+public enum WebhookProcessOutcome
+{
+    Unauthorized,
+    Processed,
+    DuplicateIgnored,
+    IgnoredOutOfOrder,
+    IgnoredInvalidTransition,
+    IgnoredUnhandled
+}
+
 public sealed record ParsedPaddleEvent(
+    string EventId,
     string EventType,
+    DateTimeOffset OccurredAt,
     string OwnerId,
     string PlanCode,
     string Status,
@@ -69,6 +82,22 @@ public sealed class PaddleWebhookProcessor(
         var ownerId = ownerProp.GetString()?.Trim();
         if (string.IsNullOrEmpty(ownerId)) return null;
 
+        var eventId = root.TryGetProperty("event_id", out var eid) && eid.ValueKind == JsonValueKind.String
+            ? eid.GetString()?.Trim()
+            : null;
+        if (string.IsNullOrEmpty(eventId))
+        {
+            // event_id gelmezse ham gövdeden deterministik anahtar üret.
+            eventId = "sha256:" + ComputePayloadHash(rawBody)[..32];
+        }
+
+        var occurredAt = _clock.GetUtcNow();
+        if (root.TryGetProperty("occurred_at", out var oa) && oa.ValueKind == JsonValueKind.String &&
+            DateTimeOffset.TryParse(oa.GetString(), out var parsedOccurred))
+        {
+            occurredAt = parsedOccurred.ToUniversalTime();
+        }
+
         var customerId = data.TryGetProperty("customer_id", out var cid) && cid.ValueKind == JsonValueKind.String ? cid.GetString() : null;
         var subscriptionId = data.TryGetProperty("id", out var sid) && sid.ValueKind == JsonValueKind.String ? sid.GetString() : null;
         var rawStatus = data.TryGetProperty("status", out var st) && st.ValueKind == JsonValueKind.String ? st.GetString() ?? "" : "";
@@ -91,24 +120,97 @@ public sealed class PaddleWebhookProcessor(
             periodEnd = parsedEnd.UtcDateTime;
         }
 
-        return new ParsedPaddleEvent(eventType, ownerId, planCode, status, customerId, subscriptionId, periodEnd);
+        return new ParsedPaddleEvent(eventId, eventType, occurredAt, ownerId, planCode, status, customerId, subscriptionId, periodEnd);
     }
 
     public async Task<bool> ProcessAsync(string? signatureHeader, string rawBody, CancellationToken ct)
     {
-        if (!options.Value.Enabled || !VerifySignature(signatureHeader, rawBody)) return false;
+        var outcome = await ProcessWithOutcomeAsync(signatureHeader, rawBody, ct);
+        return outcome != WebhookProcessOutcome.Unauthorized;
+    }
+
+    public async Task<WebhookProcessOutcome> ProcessWithOutcomeAsync(string? signatureHeader, string rawBody, CancellationToken ct)
+    {
+        if (!options.Value.Enabled || !VerifySignature(signatureHeader, rawBody))
+            return WebhookProcessOutcome.Unauthorized;
+
         var ev = ParseEvent(rawBody);
-        if (ev is null) return true; // Desteklenmeyen/ilgisiz event türü: 200 OK ile sessizce kabul et.
+        if (ev is null)
+            return WebhookProcessOutcome.IgnoredUnhandled;
+
+        var payloadHash = ComputePayloadHash(rawBody);
 
         await using var c = await factory.OpenConnectionAsync(ct);
         await using var tx = await c.BeginTransactionAsync(ct);
-        await c.ExecuteAsync(new CommandDefinition("SELECT set_config('app.user_id', @ownerId, true);", new { ownerId = ev.OwnerId }, tx, cancellationToken: ct));
+        await c.ExecuteAsync(new CommandDefinition(
+            "SELECT set_config('app.user_id', @ownerId, true);",
+            new { ownerId = ev.OwnerId }, tx, cancellationToken: ct));
 
+        // 1. Webhook event_id tekilleştirme: aynı bildirim daha önce işlendiyse anında dur.
+        var insertedEvent = await c.ExecuteAsync(new CommandDefinition("""
+            INSERT INTO commerce.billing_webhook_events
+                (provider, event_id, event_type, owner_id, occurred_at, payload_hash, outcome)
+            VALUES
+                ('paddle', @EventId, @EventType, @OwnerId, @OccurredAt, @payloadHash, 'processed')
+            ON CONFLICT (provider, event_id) DO NOTHING;
+            """,
+            new { ev.EventId, ev.EventType, ev.OwnerId, ev.OccurredAt, payloadHash },
+            tx, cancellationToken: ct));
+
+        if (insertedEvent == 0)
+        {
+            await tx.CommitAsync(ct);
+            return WebhookProcessOutcome.DuplicateIgnored;
+        }
+
+        // 2. Mevcut aboneliği FOR UPDATE kilidiyle oku ve durum makinesinden geçir.
+        var current = await c.QuerySingleOrDefaultAsync<CurrentSubscriptionRow>(new CommandDefinition("""
+            SELECT status AS Status,
+                   external_subscription_id AS ExternalSubscriptionId,
+                   last_event_occurred_at AS LastEventOccurredAt
+            FROM commerce.account_subscriptions
+            WHERE owner_id = @OwnerId
+            FOR UPDATE;
+            """, new { ev.OwnerId }, tx, cancellationToken: ct));
+
+        var currentStatus = current is null ? (SubscriptionStatus?)null : SubscriptionStateMachine.Parse(current.Status);
+        var incomingStatus = SubscriptionStateMachine.Parse(ev.Status);
+        var currentLastOccurred = current?.LastEventOccurredAt is DateTime dt
+            ? new DateTimeOffset(DateTime.SpecifyKind(dt, DateTimeKind.Utc))
+            : (DateTimeOffset?)null;
+        var transition = SubscriptionStateMachine.Evaluate(
+            currentStatus,
+            incomingStatus,
+            currentLastOccurred,
+            ev.OccurredAt,
+            current?.ExternalSubscriptionId,
+            ev.SubscriptionId);
+
+        if (transition.Decision != SubscriptionTransitionDecision.Apply)
+        {
+            var outcomeDb = transition.Decision == SubscriptionTransitionDecision.IgnoredOutOfOrder
+                ? "ignored_out_of_order"
+                : "ignored_invalid_transition";
+
+            await c.ExecuteAsync(new CommandDefinition("""
+                UPDATE commerce.billing_webhook_events
+                SET outcome = @outcomeDb
+                WHERE provider = 'paddle' AND event_id = @EventId;
+                """, new { outcomeDb, ev.EventId }, tx, cancellationToken: ct));
+
+            await tx.CommitAsync(ct);
+            return transition.Decision == SubscriptionTransitionDecision.IgnoredOutOfOrder
+                ? WebhookProcessOutcome.IgnoredOutOfOrder
+                : WebhookProcessOutcome.IgnoredInvalidTransition;
+        }
+
+        // 3. Geçerli durum geçişini uygula (optimistic version++ ve last_event_occurred_at güncelle).
+        var targetStatusDb = SubscriptionStateMachine.ToDbValue(transition.TargetStatus);
         await c.ExecuteAsync(new CommandDefinition("""
             INSERT INTO commerce.account_subscriptions
-                (owner_id, plan_code, status, provider, external_customer_id, external_subscription_id, current_period_end, updated_at)
+                (owner_id, plan_code, status, provider, external_customer_id, external_subscription_id, current_period_end, last_event_occurred_at, version, updated_at)
             VALUES
-                (@OwnerId, @PlanCode, @Status, 'paddle', @CustomerId, @SubscriptionId, @CurrentPeriodEnd, clock_timestamp())
+                (@OwnerId, @PlanCode, @targetStatusDb, 'paddle', @CustomerId, @SubscriptionId, @CurrentPeriodEnd, @OccurredAt, 1, clock_timestamp())
             ON CONFLICT (owner_id) DO UPDATE SET
                 plan_code = EXCLUDED.plan_code,
                 status = EXCLUDED.status,
@@ -116,11 +218,62 @@ public sealed class PaddleWebhookProcessor(
                 external_customer_id = COALESCE(EXCLUDED.external_customer_id, commerce.account_subscriptions.external_customer_id),
                 external_subscription_id = COALESCE(EXCLUDED.external_subscription_id, commerce.account_subscriptions.external_subscription_id),
                 current_period_end = COALESCE(EXCLUDED.current_period_end, commerce.account_subscriptions.current_period_end),
+                last_event_occurred_at = EXCLUDED.last_event_occurred_at,
+                version = commerce.account_subscriptions.version + 1,
                 updated_at = clock_timestamp();
-            """, ev, tx, cancellationToken: ct));
+            """,
+            new
+            {
+                ev.OwnerId,
+                ev.PlanCode,
+                targetStatusDb,
+                ev.CustomerId,
+                ev.SubscriptionId,
+                ev.CurrentPeriodEnd,
+                ev.OccurredAt
+            }, tx, cancellationToken: ct));
+
+        // 4. Abonelik aktifleştiyse ilgili bekleyen ödeme niyetini PaymentStateMachine ile succeeded yap.
+        if (transition.TargetStatus is SubscriptionStatus.Active or SubscriptionStatus.Trialing &&
+            ev.PlanCode is "pro" or "business")
+        {
+            var latestIntent = await c.QuerySingleOrDefaultAsync<PendingIntentRow>(new CommandDefinition("""
+                SELECT id AS Id, status AS Status
+                FROM commerce.payment_intents
+                WHERE owner_id = @OwnerId
+                  AND plan_code = @PlanCode
+                  AND status IN ('pending', 'processing')
+                ORDER BY created_at DESC
+                LIMIT 1
+                FOR UPDATE;
+                """, new { ev.OwnerId, ev.PlanCode }, tx, cancellationToken: ct));
+
+            if (latestIntent is not null)
+            {
+                var intentTransition = PaymentStateMachine.Evaluate(
+                    PaymentStateMachine.Parse(latestIntent.Status),
+                    PaymentIntentStatus.Succeeded);
+
+                if (intentTransition.Allowed)
+                {
+                    await c.ExecuteAsync(new CommandDefinition("""
+                        UPDATE commerce.payment_intents
+                        SET status = 'succeeded',
+                            external_transaction_id = COALESCE(@SubscriptionId, external_transaction_id),
+                            version = version + 1,
+                            updated_at = clock_timestamp()
+                        WHERE id = @Id;
+                        """, new { latestIntent.Id, ev.SubscriptionId }, tx, cancellationToken: ct));
+                }
+            }
+        }
+
         await tx.CommitAsync(ct);
-        return true;
+        return WebhookProcessOutcome.Processed;
     }
+
+    private static string ComputePayloadHash(string rawBody) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(rawBody))).ToLowerInvariant();
 
     private static string ResolvePlanCode(JsonElement data, PaddleOptions o)
     {
@@ -139,4 +292,11 @@ public sealed class PaddleWebhookProcessor(
         }
         return "free";
     }
+
+    private sealed record CurrentSubscriptionRow(
+        string Status,
+        string? ExternalSubscriptionId,
+        DateTime? LastEventOccurredAt);
+
+    private sealed record PendingIntentRow(Guid Id, string Status);
 }
