@@ -35,15 +35,16 @@ test("Shopify geçmişi kapsamı açıklar ve boş mağazanın ayarları tek iş
     const page=await browser.newPage({viewport:{width:360,height:800}});const errors=[];
     page.on("pageerror",e=>errors.push(e.message));await page.goto(`http://127.0.0.1:${server.address().port}`);
     await t.test("kapsam ve son güncelleme görünür, hesaplama ayrıntıları kapalı başlar",async()=>{
-      await page.getByText("Shopify · Kaydedilen satış geçmişin",{exact:true}).waitFor();
-      await page.getByText(/Daha eski siparişlerdeki yeni değişiklikler otomatik alınamaz/).waitFor();
-      assert.equal(await page.getByText(/Bu tutar kâr veya nakit akışı değildir/).count(),0);
+      await page.getByText(/Shopify · Son güncelleme:/).waitFor();
+      await page.getByText("Ayrıntı ▼",{exact:true}).waitFor();
+      assert.equal(await page.getByText(/kâr veya nakit akışı değildir/).count(),0);
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
     });
     await t.test("ayrıntı açıldığında vergi, iade ve kâr ayrımı açıklanır",async()=>{
-      await page.getByRole("button",{name:"Nasıl hesaplanıyor?",exact:true}).click();
-      await page.getByText(/Bu tutar kâr veya nakit akışı değildir/).waitFor();
-      await page.getByRole("button",{name:"Hesaplama ayrıntılarını kapat",exact:true}).click();
+      await page.getByText("Ayrıntı ▼",{exact:true}).click();
+      await page.getByText(/Kaydedilen eski satışların korunur/).waitFor();
+      await page.getByText(/kâr veya nakit akışı değildir/).waitFor();
+      await page.getByText("Gizle ▲",{exact:true}).click();
     });
     await t.test("ayarlar yalnızca hazırlık onayıyla alınır ve aynı işlem siparişleri hazırlar",async()=>{
       assert.equal(await page.evaluate(()=>window.adoptions),0);

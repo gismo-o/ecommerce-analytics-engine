@@ -46,6 +46,25 @@ test(
   async () => {
     await mkdir(artifacts, { recursive: true });
     const apiLog = createWriteStream(resolve(artifacts, "api-console.txt"));
+    const capturedMails = [];
+    const mailServer = createServer(async (req, res) => {
+      if (req.method === "POST" && req.url === "/emails") {
+        let raw = "";
+        for await (const chunk of req) raw += chunk;
+        try {
+          capturedMails.push(JSON.parse(raw));
+        } catch {}
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ id: `email_test_${capturedMails.length}` }));
+        return;
+      }
+      res.writeHead(404).end();
+    });
+    await new Promise((r, reject) => {
+      mailServer.once("error", reject);
+      mailServer.listen(0, "127.0.0.1", r);
+    });
+    const mailBaseUrl = `http://127.0.0.1:${mailServer.address().port}/`;
     function startApi(workerEnabled) {
       const process = spawn(
         "dotnet",
@@ -65,9 +84,9 @@ test(
             StoreAccounts__Enabled: "true",
             StoreImportJobs__WorkerEnabled: String(workerEnabled),
             RevenueSummary__RefreshEnabled: "false",
-            AccountMail__Host: "127.0.0.1",
-            AccountMail__Port: "1025",
-            AccountMail__Tls: "None",
+            AccountMail__Provider: "Resend",
+            AccountMail__ApiBaseUrl: mailBaseUrl,
+            AccountMail__ApiKey: "re_test_ci_key_123456",
             AccountMail__LinkBaseUrl: webBase,
             AccountMail__WorkerEnabled: "true",
             Logging__LogLevel__Default: "Warning",
@@ -144,20 +163,15 @@ test(
         .getByRole("button", { name: "Hesabımı oluştur", exact: true })
         .click();
       const message = await until(async () => {
-        const list = await (
-          await fetch("http://127.0.0.1:8025/api/v1/messages")
-        ).json();
-        const hit = list.messages.find((m) =>
-          m.To.some((to) => to.Address === email),
+        return (
+          capturedMails.find((m) =>
+            Array.isArray(m.to) ? m.to.includes(email) : m.to === email,
+          ) ?? null
         );
-        return hit
-          ? (
-              await fetch("http://127.0.0.1:8025/api/v1/message/" + hit.ID)
-            ).json()
-          : null;
-      }, "Doğrulama e-postası yerel Mailpit'e ulaşmadı.");
+      }, "Doğrulama e-postası yerel mock Resend sunucusuna ulaşmadı.");
       // Bağlantı ve tek kullanımlık kod test çıktısına yazılmaz.
-      const link = message.Text.match(/http:\/\/localhost:8081\/[^\s]+/)[0];
+      const mailText = message.text ?? message.html ?? "";
+      const link = mailText.match(/http:\/\/localhost:8081\/[^\s"<>]+/)[0];
       await page.goto(link);
       await page
         .getByRole("button", { name: "E-postamı doğrula", exact: true })
@@ -184,9 +198,14 @@ test(
       const previewUrl = (r) =>
         r.url().endsWith("/import-jobs/mapped") &&
         r.request().method() === "POST";
+      async function selectCsvPlatform() {
+        if (await page.getByRole("button", { name: /CSV dosyamı seç|Başka dosya seç/ }).isVisible())
+          return;
+        await page.getByRole("button", { name: "Satış platformu seçici", exact: true }).click();
+        await page.getByText("CSV dosyası ile manuel aktar", { exact: true }).click();
+      }
       async function upload(name, heading = "Dosyan hazır") {
-        if (!await page.getByRole("button", { name: /CSV dosyamı seç|Başka dosya seç/ }).isVisible())
-          await page.getByRole("button", { name: /^Satış dosyası —/ }).click();
+        await selectCsvPlatform();
         const response = page.waitForResponse(previewUrl);
         const chooser = page.waitForEvent("filechooser");
         await page
@@ -329,7 +348,7 @@ test(
       await page.getByText(/CSV raporu ·/).waitFor();
       const workspace = page.getByRole("dialog");
       await workspace.getByText("Müşteriler", { exact: true }).click();
-      await workspace.getByText("Seçili dönemde bilinen 2 müşteriden 2 kişi listeleniyor.", { exact: true }).waitFor();
+      await workspace.getByText(/1–2 arası gösteriliyor.*2 müşteri/).waitFor();
       await page.getByText("Müşteri kodu olmayan satışlar", { exact: true }).waitFor();
       await page.getByText(/1 ödenmiş sipariş · .*180,00 net satış/).waitFor();
       const monthReport = page.waitForResponse(r => r.url().endsWith("/reports/2026-01"));
@@ -430,9 +449,8 @@ test(
       await page.goto("about:blank");
       await page.goto(webBase + "/#store-connection/" + ownedStoreId);
       await page.getByText("Eşleme denemesi", { exact: true }).waitFor();
-      await page.getByRole("heading",{name:"Nerede satış yapıyorsun?"}).waitFor();
-      assert.equal(await page.getByRole("button",{name:"CSV dosyamı seç",exact:true}).isVisible(),false);
-      await page.getByRole("button",{name:/^Satış dosyası —/}).click();
+      await page.getByText("Satış platformunu seç", { exact: true }).waitFor();
+      await selectCsvPlatform();
       await page.getByRole("button",{name:"CSV dosyamı seç",exact:true}).waitFor();
       assert.equal(await page.evaluate(() => window.location.hash), "");
       assert.deepEqual(failures, []);
@@ -457,6 +475,8 @@ test(
       await browser?.close();
       server.closeAllConnections();
       await new Promise((r) => server.close(r));
+      mailServer.closeAllConnections();
+      await new Promise((r) => mailServer.close(r));
       await stop(child);
       apiLog.end();
     }

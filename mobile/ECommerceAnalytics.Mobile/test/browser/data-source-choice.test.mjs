@@ -56,7 +56,8 @@ test("Platform seçimi, mevcut bağlantı ve dosya taslağı korunur",{timeout:4
     await t.test("dosya tek seçimle açılır, taslak sırasında platform değiştirilemez",async()=>{
       await page.getByRole("button",{name:/^Satış dosyası —/}).click();await page.getByRole("button",{name:"CSV dosyamı seç",exact:true}).waitFor();
       await page.getByLabel("Dosya düzeni").fill("Kaydedilmemiş seçim");await page.evaluate(()=>window.setLocked(true));
-      assert.equal(await page.getByRole("button",{name:"Başka platform seç",exact:true}).isDisabled(),true);
+      await page.getByText(/Platform değiştirmek için devam eden işlemi tamamla/).waitFor();
+      assert.equal(await page.getByRole("button",{name:"Başka platform seç",exact:true}).getAttribute("aria-disabled"),"true");
       assert.equal(await page.getByLabel("Dosya düzeni").inputValue(),"Kaydedilmemiş seçim");
       await page.evaluate(()=>window.setLocked(false));await page.getByRole("button",{name:"Başka platform seç",exact:true}).click();
       await page.getByRole("button",{name:/^Satış dosyası —/}).click();assert.equal(await page.getByLabel("Dosya düzeni").inputValue(),"Kaydedilmemiş seçim");
