@@ -6,6 +6,7 @@ using ECommerceAnalytics.Application.Billing;
 using ECommerceAnalytics.Application.Stores;
 using ECommerceAnalytics.Infrastructure.Accounts;
 using ECommerceAnalytics.Infrastructure.Billing;
+using ECommerceAnalytics.Infrastructure.Observability;
 using ECommerceAnalytics.Infrastructure.Stores;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.BearerToken;
@@ -65,7 +66,7 @@ public static class StorePlatform
         services.AddHttpClient<ITransactionalEmailTransport, ResendEmailTransport>(client =>
         {
             client.Timeout = TimeSpan.FromSeconds(30);
-        });
+        }).AddHttpMessageHandler(sp => new OutboundTelemetryHandler("resend", sp.GetRequiredService<ObservabilityTracker>(), sp.GetRequiredService<ILogger<OutboundTelemetryHandler>>()));
         services.AddOptions<AccountMailOptions>().Configure(o =>
         { if (builder.Environment.IsEnvironment("Testing")) o.WorkerEnabled = false; })
             .Bind(builder.Configuration.GetSection(AccountMailOptions.Section))
@@ -131,11 +132,13 @@ public static class StorePlatform
             .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
             { AllowAutoRedirect=false,UseCookies=false,ConnectTimeout=TimeSpan.FromSeconds(5),MaxResponseHeadersLength=16,
               MaxConnectionsPerServer=8,PooledConnectionLifetime=TimeSpan.FromMinutes(5) })
+            .AddHttpMessageHandler(sp => new OutboundTelemetryHandler("shopify", sp.GetRequiredService<ObservabilityTracker>(), sp.GetRequiredService<ILogger<OutboundTelemetryHandler>>()))
             .RedactLoggedHeaders(_=>true);
         services.AddHttpClient<IShopifyOrdersGateway, ShopifyGateway>(client => client.Timeout=Timeout.InfiniteTimeSpan)
             .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
             { AllowAutoRedirect=false,UseCookies=false,ConnectTimeout=TimeSpan.FromSeconds(5),MaxResponseHeadersLength=16,
               MaxConnectionsPerServer=8,PooledConnectionLifetime=TimeSpan.FromMinutes(5) })
+            .AddHttpMessageHandler(sp => new OutboundTelemetryHandler("shopify", sp.GetRequiredService<ObservabilityTracker>(), sp.GetRequiredService<ILogger<OutboundTelemetryHandler>>()))
             .RedactLoggedHeaders(_=>true);
         services.AddHostedService<ShopifyMaintenanceWorker>();
         services.AddOptions<TrendyolOptions>().Bind(builder.Configuration.GetSection(TrendyolOptions.Section));
@@ -143,30 +146,35 @@ public static class StorePlatform
         services.AddHttpClient<ITrendyolGateway, TrendyolGateway>(client => client.Timeout = TimeSpan.FromSeconds(30))
             .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
             { AllowAutoRedirect = false, UseCookies = false, ConnectTimeout = TimeSpan.FromSeconds(5), MaxConnectionsPerServer = 8, PooledConnectionLifetime = TimeSpan.FromMinutes(5) })
+            .AddHttpMessageHandler(sp => new OutboundTelemetryHandler("trendyol", sp.GetRequiredService<ObservabilityTracker>(), sp.GetRequiredService<ILogger<OutboundTelemetryHandler>>()))
             .RedactLoggedHeaders(_ => true);
         services.AddOptions<WooCommerceOptions>().Bind(builder.Configuration.GetSection(WooCommerceOptions.Section));
         services.AddScoped<IWooCommerceConnectionService, WooCommerceConnectionService>();
         services.AddHttpClient<IWooCommerceGateway, WooCommerceGateway>(client => client.Timeout = TimeSpan.FromSeconds(30))
             .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
             { AllowAutoRedirect = false, UseCookies = false, ConnectTimeout = TimeSpan.FromSeconds(5), MaxConnectionsPerServer = 8, PooledConnectionLifetime = TimeSpan.FromMinutes(5) })
+            .AddHttpMessageHandler(sp => new OutboundTelemetryHandler("woocommerce", sp.GetRequiredService<ObservabilityTracker>(), sp.GetRequiredService<ILogger<OutboundTelemetryHandler>>()))
             .RedactLoggedHeaders(_ => true);
         services.AddOptions<IkasOptions>().Bind(builder.Configuration.GetSection(IkasOptions.Section));
         services.AddScoped<IIkasConnectionService, IkasConnectionService>();
         services.AddHttpClient<IIkasGateway, IkasGateway>(client => client.Timeout = TimeSpan.FromSeconds(30))
             .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
             { AllowAutoRedirect = false, UseCookies = false, ConnectTimeout = TimeSpan.FromSeconds(5), MaxConnectionsPerServer = 8, PooledConnectionLifetime = TimeSpan.FromMinutes(5) })
+            .AddHttpMessageHandler(sp => new OutboundTelemetryHandler("ikas", sp.GetRequiredService<ObservabilityTracker>(), sp.GetRequiredService<ILogger<OutboundTelemetryHandler>>()))
             .RedactLoggedHeaders(_ => true);
         services.AddOptions<HepsiburadaOptions>().Bind(builder.Configuration.GetSection(HepsiburadaOptions.Section));
         services.AddScoped<IHepsiburadaConnectionService, HepsiburadaConnectionService>();
         services.AddHttpClient<IHepsiburadaGateway, HepsiburadaGateway>(client => client.Timeout = TimeSpan.FromSeconds(30))
             .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
             { AllowAutoRedirect = false, UseCookies = false, ConnectTimeout = TimeSpan.FromSeconds(5), MaxConnectionsPerServer = 8, PooledConnectionLifetime = TimeSpan.FromMinutes(5) })
+            .AddHttpMessageHandler(sp => new OutboundTelemetryHandler("hepsiburada", sp.GetRequiredService<ObservabilityTracker>(), sp.GetRequiredService<ILogger<OutboundTelemetryHandler>>()))
             .RedactLoggedHeaders(_ => true);
         services.AddOptions<EtsyOptions>().Bind(builder.Configuration.GetSection(EtsyOptions.Section));
         services.AddScoped<IEtsyConnectionService, EtsyConnectionService>();
         services.AddHttpClient<IEtsyGateway, EtsyGateway>(client => client.Timeout = TimeSpan.FromSeconds(30))
             .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
             { AllowAutoRedirect = false, UseCookies = false, ConnectTimeout = TimeSpan.FromSeconds(5), MaxConnectionsPerServer = 8, PooledConnectionLifetime = TimeSpan.FromMinutes(5) })
+            .AddHttpMessageHandler(sp => new OutboundTelemetryHandler("etsy", sp.GetRequiredService<ObservabilityTracker>(), sp.GetRequiredService<ILogger<OutboundTelemetryHandler>>()))
             .RedactLoggedHeaders(_ => true);
         services.AddScoped<CsvImportService>();
         services.AddScoped<ImportJobService>();
