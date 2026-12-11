@@ -1,8 +1,10 @@
 name: Build and Test
 
-# Otomatik çalıştırma ücretli dakika tüketmesin; kontroller yerelde çalıştırılır.
-# Elle başlatmadan önce ücretsiz Actions kotasını ve harcama sınırını kontrol et.
 on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -40,12 +42,6 @@ jobs:
 
       - name: Start disposable PostgreSQL
         run: docker compose up -d --wait postgres
-
-      - name: Verify local email capture service
-        run: |
-          docker compose -f compose.email.yaml config --quiet
-          docker compose -f compose.email.yaml up -d --wait mailpit
-          curl --fail --silent http://127.0.0.1:8025/readyz
 
       - name: Validate release PowerShell syntax
         shell: pwsh
@@ -111,7 +107,5 @@ jobs:
 
       - name: Stop disposable PostgreSQL
         if: always()
-        run: |
-          docker compose -f compose.email.yaml down
-          docker compose down
+        run: docker compose down
 

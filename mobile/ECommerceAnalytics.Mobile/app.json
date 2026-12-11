@@ -16,6 +16,12 @@
     },
     "web": {
       "name": "Commerce Analytics",
+      "shortName": "Commerce",
+      "description": "Çok kanallı e-ticaret satış, ürün ve müşteri analitiği paneli",
+      "lang": "tr",
+      "display": "standalone",
+      "themeColor": "#087F72",
+      "backgroundColor": "#F4F7FB",
       "bundler": "metro"
     },
     "plugins": ["expo-secure-store"]

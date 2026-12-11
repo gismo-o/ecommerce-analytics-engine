@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using ECommerceAnalytics.Api.Analytics.Customers.Cohorts;
 using ECommerceAnalytics.Api.Analytics.Customers.Rfm;
 using ECommerceAnalytics.Api.Analytics.Revenue;
@@ -24,6 +25,7 @@ using ECommerceAnalytics.Infrastructure.Analytics.Revenue;
 using ECommerceAnalytics.Infrastructure.Analytics.Revenue.Summary;
 using ECommerceAnalytics.Infrastructure.Analytics.Revenue.Trends;
 using ECommerceAnalytics.Infrastructure.Persistence;
+using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.Extensions.Options;
 using ECommerceAnalytics.Api.Stores;
 
@@ -99,6 +101,14 @@ builder.Services.AddScoped<ICohortRepository, CohortRepository>();
 builder.Services.AddScoped<CohortService>();
 
 builder.Services.AddSingleton<ObservabilityTracker>();
+builder.Services.AddResponseCompression(options =>
+{
+    options.EnableForHttps = true;
+    options.Providers.Add<BrotliCompressionProvider>();
+    options.Providers.Add<GzipCompressionProvider>();
+});
+builder.Services.Configure<BrotliCompressionProviderOptions>(o => o.Level = CompressionLevel.Fastest);
+builder.Services.Configure<GzipCompressionProviderOptions>(o => o.Level = CompressionLevel.Fastest);
 builder.Services.AddOperationalHealthChecks();
 
 builder.Services.AddOpenApi();
@@ -106,6 +116,18 @@ builder.Services.AddOpenApi();
 var app = builder.Build();
 
 app.UseMiddleware<CorrelationAndTelemetryMiddleware>();
+app.UseResponseCompression();
+app.Use(async (context, next) =>
+{
+    context.Response.OnStarting(() =>
+    {
+        context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+        context.Response.Headers["X-Frame-Options"] = "DENY";
+        context.Response.Headers["Referrer-Policy"] = "no-referrer";
+        return Task.CompletedTask;
+    });
+    await next();
+});
 
 // Beklenmeyen hatalarda istemciye teknik ayrıntı gönderme; yalnızca destek/izleme için traceId dön.
 app.UseExceptionHandler(errorApp =>
