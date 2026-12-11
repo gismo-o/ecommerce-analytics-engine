@@ -22,18 +22,22 @@ Birden fazla e-ticaret kanalındaki siparişleri tek bir panelde toplayıp net s
 | :---: | :---: | :---: |
 | ![Müşteri Geri Dönüşü](docs/demo/screenshots/saas-cohorts.png) | ![Mağazam Giriş](docs/demo/screenshots/saas-workspace-auth.png) | ![Mağaza Yönetimi](docs/demo/screenshots/saas-stores.png) |
 
-### Platform Entegrasyonları ve Abonelik Yönetimi
+### Platform Entegrasyonları, Abonelik ve Rapor Çıktısı
 
 | Trendyol Satıcı API Bağlantısı | 6 Platform + CSV Seçim Menüsü | Abonelik, Kota & Hesap Yönetimi |
 | :---: | :---: | :---: |
 | ![Trendyol Bağlantısı](docs/demo/screenshots/saas-trendyol-connect.png) | ![Platform Menüsü](docs/demo/screenshots/saas-integrations-menu.png) | ![Abonelik ve Kota](docs/demo/screenshots/saas-subscription.png) |
+
+| Tek Tıkla PDF / Yazdır Rapor Çıktısı |
+| :---: |
+| ![PDF Rapor Çıktısı](docs/demo/screenshots/saas-pdf-export.png) |
 
 ---
 
 ## Neler Var?
 
 - **6 platform entegrasyonu + CSV:** Trendyol, Hepsiburada, ikas, WooCommerce, Shopify ve Etsy mağazalarını tek hesaptan bağlayabilir veya CSV dosyası yükleyebilirsin.
-- **Esnaf dostu raporlar:** Kasaya giren net satış, iade sağlığı özeti, aylık/haftalık/günlük yumuşak eğilim grafiği, ürün ciro payı çubukları, müşteri segmentleri ve sayfalama.
+- **Esnaf dostu raporlar & dışa aktarma:** Kasaya giren net satış, önceki döneme göre % değişim rozeti, iade sağlığı özeti, aylık/haftalık/günlük yumuşak eğilim grafiği, ürün ciro payı çubukları, müşteri segmentleri ve tek tıkla Excel uyumlu CSV / PDF rapor çıktısı.
 - **Çok kiracılı güvenlik (`FORCE RLS`):** Her hesabın verisi PostgreSQL satır düzeyi güvenlikle kesin olarak ayrılır; API anahtarları şifrelenerek saklanır (`StoreRuntimeRoleGuard` üretimde `BYPASSRLS` rolünü reddeder).
 - **Ödeme dayanıklılığı (Idempotency & State Machines):** Çift tıklama ve ağ kesintisine karşı `Idempotency-Key` + SHA-256 parmak izi, `FOR UPDATE` + `lock_timeout = 3s`, yetim `in_progress` kurtarma, webhook `event_id` tekilleştirme ve sırasız olayları engelleyen `PaymentStateMachine` / `SubscriptionStateMachine`.
 - **Hız ve gözlemlenebilirlik:** Snapshot `version` bazlı HTTP `ETag` (`304 Not Modified`), Brotli/Gzip sıkıştırma, `X-Correlation-ID`, `System.Diagnostics.Metrics` (`ObservabilityTracker`), tüm 7 dış API için `OutboundTelemetryHandler` ve korumalı `GET /health/diagnostics`.
