@@ -349,8 +349,8 @@ test(
       const workspace = page.getByRole("dialog");
       await workspace.getByText("Müşteriler", { exact: true }).click();
       await workspace.getByText(/1–2 arası gösteriliyor.*2 müşteri/).waitFor();
-      await page.getByText("Müşteri kodu olmayan satışlar", { exact: true }).waitFor();
-      await page.getByText(/1 ödenmiş sipariş · .*180,00 net satış/).waitFor();
+      await page.getByText("Misafir (üye olmadan) alışverişler", { exact: true }).waitFor();
+      await page.getByText(/1 tamamlanan sipariş · .*180,00 net satış/).waitFor();
       const monthReport = page.waitForResponse(r => r.url().endsWith("/reports/2026-01"));
       await page.getByText("Ocak 2026", { exact: true }).first().click();
       assert.equal((await monthReport).status(), 200);
