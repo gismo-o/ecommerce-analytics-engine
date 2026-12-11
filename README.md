@@ -8,21 +8,25 @@ Birden fazla e-ticaret kanalındaki siparişleri tek bir panelde toplayıp net s
 
 ## Ekran Görüntüleri
 
-### Analitik Raporlar ve Gezinme
+### Analitik Raporlar ve Ürün / Müşteri Takibi
 
-| Satış Özeti & Hızlı Dönem Geçişi | Satış Eğilimi & En Çok Kazandıranlar | Ürün Performansı & Filtreler |
+| Satış Özeti & Hızlı Dönem Geçişi | KPI Kartları & İade Sağlığı Özeti | Aylık / Haftalık / Günlük Satış Eğilimi |
 | :---: | :---: | :---: |
-| ![Satış Özeti](docs/demo/screenshots/saas-overview.png) | ![Satış Eğilimi](docs/demo/screenshots/saas-trend.png) | ![Ürün Performansı](docs/demo/screenshots/saas-products.png) |
+| ![Satış Özeti](docs/demo/screenshots/saas-overview.jpg) | ![Dönem Özeti](docs/demo/screenshots/saas-insights.png) | ![Satış Eğilimi](docs/demo/screenshots/saas-trend.png) |
 
-| Yıl Bazlı Dönem Seçici | Müşteri Segmentleri & Sayfalama | Veri Kaynağı & Hesaplama Kuralları |
+| En Çok Kazandıranlar & Coğrafya | Ürün Performansı & Hızlı Filtreler | Müşteri Segmentleri & Arama |
 | :---: | :---: | :---: |
-| ![Dönem Seçici](docs/demo/screenshots/saas-period-picker.png) | ![Müşteriler](docs/demo/screenshots/saas-customers.png) | ![Veri Kaynağı](docs/demo/screenshots/saas-source.png) |
+| ![En Çok Kazandıranlar](docs/demo/screenshots/saas-top-products-geo.png) | ![Ürün Performansı](docs/demo/screenshots/saas-products.png) | ![Müşteri Segmentleri](docs/demo/screenshots/saas-customers.png) |
 
-### SaaS Hesap ve Plan Ekranları
+| Müşteri Geri Dönüşü (Cohort) | Mağazam Hesap Girişi | Çoklu Mağaza Yönetimi |
+| :---: | :---: | :---: |
+| ![Müşteri Geri Dönüşü](docs/demo/screenshots/saas-cohorts.png) | ![Mağazam Giriş](docs/demo/screenshots/saas-workspace-auth.png) | ![Mağaza Yönetimi](docs/demo/screenshots/saas-stores.png) |
 
-| Planlar ve Fiyatlandırma (`/#pricing`) | Mağazam Hesap Erişimi |
-| :---: | :---: |
-| ![Fiyatlandırma](docs/demo/screenshots/saas-pricing.png) | ![Mağazam Giriş](docs/demo/screenshots/saas-workspace-auth.png) |
+### Platform Entegrasyonları ve Abonelik Yönetimi
+
+| Trendyol Satıcı API Bağlantısı | 6 Platform + CSV Seçim Menüsü | Abonelik, Kota & Hesap Yönetimi |
+| :---: | :---: | :---: |
+| ![Trendyol Bağlantısı](docs/demo/screenshots/saas-trendyol-connect.png) | ![Platform Menüsü](docs/demo/screenshots/saas-integrations-menu.png) | ![Abonelik ve Kota](docs/demo/screenshots/saas-subscription.png) |
 
 ---
 
