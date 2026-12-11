@@ -1,26 +1,39 @@
 # E-Commerce Analytics Engine
 
-Birden fazla e-ticaret kanalındaki siparişleri tek bir panelde toplayıp net satış, iade, ürün performansı ve müşteri davranışlarını gösteren analitik platformu.
+Birden fazla e-ticaret kanalındaki siparişleri tek bir panelde toplayıp net satış, iade, ürün performansı ve müşteri davranışlarını gösteren çok kiracılı analitik platformu.
 
-**.NET 10**, **PostgreSQL 18** (`FORCE RLS`) ve **Expo (Web / Mobil)** ile geliştirildi. Hem kendi mağazanı bağlayıp canlı rapor alabilirsin hem de kurulumsuz olarak dahil edilen gerçek tarihsel veri setiyle (UCI Online Retail) ekranları inceleyebilirsin.
+**.NET 10**, **PostgreSQL 18** (`FORCE RLS`) ve **Expo (Web / PWA / Mobil)** ile geliştirildi. Kendi mağazanı bağlayıp canlı rapor alabilir ya da kurulumsuz olarak dahil edilen gerçek tarihsel veri setiyle (UCI Online Retail) tüm ekranları anında inceleyebilirsin.
 
 ---
 
 ## Ekran Görüntüleri
 
+### Analitik Raporlar ve Gezinme
+
 | Satış Özeti & Hızlı Dönem Geçişi | Satış Eğilimi & En Çok Kazandıranlar | Ürün Performansı & Filtreler |
 | :---: | :---: | :---: |
 | ![Satış Özeti](docs/demo/screenshots/saas-overview.png) | ![Satış Eğilimi](docs/demo/screenshots/saas-trend.png) | ![Ürün Performansı](docs/demo/screenshots/saas-products.png) |
+
+| Yıl Bazlı Dönem Seçici | Müşteri Segmentleri & Sayfalama | Veri Kaynağı & Hesaplama Kuralları |
+| :---: | :---: | :---: |
+| ![Dönem Seçici](docs/demo/screenshots/saas-period-picker.png) | ![Müşteriler](docs/demo/screenshots/saas-customers.png) | ![Veri Kaynağı](docs/demo/screenshots/saas-source.png) |
+
+### SaaS Hesap ve Plan Ekranları
+
+| Planlar ve Fiyatlandırma (`/#pricing`) | Mağazam Hesap Erişimi |
+| :---: | :---: |
+| ![Fiyatlandırma](docs/demo/screenshots/saas-pricing.png) | ![Mağazam Giriş](docs/demo/screenshots/saas-workspace-auth.png) |
 
 ---
 
 ## Neler Var?
 
 - **6 platform entegrasyonu + CSV:** Trendyol, Hepsiburada, ikas, WooCommerce, Shopify ve Etsy mağazalarını tek hesaptan bağlayabilir veya CSV dosyası yükleyebilirsin.
-- **Esnaf dostu raporlar:** Kasaya giren net satış, iade oranı sağlık özeti, aylık/haftalık/günlük eğilim grafiği, ürün ciro payı ve müşteri segmentleri.
-- **Hesap izolasyonu (`FORCE RLS`):** Her kullanıcının mağaza ve sipariş verisi PostgreSQL satır düzeyi güvenlikle kesin olarak ayrılır; API anahtarları sunucuda şifrelenerek saklanır.
-- **Abonelik ve e-posta altyapısı:** Plan bazlı mağaza kotaları (`free`, `pro`, `business`), imzalı Paddle Billing v2 webhook desteği ve Resend REST API ile şifreli outbox üzerinden doğrulama/sıfırlama e-postaları.
-- **Üretime hazır dağıtım:** Docker + Caddy ile otomatik HTTPS kurulumu (`compose.prod.yaml`).
+- **Esnaf dostu raporlar:** Kasaya giren net satış, iade sağlığı özeti, aylık/haftalık/günlük yumuşak eğilim grafiği, ürün ciro payı çubukları, müşteri segmentleri ve sayfalama.
+- **Çok kiracılı güvenlik (`FORCE RLS`):** Her hesabın verisi PostgreSQL satır düzeyi güvenlikle kesin olarak ayrılır; API anahtarları şifrelenerek saklanır (`StoreRuntimeRoleGuard` üretimde `BYPASSRLS` rolünü reddeder).
+- **Ödeme dayanıklılığı (Idempotency & State Machines):** Çift tıklama ve ağ kesintisine karşı `Idempotency-Key` + SHA-256 parmak izi, `FOR UPDATE` + `lock_timeout = 3s`, yetim `in_progress` kurtarma, webhook `event_id` tekilleştirme ve sırasız olayları engelleyen `PaymentStateMachine` / `SubscriptionStateMachine`.
+- **Hız ve gözlemlenebilirlik:** Snapshot `version` bazlı HTTP `ETag` (`304 Not Modified`), Brotli/Gzip sıkıştırma, `X-Correlation-ID`, `System.Diagnostics.Metrics` (`ObservabilityTracker`), tüm 7 dış API için `OutboundTelemetryHandler` ve korumalı `GET /health/diagnostics`.
+- **Üretime hazır dağıtım & PWA:** Docker + Caddy ile otomatik HTTPS (`compose.prod.yaml`), telefonda ana ekrana eklenebilir PWA yapılandırması ve Resend REST API üzerinden şifreli outbox e-posta gönderimi.
 
 ### Desteklenen Platformlar
 
@@ -42,13 +55,13 @@ Birden fazla e-ticaret kanalındaki siparişleri tek bir panelde toplayıp net s
 
 ```mermaid
 flowchart LR
-    User["Kullanıcı (Web / Mobil)"] --> Web["Expo Web & Mobil İstemci"]
+    User["Kullanıcı (Web / PWA / Mobil)"] --> Web["Expo Web & Mobil İstemci"]
     Web --> Proxy["Caddy (Otomatik HTTPS)"]
     Proxy --> Api["ASP.NET Core Minimal API (.NET 10)"]
     Api --> Db[("PostgreSQL 18 (FORCE RLS)")]
     Api --> Platforms["Shopify / Trendyol / Hepsiburada / ikas / WooCommerce / Etsy"]
     Api --> Resend["Resend REST API (E-posta)"]
-    Paddle["Paddle Billing v2"] -->|İmzalı Webhook| Api
+    Paddle["Paddle Billing v2"] -->|İmzalı Webhook + event_id| Api
 ```
 
 ### Mağaza Sipariş Aktarım Akışı
@@ -59,7 +72,7 @@ flowchart TD
     B --> C["Siparişleri Çek ve Önizleme Oluştur"]
     C --> D{"Kullanıcı Onayı"}
     D -->|Onaylandı| E["FORCE RLS Korumalı Geçmişe Yaz"]
-    E --> F["Net Satış, Ürün ve Müşteri Raporları"]
+    E --> F["ETag Korumalı Net Satış, Ürün ve Müşteri Raporları"]
 ```
 
 ---
@@ -80,7 +93,7 @@ Komut yerel PostgreSQL konteynerini, migration'ları, API'yi ve web arayüzünü
 | :--- | :--- |
 | Web Uygulaması (Mağazam + Demo) | http://localhost:8081 |
 | API | http://localhost:5156 |
-| Liveness / Readiness | http://localhost:5156/health/live · `/health/ready` |
+| Liveness / Readiness / Diagnostics | http://localhost:5156/health/live · `/health/ready` · `/health/diagnostics` |
 
 Yerel Resend API anahtarı ve ücretsiz Shopify test mağazası kurulumu için [yerel geliştirme rehberine](docs/operations/local-development.md) bak.
 
@@ -100,16 +113,16 @@ Adım adım VPS, DNS ve Caddy HTTPS ayarları [üretim dağıtım rehberinde](do
 
 | Klasör | Sorumluluk |
 | :--- | :--- |
-| `src/ECommerceAnalytics.Api` | Minimal API endpoint'leri, auth, webhook'lar ve mağaza bağlantıları |
+| `src/ECommerceAnalytics.Api` | Minimal API endpoint'leri, auth, correlation/telemetri middleware, webhook'lar |
 | `src/ECommerceAnalytics.Application` | İş kuralları, servisler ve rapor oluşturma |
-| `src/ECommerceAnalytics.Domain` | Bağımsız domain modelleri |
-| `src/ECommerceAnalytics.Infrastructure` | Dapper, PostgreSQL sorguları, Resend ve platform istemcileri |
-| `src/ECommerceAnalytics.Migrations` | DbUp ile yönetilen SQL migration'ları (`0001`–`0019`) |
-| `mobile/ECommerceAnalytics.Mobile` | Expo (React Native + Web) kullanıcı arayüzü |
+| `src/ECommerceAnalytics.Domain` | Bağımsız domain modelleri ve ödeme/abonelik durum makineleri |
+| `src/ECommerceAnalytics.Infrastructure` | Dapper, PostgreSQL sorguları, idempotency, gözlemlenebilirlik, Resend ve platform istemcileri |
+| `src/ECommerceAnalytics.Migrations` | DbUp ile yönetilen SQL migration'ları (`0001`–`0020`) |
+| `mobile/ECommerceAnalytics.Mobile` | Expo (React Native + Web/PWA) kullanıcı arayüzü |
 | `src/ECommerceAnalytics.Dashboard` | Blazor Interactive Server referans analitik arayüzü |
-| `tests/` | xUnit birim ve gerçek PostgreSQL entegrasyon testleri |
+| `tests/` | xUnit birim (`241+`) ve gerçek PostgreSQL entegrasyon testleri |
 | `deploy/` | Caddyfile ve üretim yapılandırmaları |
-| `docs/` | Kurulum, API sözleşmeleri, mimari ve işletim rehberleri |
+| `docs/` | Kurulum, mimari, ödünleşim analizi, tehdit modeli ve işletim rehberleri |
 
 ---
 
@@ -119,10 +132,11 @@ Adım adım VPS, DNS ve Caddy HTTPS ayarları [üretim dağıtım rehberinde](do
 # .NET birim testleri
 dotnet test tests/ECommerceAnalytics.UnitTests -c Release
 
-# Mobil / Web tip kontrolü ve testler
+# Mobil / Web tip kontrolü, birim ve tarayıcı testleri
 cd mobile/ECommerceAnalytics.Mobile
 npm run typecheck
 npm test
+npm run test:browser
 
 # Tam proje doğrulaması (build + SQL + unit + integration)
 .\scripts\verify-project.ps1
