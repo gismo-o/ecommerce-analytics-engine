@@ -108,6 +108,8 @@ public static class StorePlatform
         services.AddScoped<StoreService>();
         services.AddScoped<ISubscriptionService, SubscriptionService>();
         services.AddScoped<IPaymentIntentService, PaymentIntentService>();
+        if (!builder.Environment.IsEnvironment("Testing"))
+            services.AddHostedService<BillingCleanupWorker>();
         services.AddOptions<PaddleOptions>().Bind(builder.Configuration.GetSection(PaddleOptions.Section));
         services.AddScoped<PaddleWebhookProcessor>();
         services.AddScoped<StoreConnectionService>();

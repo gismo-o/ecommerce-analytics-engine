@@ -1,8 +1,14 @@
 name: Mobile Checks
 
-# Otomatik çalıştırma ücretli dakika tüketmesin; kontroller yerelde çalıştırılır.
-# Elle başlatmadan önce ücretsiz Actions kotasını ve harcama sınırını kontrol et.
 on:
+  push:
+    branches: [main]
+    paths:
+      - "mobile/**"
+  pull_request:
+    branches: [main]
+    paths:
+      - "mobile/**"
   workflow_dispatch:
 
 permissions:
