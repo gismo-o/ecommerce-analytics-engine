@@ -106,6 +106,7 @@ public static class StorePlatform
         services.AddScoped<IStoreRepository, StoreRepository>();
         services.AddScoped<StoreService>();
         services.AddScoped<ISubscriptionService, SubscriptionService>();
+        services.AddScoped<IPaymentIntentService, PaymentIntentService>();
         services.AddOptions<PaddleOptions>().Bind(builder.Configuration.GetSection(PaddleOptions.Section));
         services.AddScoped<PaddleWebhookProcessor>();
         services.AddScoped<StoreConnectionService>();

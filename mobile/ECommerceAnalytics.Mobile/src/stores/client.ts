@@ -100,6 +100,18 @@ export type SubscriptionView = {
   billingEnabled?: boolean;
   checkoutUrls?: Record<string, string> | null;
 };
+export type PaymentIntentView = {
+  id: string;
+  planCode: string;
+  amountMinor: number;
+  currency: string;
+  status: "created" | "pending" | "processing" | "succeeded" | "failed" | "cancelled" | "expired";
+  provider: string;
+  checkoutUrl: string | null;
+  version: number;
+  createdAt: string;
+  expiresAt: string;
+};
 export type EtsyConnectionView = {
   provider: string;
   status: string;
@@ -851,6 +863,19 @@ export class StoreClient {
   }
   subscription() {
     return this.request<SubscriptionView>("/api/account/subscription");
+  }
+  createCheckoutIntent(planCode: "pro" | "business", idempotencyKey: string) {
+    return this.request<PaymentIntentView>("/api/billing/checkout-intents", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Idempotency-Key": idempotencyKey,
+      },
+      body: JSON.stringify({ planCode }),
+    });
+  }
+  getCheckoutIntent(intentId: string) {
+    return this.request<PaymentIntentView>(`/api/billing/checkout-intents/${intentId}`);
   }
   async deleteAccount(password: string) {
     await this.request<void>("/api/account/delete", {
