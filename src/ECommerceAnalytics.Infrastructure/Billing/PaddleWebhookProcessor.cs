@@ -5,6 +5,7 @@ using Dapper;
 using ECommerceAnalytics.Domain.Billing;
 using ECommerceAnalytics.Infrastructure.Persistence;
 using Microsoft.Extensions.Options;
+using Npgsql;
 
 namespace ECommerceAnalytics.Infrastructure.Billing;
 
@@ -15,7 +16,8 @@ public enum WebhookProcessOutcome
     DuplicateIgnored,
     IgnoredOutOfOrder,
     IgnoredInvalidTransition,
-    IgnoredUnhandled
+    IgnoredUnhandled,
+    RetryableLockTimeout
 }
 
 public sealed record ParsedPaddleEvent(
@@ -142,8 +144,10 @@ public sealed class PaddleWebhookProcessor(
 
         await using var c = await factory.OpenConnectionAsync(ct);
         await using var tx = await c.BeginTransactionAsync(ct);
+        try
+        {
         await c.ExecuteAsync(new CommandDefinition(
-            "SELECT set_config('app.user_id', @ownerId, true);",
+            "SET LOCAL lock_timeout = '3s'; SELECT set_config('app.user_id', @ownerId, true);",
             new { ownerId = ev.OwnerId }, tx, cancellationToken: ct));
 
         // 1. Webhook event_id tekilleştirme: aynı bildirim daha önce işlendiyse anında dur.
@@ -270,6 +274,12 @@ public sealed class PaddleWebhookProcessor(
 
         await tx.CommitAsync(ct);
         return WebhookProcessOutcome.Processed;
+        }
+        catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.LockNotAvailable)
+        {
+            await tx.RollbackAsync(ct);
+            return WebhookProcessOutcome.RetryableLockTimeout;
+        }
     }
 
     private static string ComputePayloadHash(string rawBody) =>

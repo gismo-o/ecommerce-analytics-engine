@@ -62,7 +62,7 @@ public static class BillingEndpoints
                 CheckoutIntentOutcome.Created => Results.Created($"/api/billing/checkout-intents/{result.Intent!.Id}", result.Intent),
                 CheckoutIntentOutcome.Replayed => ReplayOk(c, result.Intent!),
                 CheckoutIntentOutcome.ConflictPayloadMismatch => Results.Conflict(new { error = result.Error, code = "idempotency_payload_mismatch" }),
-                CheckoutIntentOutcome.ConflictInProgress => Results.Conflict(new { error = result.Error, code = "idempotency_in_progress" }),
+                CheckoutIntentOutcome.ConflictInProgress => RetryConflict(c, result.Error),
                 CheckoutIntentOutcome.InvalidRequest => Results.BadRequest(new { error = result.Error }),
                 CheckoutIntentOutcome.BillingDisabled => Results.Problem(detail: result.Error, statusCode: 503),
                 _ => Results.Problem(statusCode: 500)
@@ -96,6 +96,11 @@ public static class BillingEndpoints
             var outcome = await processor.ProcessWithOutcomeAsync(signature, body, ct);
             if (outcome == WebhookProcessOutcome.Unauthorized)
                 return Results.Unauthorized();
+            if (outcome == WebhookProcessOutcome.RetryableLockTimeout)
+            {
+                c.Response.Headers["Retry-After"] = "2";
+                return Results.StatusCode(503);
+            }
 
             return Results.Ok(new { outcome = outcome.ToString() });
         }).RequireRateLimiting("ShopifyWebhook");
@@ -105,5 +110,11 @@ public static class BillingEndpoints
     {
         c.Response.Headers["Idempotency-Replayed"] = "true";
         return Results.Ok(intent);
+    }
+
+    private static IResult RetryConflict(HttpContext c, string? error)
+    {
+        c.Response.Headers["Retry-After"] = "1";
+        return Results.Conflict(new { error, code = "idempotency_in_progress" });
     }
 }

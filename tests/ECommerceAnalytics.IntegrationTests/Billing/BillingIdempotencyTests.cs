@@ -169,4 +169,53 @@ public sealed class BillingIdempotencyTests : IAsyncLifetime
         Assert.Equal("cancelled", view.Status);
         Assert.Equal("free", view.PlanCode);
     }
+
+    [Fact]
+    public async Task Stale_in_progress_idempotency_key_is_recovered_while_fresh_in_progress_returns_conflict()
+    {
+        var service = new PaymentIntentService(_factory, TestOptions());
+        var freshKey = $"checkout_fresh_{Guid.NewGuid():N}";
+        var staleKey = $"checkout_stale_{Guid.NewGuid():N}";
+        var hash = PaymentIntentService.ComputeRequestHash("pro", PlanCatalog.Pro.MonthlyPriceTry * 100L, "TRY");
+        var now = DateTimeOffset.UtcNow;
+
+        await using (var c = await _factory.OpenConnectionAsync(CancellationToken.None))
+        await using (var tx = await c.BeginTransactionAsync())
+        {
+            await c.ExecuteAsync("SELECT set_config('app.user_id', @ownerId, true);", new { ownerId = _ownerId }, tx);
+            await c.ExecuteAsync("""
+                INSERT INTO commerce.idempotency_keys
+                    (owner_id, idempotency_key, endpoint, request_hash, status, created_at, updated_at, expires_at)
+                VALUES
+                    (@ownerId, @freshKey, 'POST /api/billing/checkout-intents', @hash, 'in_progress', @now, @now, @exp),
+                    (@ownerId, @staleKey, 'POST /api/billing/checkout-intents', @hash, 'in_progress', @staleTime, @staleTime, @exp);
+                """,
+                new
+                {
+                    ownerId = _ownerId,
+                    freshKey,
+                    staleKey,
+                    hash,
+                    now,
+                    staleTime = now.AddMinutes(-5),
+                    exp = now.AddHours(24)
+                }, tx);
+            await tx.CommitAsync();
+        }
+
+        // Taze (< 2 dk) in_progress kaydı eşzamanlı istek olarak reddedilmelidir.
+        var freshRes = await service.CreateOrReplayAsync(_ownerId, freshKey, "pro", CancellationToken.None);
+        Assert.Equal(CheckoutIntentOutcome.ConflictInProgress, freshRes.Outcome);
+
+        // 5 dakikadır yetim kalmış (> 2 dk) in_progress kaydı güvenle kurtarılıp tamamlanmalıdır.
+        var staleRes = await service.CreateOrReplayAsync(_ownerId, staleKey, "pro", CancellationToken.None);
+        Assert.Equal(CheckoutIntentOutcome.Created, staleRes.Outcome);
+        Assert.NotNull(staleRes.Intent);
+        Assert.Equal("pending", staleRes.Intent!.Status);
+
+        // Sonraki tekrar deneme artık Replayed dönmelidir.
+        var replayRes = await service.CreateOrReplayAsync(_ownerId, staleKey, "pro", CancellationToken.None);
+        Assert.Equal(CheckoutIntentOutcome.Replayed, replayRes.Outcome);
+        Assert.Equal(staleRes.Intent.Id, replayRes.Intent!.Id);
+    }
 }

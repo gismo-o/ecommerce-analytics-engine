@@ -24,7 +24,24 @@ public static class StoreEndpoints
             Results.Ok(await catalog.GetAsync(Owner(c), id, ct)));
         group.MapGet("/{id:guid}", async (Guid id, HttpContext c, StoreService service, CancellationToken ct) => Results.Ok(await service.RequireAsync(Owner(c), id, ct)));
         group.MapGet("/{id:guid}/reports/{period}", async (Guid id, string period, HttpContext c, StoreService service, CancellationToken ct) =>
-            Results.Ok(await service.ReportAsync(Owner(c), id, period, ct)));
+        {
+            var owner = Owner(c);
+            var store = await service.RequireAsync(owner, id, ct);
+            if (store.ActiveImportId is not null)
+            {
+                var etag = $"W/\"store-{store.Id:N}-v{store.Version}-{period}\"";
+                c.Response.Headers["ETag"] = etag;
+                c.Response.Headers["Cache-Control"] = "private, no-cache";
+                var ifNoneMatch = c.Request.Headers["If-None-Match"].FirstOrDefault();
+                if (!string.IsNullOrWhiteSpace(ifNoneMatch) &&
+                    ifNoneMatch.Split(',').Any(tag => string.Equals(tag.Trim(), etag, StringComparison.Ordinal)))
+                {
+                    return Results.StatusCode(StatusCodes.Status304NotModified);
+                }
+            }
+
+            return Results.Ok(await service.ReportAsync(owner, id, period, ct));
+        });
         group.MapPost("/{id:guid}/previews", async (Guid id, HttpContext c, StoreService service, CancellationToken ct) =>
         {
             await service.RequireAsync(Owner(c), id, ct); // Authorize before reading attacker-controlled bytes.
