@@ -15,6 +15,7 @@ public sealed class BillingIdempotencyTests : IAsyncLifetime
     private string _connection = "";
     private DatabaseConnectionFactory _factory = null!;
     private readonly string _ownerId = $"billing-idem-{Guid.NewGuid():N}";
+    private readonly string _otherOwnerId = $"billing-other-{Guid.NewGuid():N}";
 
     public Task InitializeAsync()
     {
@@ -29,14 +30,17 @@ public sealed class BillingIdempotencyTests : IAsyncLifetime
 
     public async Task DisposeAsync()
     {
-        await using var c = await _factory.OpenConnectionAsync(CancellationToken.None);
-        await using var tx = await c.BeginTransactionAsync();
-        await c.ExecuteAsync("SELECT set_config('app.user_id', @ownerId, true);", new { ownerId = _ownerId }, tx);
-        await c.ExecuteAsync("DELETE FROM commerce.payment_intents WHERE owner_id = @ownerId;", new { ownerId = _ownerId }, tx);
-        await c.ExecuteAsync("DELETE FROM commerce.idempotency_keys WHERE owner_id = @ownerId;", new { ownerId = _ownerId }, tx);
-        await c.ExecuteAsync("DELETE FROM commerce.account_subscriptions WHERE owner_id = @ownerId;", new { ownerId = _ownerId }, tx);
-        await c.ExecuteAsync("DELETE FROM commerce.billing_webhook_events WHERE owner_id = @ownerId;", new { ownerId = _ownerId }, tx);
-        await tx.CommitAsync();
+        foreach (var owner in new[] { _ownerId, _otherOwnerId })
+        {
+            await using var c = await _factory.OpenConnectionAsync(CancellationToken.None);
+            await using var tx = await c.BeginTransactionAsync();
+            await c.ExecuteAsync("SELECT set_config('app.user_id', @ownerId, true);", new { ownerId = owner }, tx);
+            await c.ExecuteAsync("DELETE FROM commerce.payment_intents WHERE owner_id = @ownerId;", new { ownerId = owner }, tx);
+            await c.ExecuteAsync("DELETE FROM commerce.idempotency_keys WHERE owner_id = @ownerId;", new { ownerId = owner }, tx);
+            await c.ExecuteAsync("DELETE FROM commerce.account_subscriptions WHERE owner_id = @ownerId;", new { ownerId = owner }, tx);
+            await c.ExecuteAsync("DELETE FROM commerce.billing_webhook_events WHERE owner_id = @ownerId;", new { ownerId = owner }, tx);
+            await tx.CommitAsync();
+        }
     }
 
     private static IOptions<PaddleOptions> TestOptions() => Options.Create(new PaddleOptions
@@ -217,5 +221,33 @@ public sealed class BillingIdempotencyTests : IAsyncLifetime
         var replayRes = await service.CreateOrReplayAsync(_ownerId, staleKey, "pro", CancellationToken.None);
         Assert.Equal(CheckoutIntentOutcome.Replayed, replayRes.Outcome);
         Assert.Equal(staleRes.Intent.Id, replayRes.Intent!.Id);
+    }
+
+    [Fact]
+    public async Task Cross_tenant_user_cannot_read_other_users_payment_intent_or_collide_on_idempotency_key()
+    {
+        var service = new PaymentIntentService(_factory, TestOptions());
+        var sharedKey = $"checkout_shared_{Guid.NewGuid():N}";
+
+        // Kullanıcı A ödeme niyeti oluşturur.
+        var intentA = await service.CreateOrReplayAsync(_ownerId, sharedKey, "pro", CancellationToken.None);
+        Assert.Equal(CheckoutIntentOutcome.Created, intentA.Outcome);
+        Assert.NotNull(intentA.Intent);
+
+        // Kullanıcı B, URL'deki intentId'yi değiştirerek Kullanıcı A'nın kaydını okumaya çalışır -> null (API'de 404).
+        var stolen = await service.GetAsync(_otherOwnerId, intentA.Intent!.Id, CancellationToken.None);
+        Assert.Null(stolen);
+
+        // Kullanıcı B, Kullanıcı A ile birebir aynı Idempotency-Key değerini kendi hesabında güvenle kullanabilir.
+        var intentB = await service.CreateOrReplayAsync(_otherOwnerId, sharedKey, "business", CancellationToken.None);
+        Assert.Equal(CheckoutIntentOutcome.Created, intentB.Outcome);
+        Assert.NotNull(intentB.Intent);
+        Assert.NotEqual(intentA.Intent.Id, intentB.Intent!.Id);
+        Assert.Equal("business", intentB.Intent.PlanCode);
+
+        // Kullanıcı A hâlâ yalnızca kendi 'pro' kaydını görür.
+        var ownedA = await service.GetAsync(_ownerId, intentA.Intent.Id, CancellationToken.None);
+        Assert.NotNull(ownedA);
+        Assert.Equal("pro", ownedA!.PlanCode);
     }
 }
