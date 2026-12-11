@@ -1,5 +1,7 @@
 import { ProductTaxDetails } from "./src/stores/finance/ProductTaxDetails";
 import { StoreInsightSummary } from "./src/stores/reports/StoreInsightSummary";
+import { ReportExportBar } from "./src/reports/ReportExportBar";
+import { computePeriodDelta } from "./src/reports/reportExport";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
@@ -461,13 +463,19 @@ function Trend({ report }: { report: Report }) {
 
 function Overview({
   report,
+  previousReport,
   onProducts,
 }: {
   report: Report;
+  previousReport?: Report | null;
   onProducts: () => void;
 }) {
   const money = useMoney();
   const m = report.summary;
+  const delta = useMemo(
+    () => computePeriodDelta(report, previousReport),
+    [report, previousReport],
+  );
   return (
     <>
       <LinearGradient
@@ -485,6 +493,23 @@ function Overview({
         <Text style={s.heroValue} adjustsFontSizeToFit numberOfLines={1}>
           {money(m.netSales)}
         </Text>
+        {delta ? (
+          <View
+            style={[
+              s.heroDeltaPill,
+              delta.positive ? s.heroDeltaPos : s.heroDeltaNeg,
+            ]}
+          >
+            <Text
+              style={[
+                s.heroDeltaText,
+                delta.positive ? s.heroDeltaTextPos : s.heroDeltaTextNeg,
+              ]}
+            >
+              {delta.positive ? "↗" : "↘"} {delta.formatted} · {delta.label}
+            </Text>
+          </View>
+        ) : null}
         <Text style={s.heroSub}>
           {report.storeId
             ? "Toplam satıştan iadeler düşüldü"
@@ -505,6 +530,7 @@ function Overview({
           <Pill dark>{report.currency}</Pill>
         </View>
       </LinearGradient>
+      <ReportExportBar report={report} />
       {m.taxes ? <ProductTaxDetails taxes={m.taxes} formatMoney={money} /> : null}
       <View style={s.kpiGrid}>
         {[
@@ -1577,12 +1603,22 @@ function Main() {
             </View>
           ) : (
             <>
-              {tab === "overview" && (
-                <Overview
-                  report={report}
-                  onProducts={() => setTab("products")}
-                />
-              )}
+              {tab === "overview" && (() => {
+                const idx = periods.indexOf(period);
+                const prevKey =
+                  !api && period !== "all" && idx >= 0 && idx < periods.length - 1
+                    ? periods[idx + 1]
+                    : null;
+                const prevReport =
+                  prevKey && prevKey !== "all" ? bundled.reports[prevKey] : null;
+                return (
+                  <Overview
+                    report={report}
+                    previousReport={prevReport}
+                    onProducts={() => setTab("products")}
+                  />
+                );
+              })()}
               {tab === "products" && (
                 <ProductList report={report} onSelect={setDetail} />
               )}
@@ -2658,5 +2694,28 @@ const s = StyleSheet.create({
     color: C.muted,
     fontSize: 11,
     fontWeight: "600",
+  },
+  heroDeltaPill: {
+    alignSelf: "flex-start",
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    marginTop: 4,
+  },
+  heroDeltaPos: {
+    backgroundColor: "#145C4E",
+  },
+  heroDeltaNeg: {
+    backgroundColor: "#5C2A2A",
+  },
+  heroDeltaText: {
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  heroDeltaTextPos: {
+    color: "#98F5D8",
+  },
+  heroDeltaTextNeg: {
+    color: "#FFC2BD",
   },
 });
